@@ -1,13 +1,13 @@
 import { Server } from "socket.io";
 import { buildApp } from "./app";
-import { loadConfig } from "./config";
+import { corsOrigins, loadConfig } from "./config";
 import { registerSocketHandlers } from "./sockets";
 
 const config = loadConfig();
 const app = await buildApp(config);
 const io = new Server(app.server, {
   cors: {
-    origin: config.WEB_ORIGIN,
+    origin: corsOrigins(config),
     credentials: true
   }
 });

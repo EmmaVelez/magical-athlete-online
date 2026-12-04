@@ -1,6 +1,6 @@
 import cors from "@fastify/cors";
 import Fastify, { type FastifyInstance } from "fastify";
-import type { ServerConfig } from "./config";
+import { corsOrigins, type ServerConfig } from "./config";
 import { registerRoutes } from "./api/routes";
 import staticPlugin from "./static";
 
@@ -10,7 +10,7 @@ export async function buildApp(config: ServerConfig): Promise<FastifyInstance> {
   });
 
   await app.register(cors, {
-    origin: config.WEB_ORIGIN,
+    origin: corsOrigins(config),
     credentials: true,
   });
 

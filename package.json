@@ -12,7 +12,7 @@
     "dev": "concurrently -n server,web -c blue,green \"npm run dev -w @magical-athlete/server\" \"npm run dev -w @magical-athlete/web\"",
     "start": "npm run start -w @magical-athlete/server",
     "build": "npm run build --workspaces --if-present",
-    "build:render": "npm run build --workspaces --if-present",
+    "build:render": "prisma generate && npm run build",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -27,6 +27,7 @@
     "@playwright/test": "^1.57.0",
     "@types/node": "^24.10.2",
     "concurrently": "^9.2.1",
+    "esbuild": "^0.28.2",
     "prisma": "^6.19.1",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
@@ -44,5 +45,11 @@
       "deepmerge-ts": "8.0.2",
       "effect": "3.22.6"
     }
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "prisma@6.19.3": true,
+    "esbuild@0.28.2": true
   }
 }

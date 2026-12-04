@@ -1,41 +1,34 @@
-# Render.com infrastructure for Magical Athlete Online
-# Deploy this file via the Render dashboard (Infrastructure as Code)
+# Render Blueprint for Magical Athlete Online
+#
+# One web service serves everything on a single origin:
+#   /            -> built React SPA (apps/web/dist)
+#   /assets/*    -> Vite assets
+#   /api/*       -> Fastify JSON API
+#   /socket.io/* -> Socket.IO (WebSocket + polling)
+#
+# No database or Redis is required at runtime today: games live in server
+# memory. (prisma/ and the Redis client are scaffolding for later milestones;
+# Prisma Client is still generated at build time so the app typechecks.)
 
 services:
   - type: web
     name: magical-athlete
-    env: node
+    runtime: node
+    plan: free
     region: oregon
-    buildCommand: "yarn install && yarn build:render && npx prisma generate && npx prisma migrate deploy"
-    startCommand: "node apps/server/dist/server.js"
+    branch: master
+    buildCommand: npm ci && npm run build:render
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 10000
-      - key: WEB_ORIGIN
-        fromService:
-          type: web
-          name: magical-athlete
-          property: url
-      - key: DATABASE_URL
-        fromDatabase:
-          name: magical-athlete-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: redis
-          name: magical-athlete-redis
-          property: connectionString
+      - key: NODE_VERSION
+        value: 22.16.0
+      # CORS/socket origin defaults to this service's own URL (RENDER_EXTERNAL_URL).
+      # Add comma-separated origins here if you attach a custom domain or use previews.
+      # - key: EXTRA_ORIGINS
+      #   sync: false
       - key: SESSION_SECRET
         generate: true
-
-databases:
-  - name: magical-athlete-db
-    plan: free
-    ipAllowList: []
-
-redis:
-  - name: magical-athlete-redis
-    plan: free
-    ipAllowList: []

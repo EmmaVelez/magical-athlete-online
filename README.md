@@ -51,14 +51,32 @@ npm run test:e2e
 
 Playwright browsers must be installed once with `npx playwright install`.
 
+The production server is bundled into `apps/server/dist/server.js` by
+`scripts/build-server.mjs` (esbuild). Typecheck still runs first, so `npm run build`
+fails on type errors; the bundle exists because the workspace packages export
+TypeScript sources and plain `node` cannot load emitted extensionless ESM imports.
+
 ## Source-verification policy
 
 Racer IDs are stable and all gameplay logic must use those IDs rather than display names. Card text extracted from a PDF is not automatically authoritative. The transcription audit in `docs/racer-transcription-audit.md` records the source, verification state, and tests for every racer.
 
 Local Ollama vision models may assist transcription, but ambiguous output must be reviewed against high-resolution card images. Do not invent missing rules.
 
+## Deploying
+
+`render.yaml` deploys the whole app as a single Render web service (SPA, API, and
+Socket.IO on one origin):
+
+```text
+build: npm ci && npm run build:render
+start: npm run start
+```
+
+See `docs/deployment.md` for the blueprint walkthrough, environment variables,
+verification steps, and the current in-memory-state limits.
+
 ## Current milestone
 
-The headless core rules engine is working: typecheck, 72 unit/integration tests, Prisma validation, production builds, and 4 browser tests pass. Standard, two-player, and three-player double-racer drafts and four-race tournaments run in automated simulations. All 36 card transcriptions are verified following explicit user rulings.
+The headless core rules engine is working: typecheck, 170 unit/integration tests, Prisma validation, production builds, and 4 browser tests pass. Standard, two-player, and three-player double-racer drafts and four-race tournaments run in automated simulations. All 36 card transcriptions are verified following explicit user rulings.
 
 No racer abilities or original track geometry are enabled yet. See `docs/development-progress.md` and `docs/technical-implementation-report.md` for details.
