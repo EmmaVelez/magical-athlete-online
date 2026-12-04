@@ -401,6 +401,26 @@ describe("AbilityEngine sharing abilities", () => {
     ).toThrow(AbilityDecisionRequiredError);
   });
 
+  it("does not offer the Duelist a duel when two other racers share a space", () => {
+    const state = makeState([
+      makeRacer("duelist", "duelist", 0),
+      makeRacer("other", "nobody", 4, "player-b"),
+      makeRacer("third", "nobody", 4, "player-c")
+    ]);
+
+    const result = engine.processEvent(
+      state,
+      event("RACERS_SHARE_SPACE", { racerIds: ["other", "third"] }),
+      options(undefined, { suspendOnDecision: true })
+    );
+
+    expect(result.triggers.some((trigger) => trigger.abilityId === "duelist_duel")).toBe(
+      false
+    );
+    expect(result.pendingActions).toHaveLength(0);
+    expect(positionOf(result.state, "duelist")).toBe(0);
+  });
+
   it("turns a reroll into movement for the Dicemonger", () => {
     const state = makeState([
       makeRacer("dicemonger", "dicemonger", 3),

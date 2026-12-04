@@ -24,6 +24,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "on_stop",
     optional: false,
     trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
     handler: "trip_sharing_racer"
   },
   {
@@ -105,6 +106,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "on_stop",
     optional: true,
     trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
     handler: "duel_sharing_racer"
   },
   {
@@ -198,6 +200,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "on_stop",
     optional: false,
     trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
     handler: "huge_baby_displace"
   },
   {

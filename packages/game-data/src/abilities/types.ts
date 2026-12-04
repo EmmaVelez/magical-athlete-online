@@ -25,6 +25,12 @@ export interface AbilityDefinition {
    * racer, so players are not prompted to activate them out of turn.
    */
   actorOnly?: boolean;
+  /**
+   * True when the ability only applies if its owner racer is listed among the
+   * event's participants. Share-space abilities use this so a racer is not
+   * prompted when two unrelated racers share a space.
+   */
+  participantOnly?: boolean;
   parameters?: Record<string, unknown>;
   rulesNotes?: string[];
 }

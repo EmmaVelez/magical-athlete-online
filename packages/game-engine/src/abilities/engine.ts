@@ -393,6 +393,12 @@ export class AbilityEngine {
         ) {
           continue;
         }
+        if (
+          definition.participantOnly &&
+          !this.eventParticipantIds(event).includes(racer.instanceId)
+        ) {
+          continue;
+        }
         triggers.push({
           id: `${event.id}:trigger:${racer.instanceId}:${abilityId}`,
           abilityId,
@@ -407,6 +413,13 @@ export class AbilityEngine {
       }
     }
     return triggers;
+  }
+
+  private eventParticipantIds(event: AbilityEvent): string[] {
+    const ids = event.data.racerIds;
+    return Array.isArray(ids)
+      ? ids.filter((id): id is string => typeof id === "string")
+      : [];
   }
 
   private getActiveAbilityIds(state: GameState, racer: RacerState): string[] {
@@ -986,11 +999,19 @@ export class AbilityEngine {
       }
     }
 
+    const seenStops = new Set<string>();
     for (const stoppedRacerId of result.stoppedRacerIds) {
       const stoppedRacer = state.currentRace?.racers.find(
         (racer) => racer.instanceId === stoppedRacerId
       );
       if (!stoppedRacer) continue;
+      // Chained movements (for example a main move onto an arrow) can report
+      // the same racer stopping more than once at the same final position.
+      // Emit the stop/share event once so stop-triggered abilities do not
+      // resolve twice for one arrival.
+      const stopKey = `${stoppedRacerId}@${stoppedRacer.position}`;
+      if (seenStops.has(stopKey)) continue;
+      seenStops.add(stopKey);
       const sharedWithRacerIds = this.sharingRacers(state, stoppedRacerId);
       const stopped = this.emitEvent(
         state,

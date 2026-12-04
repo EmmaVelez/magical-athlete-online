@@ -269,6 +269,48 @@ describe("ability interactions", () => {
     expect(positionOf(result.state, "scoocher")).toBe(2);
   });
 
+  it("offers the Duelist only one duel when an arrow chain reaches its space", () => {
+    const arrowTrack = {
+      ...track,
+      spaces: track.spaces.map((space) =>
+        space.index === 2
+          ? { ...space, type: "ARROW" as const, arrowDelta: 3 }
+          : space
+      )
+    };
+    const state = makeState([
+      racer("mover", "nobody", 0),
+      racer("duelist", "duelist", 5, "player-b")
+    ]);
+    const moved = movement.move(
+      state,
+      {
+        racerInstanceId: "mover",
+        amount: 2,
+        movementType: "MAIN_MOVE",
+        countsAsMove: true,
+        countsForPassing: true,
+        triggersOnStop: true,
+        resolutionChainId: "chain"
+      },
+      { track: arrowTrack }
+    );
+
+    const result = engine.processMovementResult(
+      moved.state,
+      moved,
+      event("MAIN_MOVE_RESOLVED", { racerId: "mover" }, "mover"),
+      { ...ability, track: arrowTrack, random: scriptedRolls([6, 1]) }
+    );
+
+    const duels = result.triggers.filter(
+      (trigger) => trigger.abilityId === "duelist_duel"
+    );
+    expect(duels).toHaveLength(1);
+    expect(positionOf(result.state, "duelist")).toBe(7);
+    expect(positionOf(result.state, "mover")).toBe(5);
+  });
+
   it("lets a Duelist win the race from one space away", () => {
     const state = makeState([
       racer("duelist", "duelist", 9),
