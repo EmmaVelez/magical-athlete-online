@@ -290,6 +290,27 @@ function applyTrackSpaceEffects(
         }
       };
     }
+  } else if (space.type === "WHIRL" && typeof space.warpTo === "number") {
+    // A whirl warps to its paired end. The destination is itself a whirl, so
+    // stop-space effects are not re-applied there; otherwise the pair would
+    // bounce forever. The warp does not count as movement or passing.
+    const whirlRequest: WarpRequest = {
+      racerInstanceId: racer.instanceId,
+      toPosition: space.warpTo,
+      triggersOnStop: false,
+      resolutionChainId: request.resolutionChainId,
+      ...(request.sourceAbilityId !== undefined
+        ? { sourceAbilityId: request.sourceAbilityId }
+        : {})
+    };
+    const whirlResult = warpRacer(context.state, whirlRequest, track);
+    context.state = whirlResult.state;
+    context.movements = [...context.movements, ...whirlResult.movements];
+    context.stoppedRacerIds = [...context.stoppedRacerIds, ...whirlResult.stoppedRacerIds];
+    context.sharedWithRacerIds = [...context.sharedWithRacerIds, ...whirlResult.sharedWithRacerIds];
+    context.passedRacerIds = [...context.passedRacerIds, ...whirlResult.passedRacerIds];
+    context.finishedRacerIds = [...context.finishedRacerIds, ...whirlResult.finishedRacerIds];
+    context.skippedRacerIds = [...context.skippedRacerIds, ...whirlResult.skippedRacerIds];
   } else if (space.type === "ARROW" && typeof space.arrowDelta === "number" && space.arrowDelta !== 0) {
     const arrowRequest: MovementRequest = {
       racerInstanceId: racer.instanceId,

@@ -26,6 +26,17 @@ const testTrack: TrackDefinition = {
   sourceNotes: ["Synthetic test track; not original board geometry."]
 };
 
+const whirlTrack: TrackDefinition = {
+  ...testTrack,
+  spaces: spaces.map((space) =>
+    space.index === 4
+      ? { ...space, type: "WHIRL" as const, warpTo: 6 }
+      : space.index === 6
+        ? { ...space, type: "WHIRL" as const, warpTo: 4 }
+        : space
+  )
+};
+
 function makeRacer(
   instanceId: string,
   position: number,
@@ -181,6 +192,33 @@ describe("CentralMovementEngine", () => {
     expect(result.passedRacerIds).toEqual([]);
     expect(result.stoppedRacerIds).toEqual(["a"]);
     expect(result.sharedWithRacerIds).toEqual(["b"]);
+  });
+
+  it("warps a racer that stops on a whirl to the paired space", () => {
+    const state = makeState([makeRacer("a", 2)]);
+    const result = engine.move(state, request({ amount: 2 }), { track: whirlTrack });
+
+    expect(engine.getRacer(result.state, "a")?.position).toBe(6);
+    expect(result.movements.map((movement) => movement.movementType)).toEqual([
+      "MAIN_MOVE",
+      "WARP"
+    ]);
+    expect(result.movements[1]).toMatchObject({
+      fromPosition: 4,
+      toPosition: 6,
+      movementType: "WARP",
+      countsAsMove: false,
+      countsForPassing: false
+    });
+    expect(result.passedRacerIds).toEqual([]);
+  });
+
+  it("does not bounce a whirl pair forever when landing on the other end", () => {
+    const state = makeState([makeRacer("a", 5)]);
+    const result = engine.move(state, request({ amount: 1 }), { track: whirlTrack });
+
+    expect(engine.getRacer(result.state, "a")?.position).toBe(4);
+    expect(result.movements.filter((movement) => movement.movementType === "WARP")).toHaveLength(1);
   });
 
   it("swaps two racers simultaneously without movement or passing triggers", () => {

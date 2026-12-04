@@ -32,6 +32,28 @@ function buildSpaces(
   );
 }
 
+/**
+ * Whirly World whirl endpoints, confirmed by user ruling on 2026-12-04.
+ * Whirls only exist on Whirly World; Twisty Twirl uses the twist deck instead.
+ * Each pair is bidirectional: stopping on either end warps to the other.
+ */
+export const WHIRLY_WORLD_WHIRL_PAIRS: ReadonlyArray<readonly [number, number]> = [
+  [4, 6],
+  [8, 12],
+  [11, 15],
+  [17, 22],
+  [20, 23],
+  [24, 28]
+];
+
+const WHIRLY_WORLD_SPECIALS: Record<number, SpaceOverride> =
+  Object.fromEntries(
+    WHIRLY_WORLD_WHIRL_PAIRS.flatMap(([first, second]) => [
+      [first, { type: "WHIRL", warpTo: second, label: "Whirl" }],
+      [second, { type: "WHIRL", warpTo: first, label: "Whirl" }]
+    ])
+  );
+
 const WILD_WILDS_SPECIALS: Record<number, SpaceOverride> = {
   1: { type: "STAR", label: "1 point" },
   5: { type: "ROCK", label: "TRIP!" },
@@ -57,95 +79,6 @@ const WILD_WILDS_SPECIALS: Record<number, SpaceOverride> = {
  * Coordinates are confirmed by explicit user ruling on 2026-12-03.
  */
 function buildLayout(viewBox: string): TrackDefinition["layout"] {
-  const top: { x: number; y: number }[] = [];
-  for (let i = 0; i < 13; i++) {
-    top.push({ x: 5 + i * 8, y: 10 });
-  }
-  const right: { x: number; y: number }[] = [
-    { x: 101, y: 20 },
-    { x: 101, y: 35 },
-    { x: 101, y: 50 }
-  ];
-  const bottom: { x: number; y: number }[] = [];
-  for (let i = 0; i < 13; i++) {
-    bottom.push({ x: 93 - i * (80 / 12), y: 50 });
-  }
-
-  const spaceCoordinates: TrackPoint[] = [
-    ...top, // spaces 0-12
-    right[0]!, // space 13
-    right[1]!, // space 14
-    right[2]!, // space 15 (bottom-right corner)
-    ...bottom, // spaces 16-28
-    { x: 5, y: 50 }, // space 29: bottom-left corner
-    { x: 5, y: 40 } // space 30: FINISH, directly above space 29
-  ];
-
-  return {
-    coordinateSystem: "SVG_VIEWBOX",
-    viewBox,
-    spaceCoordinates
-  };
-}
-
-/**
- * SVG layout for Whirly World (Second Wind track).
- * Spaces arranged in a spiral pattern from START to center FINISH.
- */
-function buildWhirlyWorldLayout(viewBox: string): TrackDefinition["layout"] {
-  const spaces: TrackPoint[] = [];
-  // Spiral path: start at top-left, go right, down, left, up, then spiral inward
-  const centerX = 55;
-  const centerY = 35;
-  let x = 5;
-  let y = 10;
-  let dir = "right";
-  let steps = 12;
-  let stepCount = 0;
-  let segmentLen = 12;
-  let turns = 0;
-
-  for (let i = 0; i <= 30; i++) {
-    spaces.push({ x, y });
-    stepCount++;
-    if (stepCount >= segmentLen) {
-      stepCount = 0;
-      turns++;
-      if (dir === "right") {
-        dir = "down";
-        segmentLen = 8;
-      } else if (dir === "down") {
-        dir = "left";
-        segmentLen = 12;
-      } else if (dir === "left") {
-        dir = "up";
-        segmentLen = 8;
-      } else if (dir === "up") {
-        dir = "right";
-        segmentLen -= 2;
-        if (segmentLen < 1) segmentLen = 1;
-      }
-    }
-    switch (dir) {
-      case "right": x += segmentLen > 0 ? 8 : 0; break;
-      case "down": y += segmentLen > 0 ? 7 : 0; break;
-      case "left": x -= segmentLen > 0 ? 6 : 0; break;
-      case "up": y -= segmentLen > 0 ? 6 : 0; break;
-    }
-  }
-
-  return {
-    coordinateSystem: "SVG_VIEWBOX",
-    viewBox,
-    spaceCoordinates: spaces
-  };
-}
-
-/**
- * SVG layout for Twisty Twirl (Second Wind track).
- * Rectangular perimeter track like Mild Mile and Wild Wilds.
- */
-function buildTwistyTwirlLayout(viewBox: string): TrackDefinition["layout"] {
   const top: { x: number; y: number }[] = [];
   for (let i = 0; i < 13; i++) {
     top.push({ x: 5 + i * 8, y: 10 });
@@ -216,18 +149,20 @@ export const TRACKS: Record<TrackId, TrackDefinition> = {
   whirly_world: {
     id: "whirly_world",
     name: "Whirly World",
-    spaces: buildSpaces(),
+    spaces: buildSpaces(WHIRLY_WORLD_SPECIALS),
     corners: [SECOND_CORNER],
     finishPosition: TRACK_FINISH_POSITION,
-    layout: buildWhirlyWorldLayout("0 0 110 70"),
+    layout: buildLayout("0 0 110 70"),
     verificationStatus: "VERIFIED",
     enabled: true,
     sourceNotes: [
       "30 spaces from START to FINISH.",
       "Second corner is space 15.",
-      "Spiral track - no special spaces.",
+      "Whirl pairs (user ruling 2026-12-04): 4/6, 8/12, 11/15, 17/22, 20/23, 24/28.",
+      "Stopping on either end of a whirl warps the racer to the other end.",
+      "Whirl warps do not count as movement or passing.",
       "Second Wind expansion track.",
-      "Finish line (space 30) at center of spiral, directly above space 29."
+      "Board artwork uses a wave/spiral shape; SVG coordinates are a schematic approximation."
     ]
   },
   twisty_twirl: {
@@ -236,13 +171,16 @@ export const TRACKS: Record<TrackId, TrackDefinition> = {
     spaces: buildSpaces(),
     corners: [SECOND_CORNER],
     finishPosition: TRACK_FINISH_POSITION,
-    layout: buildTwistyTwirlLayout("0 0 110 70"),
+    twistBoundary: 13,
+    layout: buildLayout("0 0 110 70"),
     verificationStatus: "VERIFIED",
     enabled: true,
     sourceNotes: [
       "30 spaces from START to FINISH.",
       "Second corner is space 15.",
-      "Rectangular track - no special spaces.",
+      "Twist triggers once per race when a racer passes from space 13 to space 14 (user ruling 2026-12-04).",
+      "No whirl spaces; whirls exist only on Whirly World (user ruling 2026-12-04).",
+      "Twist deck: 13 cards (user-confirmed 2026-12-04).",
       "Second Wind expansion track.",
       "Finish line (space 30) is directly above space 29 on the left side."
     ]

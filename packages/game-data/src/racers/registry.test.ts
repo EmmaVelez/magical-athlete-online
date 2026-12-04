@@ -148,6 +148,41 @@ describe("track registry", () => {
     ]);
   });
 
+  it("records the Whirly World whirl pairs", () => {
+    const whirls = TRACKS.whirly_world.spaces.filter(
+      (space) => space.type === "WHIRL"
+    );
+
+    expect(whirls).toHaveLength(12);
+    for (const space of whirls) {
+      expect(space.warpTo).toBeTypeOf("number");
+      const partner = TRACKS.whirly_world.spaces[space.warpTo!];
+      expect(partner?.type).toBe("WHIRL");
+      expect(partner?.warpTo).toBe(space.index);
+    }
+
+    expect(
+      whirls
+        .filter((space) => space.index < (space.warpTo ?? 0))
+        .map((space) => [space.index, space.warpTo])
+    ).toEqual([
+      [4, 6],
+      [8, 12],
+      [11, 15],
+      [17, 22],
+      [20, 23],
+      [24, 28]
+    ]);
+  });
+
+  it("puts the twist boundary on Twisty Twirl only", () => {
+    expect(TRACKS.twisty_twirl.twistBoundary).toBe(13);
+    expect(TRACKS.whirly_world.twistBoundary).toBeUndefined();
+    expect(
+      TRACKS.twisty_twirl.spaces.some((space) => space.type === "WHIRL")
+    ).toBe(false);
+  });
+
   it("requires contiguous, complete geometry before a track is enabled", () => {
     for (const track of Object.values(TRACKS)) {
       if (!track.enabled) continue;
@@ -172,6 +207,13 @@ describe("track registry", () => {
         if (space.type === "ARROW") {
           expect(space.arrowDelta).toBeTypeOf("number");
           expect(space.arrowDelta).not.toBe(0);
+        }
+
+        if (space.type === "WHIRL") {
+          expect(space.warpTo).toBeTypeOf("number");
+          expect(space.warpTo).toBeGreaterThan(0);
+          expect(space.warpTo).toBeLessThan(track.finishPosition);
+          expect(track.spaces[space.warpTo!]?.type).toBe("WHIRL");
         }
       }
 

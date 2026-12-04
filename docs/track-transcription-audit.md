@@ -32,6 +32,54 @@ Wild Wilds:
 
 Board labels seen in the source artwork: `START`, a `1st`/`2nd` gold/silver legend, stars printed with `1`, rocks printed with `TRIP!`, and arrows printed with their distance. Mild Mile prints its space numbers at least at 5, 10, 15, 20, and 25.
 
+## Second Wind tracks (in progress)
+
+Source image: the two board halves embedded in `How_to_play_MASW.pdf` (page 23),
+extracted as `whirly-full.png` and `twisty-full.png`.
+
+User ruling 2026-12-04:
+
+- **Twisty Twirl:** the twist effect triggers when a racer passes between
+  space 13 and space 14 (i.e. the 13 → 14 boundary).
+- The twist mechanic applies to **Twisty Twirl only** (not Whirly World).
+- **Whirly World** whirl endpoint pairs:
+  `4↔6`, `8↔12`, `11↔15`, `17↔22`, `20↔23`, `24↔28`.
+  Twisty Twirl has no whirl spaces.
+- The 13 twist cards below are confirmed to be the correct deck.
+
+| # | Name | Effect |
+| --- | --- | --- |
+| T-01 | Bio-Hazard Containment Breach | The Devourer appears at Start and moves a d6 after every turn. Any runner it passes is ELIMINATED! |
+| T-02 | The Fans Demand Chaos | Draw the next 2 twist cards and apply both in order. |
+| T-03 | Finish Line Infestation | Any runner that stops on the 2 spaces just before the Finish is pushed back 5. |
+| T-04 | Conveyor Belt Reversed | The whole race changes direction: Start becomes Finish and Finish becomes Start! |
+| T-05 | Chaos Wand For All | After each turn a die is rolled and that many turns are skipped. |
+| T-06 | Mirror World Confirmed | All runners warp to the space after Start. Everyone gets +3 to Main Move for the rest of the race. |
+| T-07 | Scrying Pool Hazard | Any runner whose Main Move is 6 or more spaces is ELIMINATED. |
+| T-08 | The Leaking Pinata | A point chip lands on every empty space after the first corner. Stop on one to collect it. |
+| T-09 | Cease of Randomness | Every player rolls once: that number is the result of all their rolls for the rest of the race. |
+| T-10 | Time Imp Trample | The runner that triggered this card is removed from this race but joins the next race as an extra runner! |
+| T-11 | Feast on the Ground | The runner in last place immediately moves 7. |
+| T-12 | Season Finale Showdown | The 1st and 2nd place runners run a short dice duel from corner 2 to decide the cup! |
+| T-13 | The Swap Meet | Every player draws a new runner card and may swap it for their runner on the track. |
+
+Implemented:
+
+- Whirl space type with a paired `warpTo` destination; stopping on either end
+  warps to the other end without counting as movement or passing, and does not
+  bounce back (single warp, no re-trigger at the destination).
+- `TrackDefinition.twistBoundary` records the 13 → 14 crossing on Twisty Twirl.
+- `TWIST_CARDS` / `TWIST_DECK` data for all 13 cards.
+
+Still open (needs rule rulings before implementation):
+
+- Several twist cards are underspecified for a server-authoritative engine
+  (track reversal, turn skipping, the Devourer's turn order, the season-ending
+  duel, next-race carryover, mid-race swap meet).
+- Second Wind racer names and card text.
+- Exact SVG geometry for the Second Wind boards (schematic layout is used for
+  now).
+
 ## Remaining gaps
 
 - Gold and silver chip point values are still unverified.
@@ -45,6 +93,7 @@ Track special-space effects are implemented in the movement engine:
 - **Star** → awards a bronze 1-point chip to the racer's owner (chip tracked on `PlayerState.bronzeChips`, worth 1 point)
 - **Rock** → trips the racer (sets `tripped: true`, skips next main move)
 - **Arrow** → chains a separate `TRACK_MOVE` by the arrow's signed delta; arrow moves can themselves trigger further space effects
+- **Whirl** → warps the racer to its paired space without counting as movement or passing, and without re-triggering the destination whirl
 
 All effects are covered by automated unit tests in `packages/game-engine/src/movement/central-movement-engine.test.ts`.
 

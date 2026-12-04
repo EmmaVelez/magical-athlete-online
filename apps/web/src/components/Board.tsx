@@ -7,7 +7,8 @@ const SPECIAL_FILL: Record<string, string> = {
   FINISH: "#d97706",
   STAR: "#facc15",
   ROCK: "#ef4444",
-  ARROW: "#38bdf8"
+  ARROW: "#38bdf8",
+  WHIRL: "#a855f7"
 };
 
 const SPECIAL_TEXT: Record<string, string> = {
@@ -15,7 +16,8 @@ const SPECIAL_TEXT: Record<string, string> = {
   FINISH: "F",
   STAR: "★",
   ROCK: "✕",
-  ARROW: "→"
+  ARROW: "→",
+  WHIRL: "◎"
 };
 
 export function Board({
@@ -56,6 +58,19 @@ export function Board({
     )
     .join(" ");
 
+  const twistBoundary = track.twistBoundary;
+  const twistFrom =
+    twistBoundary === undefined ? undefined : coordinates[twistBoundary];
+  const twistTo =
+    twistBoundary === undefined ? undefined : coordinates[twistBoundary + 1];
+  const twistMarker =
+    twistFrom && twistTo
+      ? {
+          x: (twistFrom.x + twistTo.x) / 2,
+          y: (twistFrom.y + twistTo.y) / 2
+        }
+      : null;
+
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
@@ -73,7 +88,11 @@ export function Board({
           <LegendSwatch color={SPECIAL_FILL.STAR!} label="Star" />
           <LegendSwatch color={SPECIAL_FILL.ROCK!} label="Rock" />
           <LegendSwatch color={SPECIAL_FILL.ARROW!} label="Arrow" />
+          <LegendSwatch color={SPECIAL_FILL.WHIRL!} label="Whirl" />
           <LegendSwatch color={SPECIAL_FILL.FINISH!} label="Finish" />
+          {track.twistBoundary !== undefined ? (
+            <LegendSwatch color="#a855f7" label="Twist" />
+          ) : null}
         </div>
       </div>
 
@@ -164,6 +183,17 @@ export function Board({
                 >
                   ★
                 </text>
+              ) : space.type === "WHIRL" ? (
+                <text
+                  x={coordinate.x}
+                  y={coordinate.y + 1}
+                  textAnchor="middle"
+                  fontSize={2.8}
+                  fontWeight={700}
+                  fill="#ffffff"
+                >
+                  ◎
+                </text>
               ) : (
                 <text
                   x={coordinate.x}
@@ -179,6 +209,33 @@ export function Board({
             </g>
           );
         })}
+
+        {twistMarker ? (
+          <g>
+            <circle
+              cx={twistMarker.x}
+              cy={twistMarker.y}
+              r={3.2}
+              fill="#7c3aed"
+              stroke="#ffffff"
+              strokeWidth={0.4}
+            >
+              <title>
+                {`Twist: the first racer to pass space ${twistBoundary} draws a twist card`}
+              </title>
+            </circle>
+            <text
+              x={twistMarker.x}
+              y={twistMarker.y + 0.9}
+              textAnchor="middle"
+              fontSize={2.4}
+              fontWeight={800}
+              fill="#ffffff"
+            >
+              T
+            </text>
+          </g>
+        ) : null}
 
         {[...byCoordinate.entries()].flatMap(([key, group]) => {
           const [xText, yText] = key.split(":");
