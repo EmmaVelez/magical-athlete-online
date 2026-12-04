@@ -212,6 +212,17 @@ describe("AbilityEngine simple movement abilities", () => {
     expect(result.state.currentRace?.mainMoveOverride).toBe(4);
   });
 
+  it("does not offer Alchemist Transmute on a roll above 2", () => {
+    const state = makeState([makeRacer("alchemist", "alchemist", 2)]);
+    const result = engine.processEvent(
+      state,
+      event("MAIN_MOVE_ROLLED", { rollerRacerId: "alchemist", roll: 3 }, "alchemist"),
+      options(undefined, { suspendOnDecision: true })
+    );
+    expect(result.pendingActions).toHaveLength(0);
+    expect(result.state.currentRace?.mainMoveOverride).toBeUndefined();
+  });
+
   it("doubles a Rocket Scientist roll and trips them afterwards", () => {
     const state = makeState([makeRacer("rocket", "rocket_scientist", 2)]);
     const result = engine.processEvent(
@@ -221,6 +232,40 @@ describe("AbilityEngine simple movement abilities", () => {
     );
     expect(result.state.currentRace?.mainMoveOverride).toBe(6);
     expect(result.state.currentRace?.tripAfterMove).toBe(true);
+  });
+
+  it("includes the roll and paused board state in an on-roll decision", () => {
+    const state = makeState([makeRacer("alchemist", "alchemist", 2)]);
+    const rollingState: GameState = {
+      ...state,
+      currentRace: {
+        ...state.currentRace!,
+        turnStage: "AWAITING_MOVE",
+        activeRacerInstanceId: "alchemist",
+        lastRoll: 2
+      }
+    };
+
+    try {
+      engine.processEvent(
+        rollingState,
+        event(
+          "MAIN_MOVE_ROLLED",
+          { rollerRacerId: "alchemist", roll: 2 },
+          "alchemist"
+        ),
+        options(undefined, { suspendOnDecision: true })
+      );
+      throw new Error("Expected an ability decision");
+    } catch (error) {
+      expect(error).toBeInstanceOf(AbilityDecisionRequiredError);
+      const decision = error as AbilityDecisionRequiredError;
+      expect(decision.pending.parameters.roll).toBe(2);
+      expect(decision.state?.currentRace?.lastRoll).toBe(2);
+      expect(decision.state?.currentRace?.activeRacerInstanceId).toBe(
+        "alchemist"
+      );
+    }
   });
 
   it("lets Legs skip rolling and move 5", () => {
@@ -808,6 +853,26 @@ describe("AbilityEngine reactive opportunities", () => {
 
     expect(positionOf(result.state, "fish")).toBe(6);
   });
+
+  it("does not offer Suckerfish off the mover's starting space", () => {
+    const state = makeState([
+      makeRacer("fish", "suckerfish", 2),
+      makeRacer("mover", "nobody", 3, "player-b")
+    ]);
+
+    const result = engine.processEvent(
+      state,
+      event(
+        "RACER_MOVED",
+        { racerId: "mover", fromPosition: 3, toPosition: 6 },
+        "mover"
+      ),
+      options(undefined, { suspendOnDecision: true })
+    );
+
+    expect(result.pendingActions).toHaveLength(0);
+    expect(positionOf(result.state, "fish")).toBe(2);
+  });
 });
 
 describe("AbilityEngine copycat and genius", () => {
@@ -1027,6 +1092,29 @@ describe("AbilityEngine Mastermind", () => {
     expect(
       racerOf(result.state, "mm")?.temporaryData.mastermindPrediction
     ).toBeUndefined();
+  });
+
+  it("does not offer a Mastermind prediction after its first turn", () => {
+    const state = makeState([makeRacer("mm", "mastermind", 3)]);
+    const withHistory: GameState = {
+      ...state,
+      currentRace: {
+        ...state.currentRace!,
+        turnsTakenByPlayerId: {
+          "player-a": 1,
+          "player-b": 0,
+          "player-c": 0
+        }
+      }
+    };
+
+    const result = engine.processEvent(
+      withHistory,
+      event("RACER_TURN_STARTED", { racerId: "mm" }, "mm"),
+      options(undefined, { suspendOnDecision: true })
+    );
+
+    expect(result.pendingActions).toHaveLength(0);
   });
 });
 

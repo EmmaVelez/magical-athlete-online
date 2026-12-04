@@ -1,5 +1,7 @@
-import { ABILITY_DEFINITIONS, RACERS } from "@magical-athlete/game-data";
-import type { RacerId } from "@magical-athlete/game-data";
+import {
+  ABILITY_DEFINITIONS,
+  getAnyRacer
+} from "@magical-athlete/game-data";
 import type {
   GameView,
   PendingAction,
@@ -39,7 +41,7 @@ export function hostPlayer(view: GameView): PlayerState | undefined {
 }
 
 export function racerDefinition(racerId: string) {
-  return RACERS[racerId as RacerId];
+  return getAnyRacer(racerId);
 }
 
 export function racerName(racerId: string): string {
@@ -97,6 +99,13 @@ export function optionLabel(
   }
   if (parameterName === "targetPosition") {
     return `Space ${option}`;
+  }
+  if (parameterName === "targetPlayerId") {
+    return playerName(view, option);
+  }
+  if (parameterName === "mode") {
+    if (option === "MOVE_BACK_3") return "Move back 3 spaces";
+    if (option === "ROLL_D6") return "Roll 1d6";
   }
   return option;
 }

@@ -27,7 +27,8 @@ const CreateGameBody = z.object({
   ),
   scoringTable: z.array(z.number()),
   seed: z.string(),
-  expansionSet: z.enum(["original", "second_wind", "combined"])
+expansionSet: z.enum(["original", "second_wind", "combined"]),
+  customRacersEnabled: z.boolean().optional()
 });
 
 const AddBotBody = z.object({
@@ -84,7 +85,8 @@ export function registerRoutes(app: FastifyInstance): void {
       "docs/game-rules.md",
       "docs/racer-transcription-audit.md",
       "docs/ability-reference.md",
-      "docs/track-transcription-audit.md"
+      "docs/track-transcription-audit.md",
+      "docs/custom-racers.md"
     ]
   }));
 
@@ -96,9 +98,11 @@ export function registerRoutes(app: FastifyInstance): void {
     }
 
     try {
+      const { customRacersEnabled, ...body } = parsed.data;
       const state = await gameRuntime.createGame({
         id: `game-${crypto.randomUUID()}`,
-        ...parsed.data,
+        ...body,
+        ...(customRacersEnabled === undefined ? {} : { customRacersEnabled }),
         players: parsed.data.players.map((player) => ({
           id: player.id,
           name: player.name,

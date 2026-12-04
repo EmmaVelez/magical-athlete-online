@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameState, RacerState } from "@magical-athlete/shared";
+import { rollDie, SeededRandomSource } from "@magical-athlete/game-engine";
 import {
   makeTestGame,
   prepareRace
@@ -37,6 +38,21 @@ function withPosition(
       )
     }
   };
+}
+
+/** Pins the random state so the next main-move die lands on a known face. */
+function withFirstRoll(state: GameState, result: number): GameState {
+  for (let index = 0; index < 1000; index += 1) {
+    const random = new SeededRandomSource(`forced-roll-${result}-${index}`);
+    const serialized = random.serialize();
+    if (rollDie(random).result === result) {
+      return {
+        ...state,
+        random: { ...state.random, state: serialized }
+      };
+    }
+  }
+  throw new Error(`Could not force a roll of ${result}`);
 }
 
 describe("GameService ability decisions", () => {
@@ -227,6 +243,62 @@ describe("GameService ability decisions", () => {
 
     expect(declined.state.pendingActions).toHaveLength(0);
     expect(declined.state.currentRace?.turnStage).toBe("AWAITING_MOVE");
+  });
+
+  it("shows the rolled value while an on-roll ability awaits a decision", () => {
+    const service = new GameService();
+    const game = withFirstRoll(
+      racingGame({
+        "player-a": ["alchemist"],
+        "player-b": ["nobody"],
+        "player-c": ["nobody"]
+      }),
+      2
+    );
+    service.loadGame(game);
+
+    const rolled = service.applyAction({
+      type: "GAME:ROLL_DIE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+
+    expect(rolled.state.pendingActions).toHaveLength(1);
+    const question = rolled.state.pendingActions[0]!;
+    expect(question.abilityId).toBe("alchemist_transmute_n_scoot");
+    expect(question.parameters.roll).toBe(2);
+    expect(rolled.state.currentRace?.lastRoll).toBe(2);
+    expect(rolled.state.currentRace?.turnStage).toBe("AWAITING_MOVE");
+
+    const refreshed = service.getGame(game.id)!;
+    expect(refreshed.pendingActions).toHaveLength(1);
+    expect(refreshed.pendingActions[0]!.parameters.roll).toBe(2);
+    expect(refreshed.currentRace?.lastRoll).toBe(2);
+  });
+
+  it("does not prompt for Alchemist when the roll misses its condition", () => {
+    const service = new GameService();
+    const game = withFirstRoll(
+      racingGame({
+        "player-a": ["alchemist"],
+        "player-b": ["nobody"],
+        "player-c": ["nobody"]
+      }),
+      3
+    );
+    service.loadGame(game);
+
+    const rolled = service.applyAction({
+      type: "GAME:ROLL_DIE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+
+    expect(rolled.state.pendingActions).toHaveLength(0);
+    expect(rolled.state.currentRace?.lastRoll).toBe(3);
+    expect(rolled.state.currentRace?.turnStage).toBe("AWAITING_MOVE");
   });
 
   it("rejects stale actions and actions taken out of turn", () => {

@@ -226,7 +226,8 @@ export const blimpCornerModifier: AbilityHandler = ({ owner, trigger, event, tra
 export const hareSkipIfAloneLead: AbilityHandler = ({ owner, trigger, event, state }) => {
   if (event.actorRacerId !== owner.instanceId) return [];
   const racers = state.currentRace?.racers.filter(
-    (racer) => !racer.eliminated && !racer.finished
+    (racer) =>
+      !racer.eliminated && !racer.finished && racer.racerId !== "atlas"
   ) ?? [];
   const aloneInLead = racers.every(
     (racer) =>
@@ -550,6 +551,7 @@ export const copyLeadAbility: AbilityHandler = ({ owner, trigger, state }) => {
   const candidates = state.currentRace?.racers.filter(
     (racer) =>
       racer.instanceId !== owner.instanceId &&
+      racer.racerId !== "atlas" &&
       !racer.eliminated &&
       !racer.finished
   ) ?? [];

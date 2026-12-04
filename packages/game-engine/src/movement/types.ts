@@ -6,7 +6,7 @@ import type {
   RacerState
 } from "@magical-athlete/shared";
 
-export type FinishRequirement = "NORMAL" | "EXACT";
+export type FinishRequirement = "NORMAL" | "EXACT" | "BOUNCE";
 
 export interface MovementContext {
   track: TrackDefinition;
@@ -23,6 +23,12 @@ export interface MovementRequest {
   resolutionChainId: string;
   finishRequirement?: FinishRequirement;
   skipOccupiedSpaces?: boolean;
+  /** A racer may not move forward past this space if they started behind it. */
+  barrierPosition?: number;
+  /** Movement is clamped to this position or higher. */
+  minimumPosition?: number;
+  /** Stop one space before the finish instead of placing. */
+  stopBeforeFinish?: boolean;
 }
 
 export interface MovementResult {
@@ -41,6 +47,8 @@ export interface WarpRequest {
   sourceAbilityId?: string;
   resolutionChainId: string;
   triggersOnStop: boolean;
+  /** Warps are clamped to this position or higher. */
+  minimumPosition?: number;
 }
 
 export interface SwapRequest {
