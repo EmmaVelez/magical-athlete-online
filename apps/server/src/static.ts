@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 
-const __dirname = join(fileURLToPath(import.meta.url), "..", "..", "..", "..");
+const __dirname = join(fileURLToPath(import.meta.url), "..", "..", "..");
 const WEB_DIST = join(__dirname, "apps", "web", "dist");
 
 /**
