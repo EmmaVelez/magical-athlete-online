@@ -18,7 +18,15 @@ const SPECIAL_TEXT: Record<string, string> = {
   ARROW: "→"
 };
 
-export function Board({ view }: { view: GameView }) {
+export function Board({
+  view,
+  overrides,
+  movingInstanceId
+}: {
+  view: GameView;
+  overrides?: Record<string, RacerState>;
+  movingInstanceId?: string | null;
+}) {
   const race = view.currentRace;
   if (!race) {
     return (
@@ -33,10 +41,12 @@ export function Board({ view }: { view: GameView }) {
 
   const byCoordinate = new Map<string, RacerState[]>();
   for (const racer of race.racers) {
-    const coordinate = coordinates[racer.position] ?? coordinates[0]!;
+    const display = overrides?.[racer.instanceId] ?? racer;
+    const coordinate =
+      coordinates[display.position] ?? coordinates[0]!;
     const key = `${coordinate.x}:${coordinate.y}`;
     const group = byCoordinate.get(key) ?? [];
-    group.push(racer);
+    group.push(display);
     byCoordinate.set(key, group);
   }
 
@@ -181,6 +191,7 @@ export function Board({ view }: { view: GameView }) {
             const cx = x + Math.cos(angle) * spread;
             const cy = y + Math.sin(angle) * spread;
             const active = race.activeRacerInstanceId === racer.instanceId;
+            const moving = movingInstanceId === racer.instanceId;
             const color = playerColor(view, racer.ownerId);
             return (
               <g
@@ -188,6 +199,16 @@ export function Board({ view }: { view: GameView }) {
                 opacity={racer.eliminated ? 0.35 : 1}
                 data-testid="board-racer"
               >
+                {moving ? (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={4.1}
+                    fill={color}
+                    opacity={0.25}
+                    className="board-racer-moving"
+                  />
+                ) : null}
                 {active ? (
                   <circle
                     cx={cx}

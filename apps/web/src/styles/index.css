@@ -17,3 +17,19 @@ body {
 button, input {
   font: inherit;
 }
+
+@keyframes board-racer-pulse {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.board-racer-moving {
+  animation: board-racer-pulse 650ms ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}

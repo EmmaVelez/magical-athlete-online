@@ -18,6 +18,17 @@ A TypeScript monorepo for a server-authoritative browser implementation of the o
 
 The server owns game state. Clients submit versioned action requests; they never mutate authoritative state directly.
 
+### Race playback
+
+After each action the web client replays the new movement history one space at a
+time instead of teleporting tokens. Stops that trigger something — an arrow
+chain, an ability-driven move, a rock, a star, a trip, an elimination, or the
+finish line — pause playback and show a banner naming the racer and ability
+responsible. The engine records these effects in `currentRace.effectLog` so the
+client can attribute trips and other automatic effects accurately. Long bot
+chains play back faster, and suspended ability decisions settle before the
+replayed move continues.
+
 ## Prerequisites
 
 - Node.js 22 or newer

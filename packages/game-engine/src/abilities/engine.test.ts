@@ -421,6 +421,57 @@ describe("AbilityEngine sharing abilities", () => {
     expect(positionOf(result.state, "duelist")).toBe(0);
   });
 
+  it("records resolved effects so the client can replay them", () => {
+    const state = makeState([
+      makeRacer("duelist", "duelist", 4),
+      makeRacer("other", "nobody", 4, "player-b")
+    ]);
+
+    const result = engine.processEvent(
+      state,
+      event("RACERS_SHARE_SPACE", { racerIds: ["duelist", "other"] }),
+      options(undefined, { autoActivateOptional: true })
+    );
+
+    const log = result.state.currentRace?.effectLog ?? [];
+    expect(
+      log.some(
+        (entry) =>
+          entry.type === "RACER_MOVED" &&
+          entry.data.sourceAbilityId === "duelist_duel"
+      )
+    ).toBe(true);
+    expect(
+      log.some(
+        (entry) =>
+          entry.type === "ABILITY_ACTIVATED" &&
+          entry.data.abilityId === "duelist_duel"
+      )
+    ).toBe(true);
+  });
+
+  it("attributes a trip in the effect log to the ability that caused it", () => {
+    const state = makeState([
+      makeRacer("baba", "baba_yaga", 4),
+      makeRacer("other", "nobody", 4, "player-b")
+    ]);
+
+    const result = engine.processEvent(
+      state,
+      event("RACERS_SHARE_SPACE", { racerIds: ["baba", "other"] }),
+      options(undefined, { autoActivateOptional: true })
+    );
+
+    const tripped = (result.state.currentRace?.effectLog ?? []).find(
+      (entry) => entry.type === "RACER_TRIPPED"
+    );
+    expect(tripped?.data).toMatchObject({
+      racerId: "other",
+      sourceAbilityId: "baba_yaga_leg_it",
+      sourceRacerId: "baba"
+    });
+  });
+
   it("turns a reroll into movement for the Dicemonger", () => {
     const state = makeState([
       makeRacer("dicemonger", "dicemonger", 3),

@@ -1,6 +1,7 @@
 import type { TrackDefinition } from "@magical-athlete/game-data";
 import type {
   AbilityTrigger,
+  EffectLogEntry,
   GameState,
   PendingAction,
   RacerState
@@ -619,7 +620,11 @@ export class AbilityEngine {
             nextState,
             "RACER_TRIPPED",
             parentEvent,
-            { racerId: tripped.instanceId },
+            {
+              racerId: tripped.instanceId,
+              sourceAbilityId: effect.sourceAbilityId,
+              sourceRacerId: trigger.ownerRacerId
+            },
             tripped
           );
           nextState = emitted.state;
@@ -653,7 +658,11 @@ export class AbilityEngine {
             nextState,
             "RACER_ELIMINATED",
             parentEvent,
-            { racerId: eliminated.instanceId },
+            {
+              racerId: eliminated.instanceId,
+              sourceAbilityId: effect.sourceAbilityId,
+              sourceRacerId: trigger.ownerRacerId
+            },
             eliminated
           );
           nextState = emitted.state;
@@ -1113,11 +1122,44 @@ export class AbilityEngine {
         ? {}
         : { actorRacerId: actor.instanceId, actorPlayerId: actor.ownerId })
     };
+    const race = state.currentRace;
+    const entry: EffectLogEntry = {
+      sequence,
+      type,
+      data,
+      ...(actor === undefined
+        ? {}
+        : { actorRacerId: actor.instanceId, actorPlayerId: actor.ownerId })
+    };
     return {
-      state: { ...state, eventSequence: sequence },
+      state: {
+        ...state,
+        eventSequence: sequence,
+        ...(race
+          ? {
+              currentRace: {
+                ...race,
+                effectLog: appendEffectLog(race.effectLog, entry)
+              }
+            }
+          : {})
+      },
       event
     };
   }
+}
+
+/** Kicks old entries so a long game does not grow the payload without bound. */
+const MAX_EFFECT_LOG_ENTRIES = 150;
+
+function appendEffectLog(
+  existing: EffectLogEntry[] | undefined,
+  entry: EffectLogEntry
+): EffectLogEntry[] {
+  const next = [...(existing ?? []), entry];
+  return next.length > MAX_EFFECT_LOG_ENTRIES
+    ? next.slice(next.length - MAX_EFFECT_LOG_ENTRIES)
+    : next;
 }
 
 function decisionParameter(

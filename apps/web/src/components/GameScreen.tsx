@@ -15,6 +15,8 @@ import {
   trackName
 } from "../game/display";
 import type { GameSession } from "../game/useGame";
+import type { EffectAlert } from "../game/animation";
+import { useRaceAnimation, type RaceAnimation } from "../game/useRaceAnimation";
 import { AbilityPrompt } from "./AbilityPrompt";
 import { Board } from "./Board";
 
@@ -39,6 +41,7 @@ export function GameScreen({
 }: GameScreenProps) {
   const { view } = session;
   const pending = view.pendingActions[0];
+  const animation = useRaceAnimation(view);
   const showBoard =
     view.currentRace !== null &&
     (view.phase === "RACING" ||
@@ -107,7 +110,17 @@ export function GameScreen({
           <AbilityPrompt view={view} pending={pending} onAct={onAct} />
         ) : null}
 
-        {showBoard ? <Board view={view} /> : null}
+        {animation.alert ? (
+          <EffectAlertBanner view={view} animation={animation} />
+        ) : null}
+
+        {showBoard ? (
+          <Board
+            view={view}
+            overrides={animation.overrides}
+            movingInstanceId={animation.movingInstanceId}
+          />
+        ) : null}
 
         {pending ? (
           <p className="rounded-lg bg-white px-4 py-3 text-sm text-slate-600 shadow-sm">
@@ -121,6 +134,88 @@ export function GameScreen({
         <Standings view={view} />
       </div>
     </main>
+  );
+}
+
+const ALERT_STYLES: Record<
+  EffectAlert["tone"],
+  { card: string; icon: string }
+> = {
+  ability: {
+    card: "border-violet-200 bg-violet-50 text-violet-900",
+    icon: "✦"
+  },
+  arrow: {
+    card: "border-sky-200 bg-sky-50 text-sky-900",
+    icon: "→"
+  },
+  rock: {
+    card: "border-red-200 bg-red-50 text-red-900",
+    icon: "✕"
+  },
+  star: {
+    card: "border-amber-200 bg-amber-50 text-amber-900",
+    icon: "★"
+  },
+  trip: {
+    card: "border-orange-200 bg-orange-50 text-orange-900",
+    icon: "!"
+  },
+  finish: {
+    card: "border-emerald-200 bg-emerald-50 text-emerald-900",
+    icon: "⚑"
+  },
+  warp: {
+    card: "border-indigo-200 bg-indigo-50 text-indigo-900",
+    icon: "↯"
+  },
+  eliminated: {
+    card: "border-red-300 bg-red-100 text-red-950",
+    icon: "✖"
+  }
+};
+
+function EffectAlertBanner({
+  view,
+  animation
+}: {
+  view: GameView;
+  animation: RaceAnimation;
+}) {
+  const alert = animation.alert;
+  if (!alert) return null;
+  const style = ALERT_STYLES[alert.tone] ?? ALERT_STYLES.ability;
+  const racer = alert.racerInstanceId
+    ? view.currentRace?.racers.find(
+        (entry) => entry.instanceId === alert.racerInstanceId
+      )
+    : undefined;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`flex items-start gap-3 rounded-xl border px-4 py-3 shadow-sm ${style.card}`}
+    >
+      <span className="text-lg leading-6" aria-hidden>
+        {style.icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold">{alert.title}</p>
+        <p className="text-sm opacity-80">{alert.detail}</p>
+      </div>
+      {racer ? (
+        <span
+          className="mt-1.5 h-3 w-3 shrink-0 rounded-full"
+          style={{ backgroundColor: playerColor(view, racer.ownerId) }}
+          aria-hidden
+        />
+      ) : null}
+      {animation.animating ? (
+        <span className="mt-1 shrink-0 text-[10px] font-bold uppercase tracking-wide opacity-60">
+          playing
+        </span>
+      ) : null}
+    </div>
   );
 }
 

@@ -86,6 +86,19 @@ export interface AbilityTrigger {
 
 export type TurnStage = "AWAITING_ROLL" | "AWAITING_MOVE" | "TURN_COMPLETE";
 
+/**
+ * Serializable record of an effect the engine resolved, kept so the web client
+ * can play movement back one space at a time and announce each interruption.
+ * Entries are ordered by `sequence` and only appended during resolution.
+ */
+export interface EffectLogEntry {
+  sequence: number;
+  type: string;
+  actorRacerId?: string;
+  actorPlayerId?: string;
+  data: Record<string, unknown>;
+}
+
 export interface RaceState {
   raceNumber: number;
   trackId: TrackId;
@@ -96,6 +109,7 @@ export interface RaceState {
   placements: Placement[];
   abilityQueue: AbilityTrigger[];
   movementHistory: MovementEvent[];
+  effectLog?: EffectLogEntry[];
   startingPlayerId: string;
   turnStage?: TurnStage;
   lastRoll?: number | null;
