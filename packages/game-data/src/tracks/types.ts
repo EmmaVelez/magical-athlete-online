@@ -44,6 +44,8 @@ export interface TrackDefinition {
    * been transcribed, it is stored alone; use `getSecondCorner`.
    */
   corners: number[];
+  /** First corner, used by twist cards such as The Leaking Pinata. */
+  firstCorner?: number;
   finishPosition: number;
   /**
    * Space index whose forward crossing triggers the race's single twist draw.

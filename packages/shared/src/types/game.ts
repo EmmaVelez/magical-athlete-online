@@ -82,6 +82,49 @@ export interface Placement {
   pointsAwarded: number;
 }
 
+/** A runner removed by Time Imp Trample that rejoins the next race. */
+export interface TwistNextRaceJoiner {
+  ownerId: string;
+  racerId: string;
+  position: number;
+}
+
+/**
+ * Race-local state for the Twisty Twirl twist deck. The deck is shuffled and
+ * drawn once per race when the first runner crosses the twist boundary.
+ *
+ * Persistent card effects are represented by `activeCards` plus the concrete
+ * fields below; `activeCards` is kept for display and for effects that are
+ * evaluated from the card list directly.
+ */
+export interface TwistState {
+  drawn: boolean;
+  deck: string[];
+  activeCards: string[];
+  /** T-01: current Devourer position. */
+  devourerPosition?: number;
+  /** T-04: the race has been mirrored and now runs toward the old Start. */
+  reversed?: boolean;
+  /** T-05: Chaos Wand is active. */
+  chaosWand?: boolean;
+  /** T-05: player turns still to skip. */
+  skippedTurns?: number;
+  /** T-06: cumulative bonus added to every Main Move. */
+  mainMoveBonus?: number;
+  /** T-07: eliminate runners whose Main Move is 6+. */
+  scryingPool?: boolean;
+  /** T-08: pinata chips are on the board. */
+  pinata?: boolean;
+  /** T-09: fixed Main Move result per player. */
+  fixedRolls?: Record<string, number>;
+  /** T-10: runners that join the next race. */
+  nextRaceJoiners?: TwistNextRaceJoiner[];
+  /** T-12: the showdown has already been resolved. */
+  showdownResolved?: boolean;
+  /** T-13: the swap meet has already been resolved. */
+  swapMeetResolved?: boolean;
+}
+
 export interface AbilityTrigger {
   id: string;
   abilityId: string;
@@ -134,6 +177,8 @@ export interface RaceState {
   extraTurnPlayerId?: string | null;
   nextPlayerIdOverride?: string | null;
   turnStartPosition?: number | null;
+  /** Twisty Twirl twist-deck state; absent until the first twist is drawn. */
+  twist?: TwistState;
 }
 
 export interface DraftPick {

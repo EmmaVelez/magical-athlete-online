@@ -79,9 +79,11 @@ export function Board({
             Race {race.raceNumber} · {track.name}
           </p>
           <p className="text-sm text-slate-600">
-            {race.racers.filter((racer) => racer.finished).length > 0
-              ? `${race.racers.filter((racer) => racer.finished).length} racer(s) finished`
-              : "Start to finish, 30 spaces"}
+            {race.twist?.reversed === true
+              ? "Reversed: race toward Start, reach space 0 to win"
+              : race.racers.filter((racer) => racer.finished).length > 0
+                ? `${race.racers.filter((racer) => racer.finished).length} racer(s) finished`
+                : "Start to finish, 30 spaces"}
           </p>
         </div>
         <div className="flex flex-wrap gap-3 text-[11px] text-slate-500">
@@ -92,6 +94,12 @@ export function Board({
           <LegendSwatch color={SPECIAL_FILL.FINISH!} label="Finish" />
           {track.twistBoundary !== undefined ? (
             <LegendSwatch color="#a855f7" label="Twist" />
+          ) : null}
+          {race.twist?.pinata === true ? (
+            <LegendSwatch color="#fbbf24" label="Point chip" />
+          ) : null}
+          {typeof race.twist?.devourerPosition === "number" ? (
+            <LegendSwatch color="#4c1d95" label="Devourer" />
           ) : null}
         </div>
       </div>
@@ -235,6 +243,58 @@ export function Board({
               T
             </text>
           </g>
+        ) : null}
+
+        {(race.boardCounters ?? [])
+          .filter((counter) => counter.kind === "pinata_chip")
+          .map((counter) => {
+            const coordinate = coordinates[counter.position];
+            if (!coordinate) return null;
+            return (
+              <g key={counter.id} pointerEvents="none">
+                <circle
+                  cx={coordinate.x + 2}
+                  cy={coordinate.y - 2}
+                  r={1.1}
+                  fill="#fbbf24"
+                  stroke="#92400e"
+                  strokeWidth={0.3}
+                >
+                  <title>{`Pinata point chip on space ${counter.position}`}</title>
+                </circle>
+              </g>
+            );
+          })}
+
+        {typeof race.twist?.devourerPosition === "number" ? (
+          (() => {
+            const coordinate = coordinates[race.twist.devourerPosition];
+            if (!coordinate) return null;
+            return (
+              <g pointerEvents="none">
+                <circle
+                  cx={coordinate.x}
+                  cy={coordinate.y - 4}
+                  r={2.6}
+                  fill="#4c1d95"
+                  stroke="#facc15"
+                  strokeWidth={0.5}
+                >
+                  <title>{`The Devourer on space ${race.twist.devourerPosition}`}</title>
+                </circle>
+                <text
+                  x={coordinate.x}
+                  y={coordinate.y - 3.1}
+                  textAnchor="middle"
+                  fontSize={2.4}
+                  fontWeight={900}
+                  fill="#facc15"
+                >
+                  D
+                </text>
+              </g>
+            );
+          })()
         ) : null}
 
         {[...byCoordinate.entries()].flatMap(([key, group]) => {

@@ -5,6 +5,7 @@ import type {
   RaceState,
   RacerState
 } from "@magical-athlete/shared";
+import { TRACKS } from "@magical-athlete/game-data";
 import { transitionPhase } from "../state/transitions";
 import {
   resolveBeforeRaceAbilities,
@@ -37,13 +38,33 @@ export function createRace(
   if (!trackId) {
     throw new Error(`No track configured for race ${raceNumber}.`);
   }
+  const track = TRACKS[trackId];
+  if (!track) {
+    throw new Error(`Track not found: ${trackId}`);
+  }
 
   const turnOrder = state.players.map((player) => player.id);
   const currentTurnIndex = turnOrder.indexOf(startingPlayerId);
+  // T-10 Time Imp Trample: runners removed from the previous race rejoin this
+  // race as extra runners at the saved position.
+  const joiners = state.currentRace?.twist?.nextRaceJoiners ?? [];
+  const extraRacers: RacerState[] = joiners.map((joiner, index) => ({
+    instanceId: `${state.id}:race:${raceNumber}:${joiner.ownerId}:${joiner.racerId}:extra:${index}`,
+    racerId: joiner.racerId,
+    ownerId: joiner.ownerId,
+    position: Math.max(0, Math.min(track.finishPosition, joiner.position)),
+    tripped: false,
+    eliminated: false,
+    finished: false,
+    activeAbilities: [],
+    temporaryModifiers: [],
+    // Extra runners do not count toward the mode's per-race selection quota.
+    temporaryData: { timeImpExtra: true }
+  }));
   const race: RaceState = {
     raceNumber,
     trackId,
-    racers: [],
+    racers: extraRacers,
     turnOrder,
     currentTurnIndex,
     activeRacerInstanceId: null,
@@ -99,7 +120,8 @@ export function selectRacerForRace(
 
   const required = requiredRacersPerRace(state.settings.mode);
   const alreadySelected = state.currentRace.racers.filter(
-    (racer) => racer.ownerId === playerId
+    (racer) =>
+      racer.ownerId === playerId && !isExtraRunner(racer)
   );
   if (alreadySelected.length >= required) {
     throw new Error(`${player.name} has already selected ${required} racer(s).`);
@@ -136,8 +158,10 @@ export function selectRacerForRace(
 
   const allReady = players.every(
     (candidate) =>
-      race.racers.filter((racerState) => racerState.ownerId === candidate.id)
-        .length === required
+      race.racers.filter(
+        (racerState) =>
+          racerState.ownerId === candidate.id && !isExtraRunner(racerState)
+      ).length === required
   );
 
   if (!allReady) {
@@ -168,5 +192,12 @@ export function selectRacerForRace(
 }
 
 export function selectedRacerCount(player: PlayerState, race: RaceState): number {
-  return race.racers.filter((racer) => racer.ownerId === player.id).length;
+  return race.racers.filter(
+    (racer) => racer.ownerId === player.id && !isExtraRunner(racer)
+  ).length;
+}
+
+/** True for bonus runners added by twist effects such as Time Imp Trample. */
+export function isExtraRunner(racer: RacerState): boolean {
+  return racer.temporaryData?.timeImpExtra === true;
 }

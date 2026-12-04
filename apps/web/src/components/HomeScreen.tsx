@@ -8,9 +8,6 @@ import {
 import type { GameMode } from "@magical-athlete/shared";
 import {
   DEFAULT_SCORING_TABLE,
-  DEFAULT_TRACK_SEQUENCE,
-  SECOND_WIND_TRACK_SEQUENCE,
-  COMBINED_TRACK_SEQUENCE,
   trackSequenceForExpansion,
   type CreateGameInput
 } from "../game/api";
@@ -330,8 +327,12 @@ export function HomeScreen({
               {creating ? "Starting…" : "Start tournament"}
             </button>
             <p className="mt-3 text-xs text-slate-500">
-              Four races: Mild Mile, Wild Wilds, Mild Mile, Wild Wilds. Scoring
-              table is the current placeholder until chip values are verified.
+              Four races:{" "}
+              {trackSequence
+                .map((trackId) => TRACKS[trackId]?.name ?? trackId)
+                .join(", ")}
+              . Scoring table is the current placeholder until chip values are
+              verified.
             </p>
           </div>
 

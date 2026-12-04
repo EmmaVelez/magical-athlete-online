@@ -4,6 +4,7 @@ import type {
   MovementEvent,
   RaceState
 } from "@magical-athlete/shared";
+import { TWIST_CARDS } from "@magical-athlete/game-data";
 import { abilityName, racerName, titleCase } from "./display";
 
 export type GameLogTone =
@@ -142,6 +143,21 @@ function effectEntry(
 ): GameLogEntry | null {
   const id = `effect:${effect.sequence}`;
   switch (effect.type) {
+    case "TWIST_DRAWN":
+      return {
+        id,
+        tone: "ability",
+        text: "The twist is drawn!"
+      };
+    case "TWIST_CARD_APPLIED": {
+      const name = asString(effect.data.name) ?? titleCase(asString(effect.data.card) ?? "Twist");
+      const text = asString(effect.data.text);
+      return {
+        id,
+        tone: "ability",
+        text: text ? `Twist: ${name} — ${text}` : `Twist: ${name}`
+      };
+    }
     case "ABILITY_ACTIVATED":
       return {
         id,
@@ -158,14 +174,21 @@ function effectEntry(
           effect.data.sourceAbilityId
         )}.`
       };
-    case "RACER_ELIMINATED":
+    case "RACER_ELIMINATED": {
+      const twistCard = asString(effect.data.twistCard);
+      const twistName = twistCard
+        ? TWIST_CARDS[twistCard as keyof typeof TWIST_CARDS]?.name
+        : undefined;
       return {
         id,
         tone: "eliminated",
-        text: `${nameFor(effect.data.racerId)} was eliminated${sourceSuffix(
-          effect.data.sourceAbilityId
-        )}.`
+        text: `${nameFor(effect.data.racerId)} was eliminated${
+          twistName
+            ? ` by ${twistName}`
+            : sourceSuffix(effect.data.sourceAbilityId)
+        }.`
       };
+    }
     case "RACER_FINISHED":
       return {
         id,

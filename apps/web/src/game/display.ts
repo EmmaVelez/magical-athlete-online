@@ -1,12 +1,14 @@
 import {
   ABILITY_DEFINITIONS,
+  TRACKS,
   getAnyRacer
 } from "@magical-athlete/game-data";
 import type {
   GameView,
   PendingAction,
   PlayerState,
-  RacerState
+  RacerState,
+  TrackId
 } from "@magical-athlete/shared";
 import type { LegalAction } from "./api";
 
@@ -154,9 +156,8 @@ export function phaseLabel(phase: GameView["phase"]): string {
 }
 
 export function trackName(trackId: string | undefined): string {
-  if (trackId === "mild_mile") return "Mild Mile";
-  if (trackId === "wild_wilds") return "Wild Wilds";
-  return "Unknown track";
+  if (!trackId) return "Unknown track";
+  return TRACKS[trackId as TrackId]?.name ?? "Unknown track";
 }
 
 export function titleCase(value: string): string {

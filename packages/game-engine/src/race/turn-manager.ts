@@ -22,6 +22,11 @@ import {
 } from "../abilities/engine";
 import type { AbilityProcessOptions } from "../abilities/engine";
 import type { AbilityEvent } from "../abilities/types";
+import {
+  eliminateByTwist,
+  maybeTriggerTwist,
+  resolveTurnEndTwist
+} from "../twists/resolve";
 
 export interface TurnAbilityOptions {
   engine: AbilityEngine;
@@ -168,16 +173,35 @@ export function rollMainMove(
     };
   }
 
-  const firstRoll = rollDieForGame(currentState, random);
-  let lastRoll: DieRoll = firstRoll.roll;
-  currentState = {
-    ...firstRoll.state,
-    currentRace: {
-      ...firstRoll.state.currentRace!,
-      turnStage: "AWAITING_MOVE",
-      lastRoll: lastRoll.result
-    }
-  };
+  const fixedRoll = fixedMainMoveRoll(currentState);
+  let lastRoll: DieRoll;
+  if (fixedRoll !== undefined) {
+    // T-09 Cease of Randomness: this player's roll is fixed for the race.
+    lastRoll = {
+      sides: 6,
+      result: fixedRoll,
+      rollIndex: currentState.random.rollCount
+    };
+    currentState = {
+      ...currentState,
+      currentRace: {
+        ...currentState.currentRace!,
+        turnStage: "AWAITING_MOVE",
+        lastRoll: fixedRoll
+      }
+    };
+  } else {
+    const firstRoll = rollDieForGame(currentState, random);
+    lastRoll = firstRoll.roll;
+    currentState = {
+      ...firstRoll.state,
+      currentRace: {
+        ...firstRoll.state.currentRace!,
+        turnStage: "AWAITING_MOVE",
+        lastRoll: lastRoll.result
+      }
+    };
+  }
 
   if (ability) {
     const options = abilityOptions(ability, random);
@@ -259,17 +283,35 @@ export function rollMainMove(
           (typeof decision === "object" && decision.activate);
         if (!activate) break;
 
-        const rerolled = rollDieForGame(currentState, random);
-        lastRoll = rerolled.roll;
-        currentState = {
-          ...rerolled.state,
-          currentRace: {
-            ...rerolled.state.currentRace!,
-            activeRacerInstanceId: racer.instanceId,
-            turnStage: "AWAITING_MOVE",
-            lastRoll: lastRoll.result
-          }
-        };
+        const fixedReroll = fixedMainMoveRoll(currentState);
+        if (fixedReroll !== undefined) {
+          lastRoll = {
+            sides: 6,
+            result: fixedReroll,
+            rollIndex: currentState.random.rollCount
+          };
+          currentState = {
+            ...currentState,
+            currentRace: {
+              ...currentState.currentRace!,
+              activeRacerInstanceId: racer.instanceId,
+              turnStage: "AWAITING_MOVE",
+              lastRoll: fixedReroll
+            }
+          };
+        } else {
+          const rerolled = rollDieForGame(currentState, random);
+          lastRoll = rerolled.roll;
+          currentState = {
+            ...rerolled.state,
+            currentRace: {
+              ...rerolled.state.currentRace!,
+              activeRacerInstanceId: racer.instanceId,
+              turnStage: "AWAITING_MOVE",
+              lastRoll: lastRoll.result
+            }
+          };
+        }
 
         currentState = restoreActiveRacer(
           currentState,
@@ -373,7 +415,10 @@ export function moveActiveRacer(
     throw new Error("The active racer or roll is missing.");
   }
   const activeRacerInstanceId = race.activeRacerInstanceId;
-  const baseAmount = race.mainMoveOverride ?? race.lastRoll;
+  const rolledAmount = race.mainMoveOverride ?? race.lastRoll;
+  const twistBonus = race.twist?.mainMoveBonus ?? 0;
+  const baseAmount =
+    rolledAmount === 0 ? 0 : rolledAmount + twistBonus;
 
   const random =
     ability?.random ?? SeededRandomSource.fromSerialized(state.random.state);
@@ -386,6 +431,44 @@ export function moveActiveRacer(
         options
       )
     : baseAmount;
+
+  if (race.twist?.scryingPool === true && amount >= 6) {
+    // T-07 Scrying Pool Hazard: a Main Move of 6+ eliminates the runner.
+    const eliminated = eliminateByTwist(
+      state,
+      activeRacerInstanceId,
+      "scrying_pool_hazard"
+    );
+    const activated = race.activatedRacerIds ?? [];
+    return {
+      state: {
+        ...eliminated,
+        random: {
+          ...eliminated.random,
+          state: random.serialize()
+        },
+        currentRace: {
+          ...eliminated.currentRace!,
+          turnStage: "TURN_COMPLETE",
+          lastRoll: race.lastRoll ?? null,
+          mainMoveOverride: null,
+          skipRoll: false,
+          tripAfterMove: false,
+          turnStartPosition: null,
+          activatedRacerIds: activated.includes(activeRacerInstanceId)
+            ? activated
+            : [...activated, activeRacerInstanceId]
+        }
+      },
+      movements: [],
+      stoppedRacerIds: [],
+      sharedWithRacerIds: [],
+      passedRacerIds: [],
+      finishedRacerIds: [],
+      skippedRacerIds: []
+    };
+  }
+
   const finishRequirement = ability
     ? ability.engine.getFinishRequirement(state, activeRacerInstanceId)
     : undefined;
@@ -453,6 +536,21 @@ export function moveActiveRacer(
     );
     resolvedState = resolution.state;
   }
+
+  // The twist resolves after the triggering move (and its track effects) have
+  // finished, so the post-move position is what the card sees. Every movement
+  // recorded since the turn started counts, including ability-driven ones.
+  const turnMovements = (
+    resolvedState.currentRace?.movementHistory ?? []
+  ).slice(race.movementHistory.length);
+  resolvedState = maybeTriggerTwist(resolvedState, track, turnMovements, {
+    movementEngine,
+    random
+  });
+  resolvedState = {
+    ...resolvedState,
+    random: { ...resolvedState.random, state: random.serialize() }
+  };
 
   const activatedRacerIds = race.activatedRacerIds ?? [];
   const currentRace = resolvedState.currentRace!;
@@ -562,49 +660,76 @@ export function endTurn(state: GameState): GameState {
     };
   }
 
-  const turnsTakenByPlayerId = {
-    ...race.turnsTakenByPlayerId,
-    [currentPlayerId]: (race.turnsTakenByPlayerId?.[currentPlayerId] ?? 0) + 1
+  // End-of-turn twist effects (Devourer movement, Chaos Wand) happen after the
+  // player's whole turn has finished, including extra racer activations.
+  const random = SeededRandomSource.fromSerialized(state.random.state);
+  let turnEndState = state;
+  if (race.twist) {
+    turnEndState = resolveTurnEndTwist(turnEndState, random);
+  }
+  turnEndState = {
+    ...turnEndState,
+    random: { ...turnEndState.random, state: random.serialize() }
   };
+  const turnEndRace = requireRace(turnEndState);
 
-  if (race.extraTurnPlayerId === currentPlayerId) {
+  const turnsTakenByPlayerId = {
+    ...turnEndRace.turnsTakenByPlayerId,
+    [currentPlayerId]:
+      (turnEndRace.turnsTakenByPlayerId?.[currentPlayerId] ?? 0) + 1
+  };
+  const baseRace: RaceState = { ...turnEndRace, turnsTakenByPlayerId };
+
+  if (turnEndRace.extraTurnPlayerId === currentPlayerId) {
     return beginPlayerTurn(
-      { ...state, currentRace: { ...race, turnsTakenByPlayerId } },
+      { ...turnEndState, currentRace: baseRace },
       currentPlayerId,
-      race.currentTurnIndex
+      turnEndRace.currentTurnIndex
     );
   }
 
-  if (race.nextPlayerIdOverride) {
-    const overrideIndex = race.turnOrder.indexOf(race.nextPlayerIdOverride);
-    const overridePlayerId = race.turnOrder[overrideIndex];
+  if (turnEndRace.nextPlayerIdOverride) {
+    const overrideIndex = turnEndRace.turnOrder.indexOf(
+      turnEndRace.nextPlayerIdOverride
+    );
+    const overridePlayerId = turnEndRace.turnOrder[overrideIndex];
     if (
       overrideIndex >= 0 &&
       overridePlayerId !== undefined &&
-      hasEligibleRacer(race, overridePlayerId)
+      hasEligibleRacer(turnEndRace, overridePlayerId)
     ) {
       return beginPlayerTurn(
-        { ...state, currentRace: { ...race, turnsTakenByPlayerId } },
+        { ...turnEndState, currentRace: baseRace },
         overridePlayerId,
         overrideIndex
       );
     }
   }
 
-  const nextIndex = findNextEligiblePlayerIndex(race);
+  let nextIndex = findNextEligiblePlayerIndex(turnEndRace);
   if (nextIndex === null) {
     return transitionPhase(
-      {
-        ...state,
-        currentRace: { ...race, turnsTakenByPlayerId }
-      },
+      { ...turnEndState, currentRace: baseRace },
       "RACE_COMPLETE"
     );
   }
 
+  // T-05 Chaos Wand: skip the rolled number of upcoming player turns.
+  const skips = turnEndRace.twist?.skippedTurns ?? 0;
+  for (let skipped = 0; skipped < skips; skipped += 1) {
+    const candidate = findNextEligiblePlayerIndexFrom(turnEndRace, nextIndex);
+    if (candidate === null) break;
+    nextIndex = candidate;
+  }
+
+  const finalRace: RaceState =
+    skips > 0 && baseRace.twist
+      ? { ...baseRace, twist: { ...baseRace.twist, skippedTurns: 0 } }
+      : baseRace;
+
   return beginPlayerTurn(
-    { ...state, currentRace: { ...race, turnsTakenByPlayerId } },
-    race.turnOrder[nextIndex]!,
+    { ...turnEndState, currentRace: finalRace },
+    turnEndRace.turnOrder[nextIndex]!,
     nextIndex
   );
 }
@@ -672,6 +797,12 @@ function createAbilityEvent(
   };
 }
 
+function fixedMainMoveRoll(state: GameState): number | undefined {
+  const playerId = state.currentTurnPlayerId;
+  if (!playerId) return undefined;
+  return state.currentRace?.twist?.fixedRolls?.[playerId];
+}
+
 function requiredActivations(
   state: GameState,
   race: RaceState,
@@ -724,8 +855,15 @@ function findActiveRacer(
 }
 
 function findNextEligiblePlayerIndex(race: RaceState): number | null {
+  return findNextEligiblePlayerIndexFrom(race, race.currentTurnIndex);
+}
+
+function findNextEligiblePlayerIndexFrom(
+  race: RaceState,
+  fromIndex: number
+): number | null {
   for (let offset = 1; offset <= race.turnOrder.length; offset += 1) {
-    const index = (race.currentTurnIndex + offset) % race.turnOrder.length;
+    const index = (fromIndex + offset) % race.turnOrder.length;
     const playerId = race.turnOrder[index]!;
     const hasEligibleRacer = race.racers.some(
       (racer) =>

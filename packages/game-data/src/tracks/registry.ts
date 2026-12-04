@@ -170,6 +170,7 @@ export const TRACKS: Record<TrackId, TrackDefinition> = {
     name: "Twisty Twirl",
     spaces: buildSpaces(),
     corners: [SECOND_CORNER],
+    firstCorner: 12,
     finishPosition: TRACK_FINISH_POSITION,
     twistBoundary: 13,
     layout: buildLayout("0 0 110 70"),

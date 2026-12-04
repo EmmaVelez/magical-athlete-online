@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import type { GameView, PlayerState } from "@magical-athlete/shared";
+import { TWIST_CARDS } from "@magical-athlete/game-data";
 import type { ActionInput, LegalAction } from "../game/api";
 import {
   actionsFor,
@@ -129,6 +130,10 @@ export function GameScreen({
               overrides={animation.overrides}
               movingInstanceId={animation.movingInstanceId}
             />
+          ) : null}
+
+          {showBoard && view.currentRace?.twist ? (
+            <TwistPanel view={view} />
           ) : null}
 
           {pending ? (
@@ -885,6 +890,86 @@ function GameCompletePanel({ view }: { view: GameView }) {
         Use “Leave” to start another tournament.
       </p>
     </Panel>
+  );
+}
+
+function TwistPanel({ view }: { view: GameView }) {
+  const race = view.currentRace;
+  const twist = race?.twist;
+  if (!race || !twist) return null;
+
+  const chips =
+    race.boardCounters?.filter((counter) => counter.kind === "pinata_chip")
+      .length ?? 0;
+  const notes: string[] = [];
+  if (typeof twist.devourerPosition === "number") {
+    notes.push(`Devourer on space ${twist.devourerPosition}`);
+  }
+  if (twist.reversed === true) notes.push("Race reversed");
+  if (twist.chaosWand === true) {
+    notes.push(
+      `Chaos Wand: ${twist.skippedTurns ?? 0} turn(s) still skipped`
+    );
+  }
+  if ((twist.mainMoveBonus ?? 0) !== 0) {
+    notes.push(`Main Move ${twist.mainMoveBonus! > 0 ? "+" : ""}${twist.mainMoveBonus}`);
+  }
+  if (twist.scryingPool === true) notes.push("Main Move 6+ eliminates");
+  if (twist.pinata === true) notes.push(`${chips} point chip(s) left`);
+  if (twist.fixedRolls) {
+    const rolls = Object.entries(twist.fixedRolls)
+      .map(
+        ([playerId, roll]) =>
+          `${playerName(view, playerId)}: ${roll}`
+      )
+      .join(", ");
+    if (rolls) notes.push(`Fixed rolls — ${rolls}`);
+  }
+  if ((twist.nextRaceJoiners?.length ?? 0) > 0) {
+    notes.push(
+      `${twist.nextRaceJoiners!.length} runner(s) join next race`
+    );
+  }
+
+  return (
+    <section className="rounded-xl border border-violet-200 bg-violet-50 p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-bold text-violet-950">Twist in play</h2>
+        <span className="text-xs font-semibold uppercase tracking-wide text-violet-700">
+          {twist.deck.length} card(s) left in deck
+        </span>
+      </div>
+      {notes.length > 0 ? (
+        <ul className="mt-2 flex flex-wrap gap-2 text-xs font-semibold text-violet-900">
+          {notes.map((note) => (
+            <li
+              key={note}
+              className="rounded-full bg-white/70 px-2 py-1 ring-1 ring-violet-200"
+            >
+              {note}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {twist.activeCards.map((cardId, index) => {
+          const card = TWIST_CARDS[cardId as keyof typeof TWIST_CARDS];
+          return (
+            <div
+              key={`${cardId}:${index}`}
+              className="rounded-lg border border-violet-200 bg-white px-3 py-2"
+            >
+              <p className="text-sm font-bold text-violet-950">
+                {card?.name ?? cardId}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-slate-600">
+                {card?.text ?? "Card text unavailable."}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

@@ -366,8 +366,11 @@ export class GameService {
 
         const required =
           state.settings.mode === "STANDARD" ? 1 : 2;
+        // Time Imp Trample bonus runners do not count toward the quota.
         const alreadySelected = race.racers.filter(
-          (r) => r.ownerId === playerId
+          (r) =>
+            r.ownerId === playerId &&
+            r.temporaryData.timeImpExtra !== true
         ).length;
 
         if (alreadySelected < required) {

@@ -70,12 +70,30 @@ Implemented:
   bounce back (single warp, no re-trigger at the destination).
 - `TrackDefinition.twistBoundary` records the 13 → 14 crossing on Twisty Twirl.
 - `TWIST_CARDS` / `TWIST_DECK` data for all 13 cards.
+- The twist draw fires once per race after the triggering move finishes, on
+  Twisty Twirl only, and every card resolves in `game-engine/src/twists`.
+  Confirmed defaults implemented:
+  - T-01 Devourer starts on Start and moves a d6 after every player turn,
+    eliminating any unfinished runner it passes.
+  - T-04 reverses the race; movement, warps, arrows, the pinata and the
+    season finale all follow the current direction, and reaching space 0 wins.
+  - T-05 rolls a die after each turn and skips that many upcoming player turns.
+  - T-06 warps every unfinished runner to the space after Start and adds +3 to
+    all future Main Moves (cumulative).
+  - T-07 eliminates a runner whose resolved Main Move is 6+.
+  - T-08 places point chips on every empty space after the first corner (12).
+  - T-09 fixes each player's Main Move roll for the rest of the race.
+  - T-10 removes the triggering runner and re-adds it to the next race at the
+    same position (tracked via `TwistState.nextRaceJoiners`).
+  - T-11 moves the last-place runner 7; the drawer picks among ties.
+  - T-12 settles the race with a duel from corner 2 and awards 1st/2nd.
+  - T-13 swaps in a new runner keeping the old runner's position/state, returns
+    the old runner to the pool, and updates the player's team roster.
+- Twist state is exposed through `RaceState.twist` and rendered in the web
+  client (active cards, Devourer, pinata chips, reversed direction).
 
 Still open (needs rule rulings before implementation):
 
-- Several twist cards are underspecified for a server-authoritative engine
-  (track reversal, turn skipping, the Devourer's turn order, the season-ending
-  duel, next-race carryover, mid-race swap meet).
 - Second Wind racer names and card text.
 - Exact SVG geometry for the Second Wind boards (schematic layout is used for
   now).

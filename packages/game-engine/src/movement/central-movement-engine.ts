@@ -68,7 +68,13 @@ export function moveRacer(
   }
 
   const from = racer.position;
-  const remaining = track.finishPosition - from;
+  // T-04 Conveyor Belt Reversed mirrors the race: travel runs toward space 0
+  // and reaching space 0 wins. `direction` is the sign of "forward" travel.
+  const reversed = race.twist?.reversed === true;
+  const direction = reversed ? -1 : 1;
+  const startPosition = reversed ? track.finishPosition : START_POSITION;
+  const finishPosition = reversed ? START_POSITION : track.finishPosition;
+  const remaining = reversed ? from - finishPosition : finishPosition - from;
   const movingForward = request.amount > 0;
   const exactFinishRequired = request.finishRequirement === "EXACT";
   const bounceOffFinish = request.finishRequirement === "BOUNCE";
@@ -78,24 +84,27 @@ export function moveRacer(
   }
 
   let willFinish = movingForward && request.amount >= remaining;
-  const minimumPosition = request.minimumPosition ?? START_POSITION;
+  const minimumPosition = request.minimumPosition ?? startPosition;
   let to = willFinish
-    ? track.finishPosition
-    : Math.max(minimumPosition, from + request.amount);
+    ? finishPosition
+    : reversed
+      ? Math.max(START_POSITION, from - request.amount)
+      : Math.max(minimumPosition, from + request.amount);
 
   if (bounceOffFinish && movingForward && request.amount > remaining) {
-    to = Math.max(
-      minimumPosition,
-      track.finishPosition - (request.amount - remaining)
-    );
+    const overshoot = request.amount - remaining;
+    to = reversed
+      ? Math.min(track.finishPosition, START_POSITION + overshoot)
+      : Math.max(minimumPosition, finishPosition - overshoot);
     willFinish = false;
   }
 
   if (
     movingForward &&
     request.barrierPosition !== undefined &&
-    from < request.barrierPosition &&
-    to > request.barrierPosition
+    (reversed
+      ? from > request.barrierPosition && to < request.barrierPosition
+      : from < request.barrierPosition && to > request.barrierPosition)
   ) {
     to = request.barrierPosition;
     willFinish = false;
@@ -104,7 +113,7 @@ export function moveRacer(
   const skippedRacerIds: string[] = [];
 
   if (movingForward && request.skipOccupiedSpaces && !willFinish) {
-    while (to < track.finishPosition) {
+    while (reversed ? to > START_POSITION : to < track.finishPosition) {
       const occupants = findRacersSharingPosition(
         race,
         racer.instanceId,
@@ -112,16 +121,16 @@ export function moveRacer(
       );
       if (occupants.length === 0) break;
       skippedRacerIds.push(...occupants);
-      to += 1;
+      to += direction;
     }
-    if (to >= track.finishPosition) {
+    if (reversed ? to <= START_POSITION : to >= track.finishPosition) {
       willFinish = true;
-      to = track.finishPosition;
+      to = finishPosition;
     }
   }
 
   if (movingForward && request.stopBeforeFinish && willFinish) {
-    to = track.finishPosition - 1;
+    to = finishPosition - direction;
     willFinish = false;
   }
 
@@ -268,6 +277,29 @@ function applyTrackSpaceEffects(
     skippedRacerIds
   };
 
+  // T-08 The Leaking Pinata: collect a point chip by stopping on its space.
+  const pinata = context.state.currentRace?.boardCounters?.find(
+    (counter) =>
+      counter.kind === "pinata_chip" && counter.position === position
+  );
+  if (pinata) {
+    const racerInState = context.state.currentRace?.racers.find(
+      (candidate) => candidate.instanceId === racer.instanceId
+    );
+    if (racerInState) {
+      context.state = awardBronzeChip(context.state, racerInState.ownerId);
+      context.state = {
+        ...context.state,
+        currentRace: {
+          ...context.state.currentRace!,
+          boardCounters: (
+            context.state.currentRace!.boardCounters ?? []
+          ).filter((counter) => counter.id !== pinata.id)
+        }
+      };
+    }
+  }
+
   if (space.type === "STAR") {
     const racerInState = context.state.currentRace?.racers.find(
       (r) => r.instanceId === racer.instanceId
@@ -334,6 +366,45 @@ function applyTrackSpaceEffects(
     context.skippedRacerIds = [...context.skippedRacerIds, ...arrowResult.skippedRacerIds];
   }
 
+  // T-03 Finish Line Infestation: a runner that stops on the two spaces just
+  // before the Finish is pushed back 5. When the race is reversed, "just
+  // before the Finish" is spaces 1-2 and "back" is toward the old Finish.
+  const activeTwists = context.state.currentRace?.twist?.activeCards ?? [];
+  const reversed = context.state.currentRace?.twist?.reversed === true;
+  // Use the racer's resting position so a chained arrow or whirl is respected.
+  const restingRacer = context.state.currentRace?.racers.find(
+    (candidate) => candidate.instanceId === racer.instanceId
+  );
+  const restingPosition = restingRacer?.position ?? position;
+  const inInfestedZone =
+    !restingRacer?.finished && !restingRacer?.eliminated &&
+    (reversed
+      ? restingPosition >= START_POSITION + 1 &&
+        restingPosition <= START_POSITION + 2
+      : restingPosition >= track.finishPosition - 2 &&
+        restingPosition < track.finishPosition);
+  if (activeTwists.includes("finish_line_infestation") && inInfestedZone) {
+    const pushRequest: WarpRequest = {
+      racerInstanceId: racer.instanceId,
+      toPosition: reversed
+        ? Math.min(track.finishPosition, restingPosition + 5)
+        : Math.max(0, restingPosition - 5),
+      triggersOnStop: false,
+      resolutionChainId: request.resolutionChainId,
+      ...(request.sourceAbilityId !== undefined
+        ? { sourceAbilityId: request.sourceAbilityId }
+        : {})
+    };
+    const pushed = warpRacer(context.state, pushRequest, track);
+    context.state = pushed.state;
+    context.movements = [...context.movements, ...pushed.movements];
+    context.stoppedRacerIds = [...context.stoppedRacerIds, ...pushed.stoppedRacerIds];
+    context.sharedWithRacerIds = [...context.sharedWithRacerIds, ...pushed.sharedWithRacerIds];
+    context.passedRacerIds = [...context.passedRacerIds, ...pushed.passedRacerIds];
+    context.finishedRacerIds = [...context.finishedRacerIds, ...pushed.finishedRacerIds];
+    context.skippedRacerIds = [...context.skippedRacerIds, ...pushed.skippedRacerIds];
+  }
+
   return context;
 }
 
@@ -364,6 +435,7 @@ export function warpRacer(
   }
 
   const from = racer.position;
+  const reversed = race.twist?.reversed === true;
   const to = Math.max(
     request.minimumPosition ?? START_POSITION,
     Math.min(track.finishPosition, request.toPosition)
@@ -372,7 +444,9 @@ export function warpRacer(
     return emptyResult(state);
   }
 
-  const willFinish = to >= track.finishPosition;
+  const willFinish = reversed
+    ? to <= START_POSITION
+    : to >= track.finishPosition;
   const movement = createMovementEvent(state, race, {
     racerInstanceId: racer.instanceId,
     fromPosition: from,
@@ -610,14 +684,16 @@ function findPassedRacers(
   from: number,
   to: number
 ): string[] {
+  const low = Math.min(from, to);
+  const high = Math.max(from, to);
   return race.racers
     .filter(
       (other) =>
         other.instanceId !== movingRacerId &&
         !other.eliminated &&
         !other.finished &&
-        from < other.position &&
-        to > other.position
+        low < other.position &&
+        high > other.position
     )
     .map((other) => other.instanceId);
 }

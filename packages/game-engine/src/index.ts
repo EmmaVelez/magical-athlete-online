@@ -11,6 +11,7 @@ export * from "./race/setup";
 export * from "./race/before-race";
 export * from "./race/turn-manager";
 export * from "./race/progression";
+export * from "./twists/resolve";
 export * from "./draft/draft";
 export * from "./abilities/types";
 export * from "./abilities/registry";
