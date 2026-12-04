@@ -1,0 +1,243 @@
+export const GAME_PHASES = [
+  "WAITING_FOR_PLAYERS",
+  "LOBBY_READY",
+  "DRAFTING",
+  "RACE_PREPARATION",
+  "RACING",
+  "RACE_COMPLETE",
+  "NEXT_RACE",
+  "FINAL_SCORING",
+  "GAME_COMPLETE",
+  "PAUSED",
+  "PLAYER_DISCONNECTED",
+  "ABANDONED"
+] as const;
+
+export type GamePhase = (typeof GAME_PHASES)[number];
+export type PlayerType = "HUMAN" | "BOT";
+export type BotDifficulty = "EASY" | "NORMAL" | "HARD" | "EXPERT";
+export type GameMode = "STANDARD" | "TWO_PLAYER" | "THREE_PLAYER_DOUBLE";
+export type TrackId = "mild_mile" | "wild_wilds";
+export type VerificationStatus = "UNVERIFIED" | "VERIFIED" | "BLOCKED";
+
+export type MovementType =
+  | "MAIN_MOVE"
+  | "POWER_MOVE"
+  | "TRACK_MOVE"
+  | "WARP"
+  | "SWAP"
+  | "PULL"
+  | "PUSH";
+
+export interface MovementEvent {
+  id: string;
+  racerInstanceId: string;
+  fromPosition: number;
+  toPosition: number;
+  movementType: MovementType;
+  countsAsMove: boolean;
+  countsForPassing: boolean;
+  triggersOnStop: boolean;
+  sourceAbilityId?: string;
+  resolutionChainId: string;
+}
+
+export interface Modifier {
+  id: string;
+  sourceAbilityId: string;
+  operation: "ADD" | "SUBTRACT" | "SET";
+  value: number;
+  appliesTo: "MAIN_MOVE" | "MOVEMENT_AMOUNT";
+  expiresAt?: "END_OF_TURN" | "END_OF_RACE" | "AFTER_MAIN_MOVE";
+}
+
+export interface RacerState {
+  instanceId: string;
+  racerId: string;
+  ownerId: string;
+  position: number;
+  tripped: boolean;
+  eliminated: boolean;
+  finished: boolean;
+  finishPosition?: number;
+  activeAbilities: string[];
+  temporaryModifiers: Modifier[];
+  temporaryData: Record<string, unknown>;
+}
+
+export interface Placement {
+  racerInstanceId: string;
+  playerId: string;
+  position: number;
+  pointsAwarded: number;
+}
+
+export interface AbilityTrigger {
+  id: string;
+  abilityId: string;
+  ownerRacerId: string;
+  triggeringEvent: string;
+  priority: number;
+  optional: boolean;
+  parameters: Record<string, unknown>;
+  resolutionChainId: string;
+  sourceEventId?: string;
+}
+
+export type TurnStage = "AWAITING_ROLL" | "AWAITING_MOVE" | "TURN_COMPLETE";
+
+export interface RaceState {
+  raceNumber: number;
+  trackId: TrackId;
+  racers: RacerState[];
+  turnOrder: string[];
+  currentTurnIndex: number;
+  activeRacerInstanceId: string | null;
+  placements: Placement[];
+  abilityQueue: AbilityTrigger[];
+  movementHistory: MovementEvent[];
+  startingPlayerId: string;
+  turnStage?: TurnStage;
+  lastRoll?: number | null;
+  rewardsAwarded?: boolean;
+  eliminationOrder?: string[];
+  activatedRacerIds?: string[];
+  turnsTakenByPlayerId?: Record<string, number>;
+  mainMoveOverride?: number | null;
+  skipRoll?: boolean;
+  tripAfterMove?: boolean;
+  extraTurnPlayerId?: string | null;
+  nextPlayerIdOverride?: string | null;
+  turnStartPosition?: number | null;
+}
+
+export interface DraftPick {
+  playerId: string;
+  racerId: string;
+  round: number;
+  pickNumber: number;
+}
+
+export interface DraftState {
+  mode: GameMode;
+  round: number;
+  totalRounds: number;
+  revealedRacerIds: string[];
+  remainingRacerIds: string[];
+  draftOrder: string[];
+  currentPickIndex: number;
+  startingPlayerId: string;
+  picks: DraftPick[];
+  complete: boolean;
+}
+
+export interface PlayerState {
+  id: string;
+  type: PlayerType;
+  name: string;
+  racers: string[];
+  usedRacerIds: string[];
+  score: number;
+  bronzeChips: number;
+  draftOrder: number;
+  connected: boolean;
+  userId?: string;
+  isHost: boolean;
+  isReady: boolean;
+  botDifficulty?: BotDifficulty;
+}
+
+export interface RaceResult {
+  raceNumber: number;
+  trackId: TrackId;
+  placements: Placement[];
+  pointsByPlayerId: Record<string, number>;
+}
+
+export interface TournamentState {
+  totalRaces: number;
+  currentRaceNumber: number;
+  trackSequence: TrackId[];
+  raceResults: RaceResult[];
+  winnerIds?: string[];
+}
+
+export interface PendingAction {
+  id: string;
+  type: string;
+  playerId: string;
+  optional: boolean;
+  abilityId?: string;
+  prompt: string;
+  parameters: Record<string, unknown>;
+}
+
+export interface GameState {
+  id: string;
+  version: number;
+  phase: GamePhase;
+  players: PlayerState[];
+  tournament: TournamentState;
+  currentRace: RaceState | null;
+  currentTurnPlayerId: string | null;
+  pendingActions: PendingAction[];
+  eventSequence: number;
+  settings: GameSettings;
+  random: RandomState;
+  draft: DraftState | null;
+}
+
+export interface RandomState {
+  algorithm: "xoshiro128**" | "test-scripted";
+  state: string;
+  rollCount: number;
+}
+
+export interface GameSettings {
+  mode: GameMode;
+  maxPlayers: number;
+  trackSequence: TrackId[];
+  scoringTable: number[];
+  allowBots: boolean;
+  privateRoom: boolean;
+}
+
+export interface GameAction {
+  gameId: string;
+  actionId: string;
+  expectedVersion: number;
+  type: string;
+  payload: Record<string, unknown>;
+}
+
+export interface DomainEvent {
+  id: string;
+  gameId: string;
+  sequence: number;
+  type: string;
+  actorId: string | null;
+  payload: Record<string, unknown>;
+  previousHash: string | null;
+  eventHash: string;
+  createdAt: string;
+}
+
+export interface ActionAccepted {
+  ok: true;
+  state: GameState;
+  events: DomainEvent[];
+}
+
+export interface ActionRejected {
+  ok: false;
+  code:
+    | "STALE_VERSION"
+    | "DUPLICATE_ACTION"
+    | "INVALID_ACTION"
+    | "NOT_YOUR_TURN"
+    | "GAME_NOT_ACTIVE";
+  message: string;
+  currentVersion: number;
+}
+
+export type ActionResult = ActionAccepted | ActionRejected;

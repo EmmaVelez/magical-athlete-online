@@ -1,0 +1,295 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlayerType {
+  HUMAN
+  BOT
+}
+
+enum BotDifficulty {
+  EASY
+  NORMAL
+  HARD
+  EXPERT
+}
+
+model User {
+  id            String   @id @default(uuid())
+  username      String   @unique
+  email         String?  @unique
+  passwordHash  String?
+  avatarUrl     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  gamePlayers   GamePlayer[]
+  statistics    PlayerStatistics?
+  preferences   AccountPreference?
+  authSessions  AuthSession[]
+  chatMessages  ChatMessage[]
+  auditLogs     AuditLog[]
+}
+
+model Game {
+  id             String    @id @default(uuid())
+  roomCode       String    @unique
+  status         String
+  gameMode       String
+  maxPlayers     Int
+  currentRace    Int       @default(0)
+  currentTurn    Int       @default(0)
+  stateVersion   Int       @default(1)
+  settings       Json
+  gameState      Json?
+  createdAt      DateTime  @default(now())
+  startedAt      DateTime?
+  completedAt    DateTime?
+
+  players        GamePlayer[]
+  events         GameEvent[]
+  races          Race[]
+  session        GameSession?
+  invitations    RoomInvitation[]
+  chatMessages   ChatMessage[]
+  summary        CompletedGameSummary?
+
+  @@index([status, createdAt])
+  @@index([roomCode, status])
+}
+
+model GamePlayer {
+  id             String         @id @default(uuid())
+  gameId         String
+  userId         String?
+  displayName    String
+  playerType     PlayerType
+  seatPosition   Int
+  isHost         Boolean        @default(false)
+  isConnected    Boolean        @default(false)
+  isReady        Boolean        @default(false)
+  totalScore     Int            @default(0)
+  draftOrder     Int?
+  botDifficulty  BotDifficulty?
+
+  game           Game           @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user           User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  racers         PlayerRacer[]
+  racerInstances RacerInstance[]
+  chatMessages   ChatMessage[]
+
+  @@unique([gameId, seatPosition])
+  @@index([gameId, userId])
+  @@index([userId])
+}
+
+model Racer {
+  id             String           @id
+  name           String           @unique
+  description    String?
+  abilityId      String
+  abilityData    Json
+  artworkUrl     String?
+  releaseSet     String           @default("original")
+  enabled        Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  playerRacers   PlayerRacer[]
+  racerInstances RacerInstance[]
+
+  @@index([enabled, releaseSet])
+}
+
+model PlayerRacer {
+  id             String     @id @default(uuid())
+  gamePlayerId   String
+  racerId        String
+  draftPosition  Int
+  usedRace       Int?
+  isActive       Boolean    @default(false)
+
+  gamePlayer     GamePlayer @relation(fields: [gamePlayerId], references: [id], onDelete: Cascade)
+  racer          Racer      @relation(fields: [racerId], references: [id], onDelete: Restrict)
+
+  @@unique([gamePlayerId, racerId])
+  @@index([gamePlayerId, usedRace])
+}
+
+model Race {
+  id              String           @id @default(uuid())
+  gameId          String
+  raceNumber      Int
+  trackId         String
+  status          String
+  startingPlayer  Int
+  startedAt       DateTime?
+  completedAt     DateTime?
+
+  game            Game             @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  racerInstances  RacerInstance[]
+
+  @@unique([gameId, raceNumber])
+  @@index([gameId, status])
+}
+
+model RacerInstance {
+  id               String     @id @default(uuid())
+  raceId           String
+  gamePlayerId     String
+  racerId          String
+  position         Int
+  tripStatus       Boolean    @default(false)
+  eliminated       Boolean    @default(false)
+  finished         Boolean    @default(false)
+  finishPosition   Int?
+  temporaryData    Json?
+
+  race             Race       @relation(fields: [raceId], references: [id], onDelete: Cascade)
+  gamePlayer       GamePlayer @relation(fields: [gamePlayerId], references: [id], onDelete: Cascade)
+  racer            Racer      @relation(fields: [racerId], references: [id], onDelete: Restrict)
+
+  @@unique([raceId, gamePlayerId, racerId])
+  @@index([raceId, position])
+  @@index([gamePlayerId])
+}
+
+model GameEvent {
+  id             String   @id @default(uuid())
+  gameId         String
+  sequence       Int
+  eventType      String
+  actorId        String?
+  payload        Json
+  previousHash   String?
+  eventHash      String
+  createdAt      DateTime @default(now())
+
+  game           Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, sequence])
+  @@index([gameId, createdAt])
+  @@index([eventType])
+}
+
+model GameSession {
+  id             String   @id @default(uuid())
+  gameId         String   @unique
+  currentVersion Int      @default(1)
+  lastActivity   DateTime @updatedAt
+  snapshot       Json
+  expiresAt      DateTime?
+
+  game           Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model PlayerStatistics {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  gamesPlayed    Int      @default(0)
+  gamesWon       Int      @default(0)
+  racesWon       Int      @default(0)
+  totalPoints    Int      @default(0)
+  racerStats     Json?
+  updatedAt      DateTime @updatedAt
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CompletedGameSummary {
+  id              String   @id @default(uuid())
+  gameId          String   @unique
+  winnerIds       String[]
+  finalScores     Json
+  raceSummary     Json
+  durationSeconds Int?
+  completedAt     DateTime @default(now())
+
+  game            Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@index([completedAt])
+}
+
+model BotDifficultySetting {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  config      Json
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model RoomInvitation {
+  id          String    @id @default(uuid())
+  gameId      String
+  code        String    @unique
+  expiresAt   DateTime
+  maxUses     Int       @default(1)
+  useCount    Int       @default(0)
+  createdAt   DateTime  @default(now())
+  usedAt      DateTime?
+
+  game        Game      @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@index([gameId, expiresAt])
+}
+
+model ChatMessage {
+  id           String      @id @default(uuid())
+  gameId       String
+  gamePlayerId String?
+  userId       String?
+  message      String      @db.VarChar(1000)
+  createdAt    DateTime    @default(now())
+
+  game         Game        @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  gamePlayer   GamePlayer? @relation(fields: [gamePlayerId], references: [id], onDelete: SetNull)
+  user         User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([gameId, createdAt])
+}
+
+model AccountPreference {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  preferences Json
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model AuthSession {
+  id         String   @id @default(uuid())
+  userId     String
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}

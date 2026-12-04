@@ -1,0 +1,724 @@
+import type { DieRoll } from "../dice/dice";
+import { rollDieForGame } from "../dice/game-random";
+import { SeededRandomSource, type RandomSource } from "../rng/random";
+import type {
+  GameState,
+  RaceState,
+  RacerState,
+  AbilityTrigger
+} from "@magical-athlete/shared";
+import { CentralMovementEngine } from "../movement/central-movement-engine";
+import type {
+  MovementEngine,
+  MovementResult
+} from "../movement/types";
+import { transitionPhase } from "../state/transitions";
+import { applyTrip, resolveTripAtTurnStart } from "../state/trip";
+import type { TrackDefinition } from "@magical-athlete/game-data";
+import { AbilityEngine } from "../abilities/engine";
+import type { AbilityProcessOptions } from "../abilities/engine";
+import type { AbilityEvent } from "../abilities/types";
+
+export interface TurnAbilityOptions {
+  engine: AbilityEngine;
+  track: TrackDefinition;
+  random?: RandomSource;
+  decide?: AbilityProcessOptions["decide"];
+  autoActivateOptional?: boolean;
+}
+
+export interface MainMoveRollResult {
+  state: GameState;
+  roll: DieRoll | null;
+  skipped: boolean;
+  reason?: "TRIPPED" | "NO_ACTIVE_RACER" | "ABILITY_SKIPPED";
+}
+
+export function rollMainMove(
+  state: GameState,
+  random: RandomSource,
+  racerInstanceId?: string,
+  ability?: TurnAbilityOptions
+): MainMoveRollResult {
+  assertSupportedTurnRules(state);
+  const race = requireRace(state);
+  if (state.phase !== "RACING") {
+    throw new Error("Main moves can only be rolled while racing.");
+  }
+  if (race.turnStage === "AWAITING_MOVE") {
+    throw new Error("The active racer has already rolled.");
+  }
+  if (race.turnStage === "TURN_COMPLETE") {
+    throw new Error("The current turn is already complete.");
+  }
+
+  const racer = findActiveRacer(
+    race,
+    state.currentTurnPlayerId,
+    race.activatedRacerIds ?? [],
+    racerInstanceId
+  );
+  if (!racer) {
+    return {
+      state: {
+        ...state,
+        currentRace: { ...race, turnStage: "TURN_COMPLETE", lastRoll: null }
+      },
+      roll: null,
+      skipped: true,
+      reason: "NO_ACTIVE_RACER"
+    };
+  }
+
+  if (racer.tripped) {
+    const trip = resolveTripAtTurnStart(racer);
+    const updatedRace = replaceRacer(race, trip.racer, {
+      activeRacerInstanceId: racer.instanceId,
+      turnStage: "TURN_COMPLETE",
+      lastRoll: null,
+      activatedRacerIds: [
+        ...(race.activatedRacerIds ?? []),
+        racer.instanceId
+      ]
+    });
+    return {
+      state: { ...state, currentRace: updatedRace },
+      roll: null,
+      skipped: true,
+      reason: "TRIPPED"
+    };
+  }
+
+  let currentState: GameState = {
+    ...state,
+    currentRace: {
+      ...race,
+      activeRacerInstanceId: racer.instanceId,
+      turnStage: "AWAITING_ROLL",
+      lastRoll: null,
+      mainMoveOverride: null,
+      skipRoll: false,
+      tripAfterMove: false,
+      turnStartPosition: racer.position
+    }
+  };
+
+  if (ability) {
+    const options = abilityOptions(ability, random);
+    const started = ability.engine.processEvent(
+      currentState,
+      createAbilityEvent(
+        currentState,
+        "RACER_TURN_STARTED",
+        { racerId: racer.instanceId },
+        racer.instanceId
+      ),
+      options
+    );
+    currentState = started.state;
+
+    if (currentState.currentRace?.turnStage === "TURN_COMPLETE") {
+      return {
+        state: currentState,
+        roll: null,
+        skipped: true,
+        reason: "ABILITY_SKIPPED"
+      };
+    }
+
+    const beforeMove = ability.engine.processEvent(
+      currentState,
+      createAbilityEvent(
+        currentState,
+        "BEFORE_MAIN_MOVE",
+        { racerId: racer.instanceId },
+        racer.instanceId
+      ),
+      options
+    );
+    currentState = beforeMove.state;
+
+    if (currentState.currentRace?.turnStage === "TURN_COMPLETE") {
+      return {
+        state: currentState,
+        roll: null,
+        skipped: true,
+        reason: "ABILITY_SKIPPED"
+      };
+    }
+  }
+
+  if (currentState.currentRace?.skipRoll) {
+    return {
+      state: {
+        ...currentState,
+        currentRace: {
+          ...currentState.currentRace,
+          turnStage: "AWAITING_MOVE",
+          lastRoll: 0
+        }
+      },
+      roll: null,
+      skipped: false
+    };
+  }
+
+  const firstRoll = rollDieForGame(currentState, random);
+  let lastRoll: DieRoll = firstRoll.roll;
+  currentState = {
+    ...firstRoll.state,
+    currentRace: {
+      ...firstRoll.state.currentRace!,
+      turnStage: "AWAITING_MOVE",
+      lastRoll: lastRoll.result
+    }
+  };
+
+  if (ability) {
+    const options = abilityOptions(ability, random);
+    const rolledAbility = ability.engine.processEvent(
+      currentState,
+      createAbilityEvent(
+        currentState,
+        "MAIN_MOVE_ROLLED",
+        { rollerRacerId: racer.instanceId, roll: lastRoll.result },
+        racer.instanceId
+      ),
+      options
+    );
+    currentState = {
+      ...rolledAbility.state,
+      currentRace: {
+        ...rolledAbility.state.currentRace!,
+        activeRacerInstanceId: racer.instanceId,
+        lastRoll: lastRoll.result
+      }
+    };
+
+    if (currentState.currentRace?.turnStage === "TURN_COMPLETE") {
+      return {
+        state: currentState,
+        roll: lastRoll,
+        skipped: true,
+        reason: "ABILITY_SKIPPED"
+      };
+    }
+
+    if (
+      ability.engine.hasAbilityHandler(
+        currentState,
+        racer.instanceId,
+        "magician_reroll"
+      )
+    ) {
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        const trigger: AbilityTrigger = {
+          id: `${currentState.id}:magician:${racer.instanceId}:${attempt}`,
+          abilityId: "magician_flop_flip_poof",
+          ownerRacerId: racer.instanceId,
+          triggeringEvent: "MAIN_MOVE_ROLLED",
+          priority: 0,
+          optional: true,
+          parameters: {
+            rerollNumber: attempt,
+            currentRoll: lastRoll.result
+          },
+          resolutionChainId: `${currentState.id}:turn:${currentState.currentRace?.raceNumber ?? 0}`
+        };
+        const decision = ability.decide
+          ? ability.decide(trigger, currentState)
+          : ability.autoActivateOptional === true;
+        const activate =
+          decision === true ||
+          (typeof decision === "object" && decision.activate);
+        if (!activate) break;
+
+        const rerolled = rollDieForGame(currentState, random);
+        lastRoll = rerolled.roll;
+        currentState = {
+          ...rerolled.state,
+          currentRace: {
+            ...rerolled.state.currentRace!,
+            activeRacerInstanceId: racer.instanceId,
+            turnStage: "AWAITING_MOVE",
+            lastRoll: lastRoll.result
+          }
+        };
+
+        currentState = restoreActiveRacer(
+          currentState,
+          ability.engine.processEvent(
+            currentState,
+            createAbilityEvent(
+              currentState,
+              "DIE_REROLLED",
+              { rollerRacerId: racer.instanceId, roll: lastRoll.result },
+              racer.instanceId
+            ),
+            options
+          ),
+          racer.instanceId,
+          lastRoll.result
+        );
+
+        currentState = restoreActiveRacer(
+          currentState,
+          ability.engine.processEvent(
+            currentState,
+            createAbilityEvent(
+              currentState,
+              "ABILITY_ACTIVATED",
+              {
+                abilityId: "magician_flop_flip_poof",
+                ownerRacerId: racer.instanceId,
+                activations: 1
+              },
+              racer.instanceId
+            ),
+            options
+          ),
+          racer.instanceId,
+          lastRoll.result
+        );
+
+        currentState = restoreActiveRacer(
+          currentState,
+          ability.engine.processEvent(
+            currentState,
+            createAbilityEvent(
+              currentState,
+              "MAIN_MOVE_ROLLED",
+              { rollerRacerId: racer.instanceId, roll: lastRoll.result },
+              racer.instanceId
+            ),
+            options
+          ),
+          racer.instanceId,
+          lastRoll.result
+        );
+
+        if (currentState.currentRace?.turnStage === "TURN_COMPLETE") {
+          return {
+            state: currentState,
+            roll: lastRoll,
+            skipped: true,
+            reason: "ABILITY_SKIPPED"
+          };
+        }
+      }
+    }
+  }
+
+  return {
+    state: currentState,
+    roll: lastRoll,
+    skipped: false
+  };
+}
+
+function restoreActiveRacer(
+  current: GameState,
+  resolution: { state: GameState },
+  racerInstanceId: string,
+  lastRoll: number
+): GameState {
+  return {
+    ...resolution.state,
+    currentRace: {
+      ...resolution.state.currentRace!,
+      activeRacerInstanceId: racerInstanceId,
+      lastRoll
+    }
+  };
+}
+
+export function moveActiveRacer(
+  state: GameState,
+  track: TrackDefinition,
+  movementEngine: MovementEngine = new CentralMovementEngine(),
+  ability?: TurnAbilityOptions
+): MovementResult {
+  assertSupportedTurnRules(state);
+  const race = requireRace(state);
+  if (state.phase !== "RACING" || race.turnStage !== "AWAITING_MOVE") {
+    throw new Error("No rolled main move is awaiting resolution.");
+  }
+  if (!race.activeRacerInstanceId || typeof race.lastRoll !== "number") {
+    throw new Error("The active racer or roll is missing.");
+  }
+  const activeRacerInstanceId = race.activeRacerInstanceId;
+  const baseAmount = race.mainMoveOverride ?? race.lastRoll;
+
+  const random =
+    ability?.random ?? SeededRandomSource.fromSerialized(state.random.state);
+  const options = ability ? abilityOptions(ability, random) : undefined;
+  const amount = options
+    ? ability!.engine.getMainMoveAmount(
+        state,
+        activeRacerInstanceId,
+        baseAmount,
+        options
+      )
+    : baseAmount;
+  const finishRequirement = ability
+    ? ability.engine.getFinishRequirement(state, activeRacerInstanceId)
+    : undefined;
+
+  const result = movementEngine.move(
+    state,
+    {
+      racerInstanceId: activeRacerInstanceId,
+      amount,
+      movementType: "MAIN_MOVE",
+      countsAsMove: true,
+      countsForPassing: true,
+      triggersOnStop: true,
+      resolutionChainId: `${state.id}:turn:${race.raceNumber}:${state.eventSequence}`,
+      ...(finishRequirement === "EXACT" ? { finishRequirement } : {}),
+      skipOccupiedSpaces: ability
+        ? ability.engine.hasAbilityHandler(
+            state,
+            activeRacerInstanceId,
+            "leaptoad_jumpfrog"
+          )
+        : false
+    },
+    { track }
+  );
+
+  let resolvedState = result.state;
+  if (ability && options) {
+    const movementEvent = createAbilityEvent(
+      resolvedState,
+      "MAIN_MOVE_RESOLVED",
+      {
+        racerId: activeRacerInstanceId,
+        amount,
+        fromPosition: race.racers.find(
+          (racer) => racer.instanceId === activeRacerInstanceId
+        )?.position,
+        toPosition: resolvedState.currentRace?.racers.find(
+          (racer) => racer.instanceId === activeRacerInstanceId
+        )?.position
+      },
+      activeRacerInstanceId
+    );
+    const resolution = ability.engine.processMovementResult(
+      resolvedState,
+      result,
+      movementEvent,
+      options
+    );
+    resolvedState = resolution.state;
+  }
+
+  const activatedRacerIds = race.activatedRacerIds ?? [];
+  const currentRace = resolvedState.currentRace!;
+  const activeRacer = currentRace.racers.find(
+    (racer) => racer.instanceId === activeRacerInstanceId
+  );
+
+  let finalRace: RaceState = {
+    ...currentRace,
+    turnStage: "TURN_COMPLETE",
+    mainMoveOverride: null,
+    skipRoll: false,
+    tripAfterMove: false,
+    activatedRacerIds: activatedRacerIds.includes(activeRacerInstanceId)
+      ? activatedRacerIds
+      : [...activatedRacerIds, activeRacerInstanceId]
+  };
+
+  if (
+    currentRace.tripAfterMove &&
+    activeRacer &&
+    !activeRacer.finished &&
+    !activeRacer.eliminated
+  ) {
+    finalRace = {
+      ...finalRace,
+      racers: finalRace.racers.map((racer) =>
+        racer.instanceId === activeRacerInstanceId ? applyTrip(racer) : racer
+      )
+    };
+  }
+
+  let nextState: GameState = { ...resolvedState, currentRace: finalRace };
+
+  if (ability && options && finalRace.placements.length < 2) {
+    const endPosition = finalRace.racers.find(
+      (racer) => racer.instanceId === activeRacerInstanceId
+    )?.position;
+    if (endPosition !== undefined) {
+      const ended = ability.engine.processEvent(
+        nextState,
+        createAbilityEvent(
+          nextState,
+          "RACER_TURN_ENDED",
+          {
+            racerId: activeRacerInstanceId,
+            startPosition: race.turnStartPosition ?? endPosition,
+            endPosition
+          },
+          activeRacerInstanceId
+        ),
+        options
+      );
+      nextState = {
+        ...ended.state,
+        currentRace: {
+          ...ended.state.currentRace!,
+          turnStage: "TURN_COMPLETE",
+          turnStartPosition: null
+        }
+      };
+    }
+  }
+
+  if (nextState.currentRace!.placements.length >= 2) {
+    nextState = transitionPhase(nextState, "RACE_COMPLETE");
+  }
+
+  return { ...result, state: nextState };
+}
+
+export function endTurn(state: GameState): GameState {
+  assertSupportedTurnRules(state);
+  const race = requireRace(state);
+  if (state.phase !== "RACING" || race.turnStage !== "TURN_COMPLETE") {
+    throw new Error("The current turn cannot be ended yet.");
+  }
+
+  if (race.placements.length >= 2) {
+    return transitionPhase(state, "RACE_COMPLETE");
+  }
+
+  const currentPlayerId = state.currentTurnPlayerId;
+  if (!currentPlayerId) {
+    throw new Error("No current turn player.");
+  }
+
+  const activated = race.activatedRacerIds ?? [];
+  const required = requiredActivations(state, race, currentPlayerId);
+  const remaining = race.racers.filter(
+    (racer) =>
+      racer.ownerId === currentPlayerId &&
+      !racer.eliminated &&
+      !racer.finished &&
+      !activated.includes(racer.instanceId)
+  );
+
+  if (activated.length < required && remaining.length > 0) {
+    return {
+      ...state,
+      currentRace: {
+        ...race,
+        activeRacerInstanceId: null,
+        turnStage: "AWAITING_ROLL",
+        lastRoll: null
+      }
+    };
+  }
+
+  const turnsTakenByPlayerId = {
+    ...race.turnsTakenByPlayerId,
+    [currentPlayerId]: (race.turnsTakenByPlayerId?.[currentPlayerId] ?? 0) + 1
+  };
+
+  if (race.extraTurnPlayerId === currentPlayerId) {
+    return beginPlayerTurn(
+      { ...state, currentRace: { ...race, turnsTakenByPlayerId } },
+      currentPlayerId,
+      race.currentTurnIndex
+    );
+  }
+
+  if (race.nextPlayerIdOverride) {
+    const overrideIndex = race.turnOrder.indexOf(race.nextPlayerIdOverride);
+    const overridePlayerId = race.turnOrder[overrideIndex];
+    if (
+      overrideIndex >= 0 &&
+      overridePlayerId !== undefined &&
+      hasEligibleRacer(race, overridePlayerId)
+    ) {
+      return beginPlayerTurn(
+        { ...state, currentRace: { ...race, turnsTakenByPlayerId } },
+        overridePlayerId,
+        overrideIndex
+      );
+    }
+  }
+
+  const nextIndex = findNextEligiblePlayerIndex(race);
+  if (nextIndex === null) {
+    return transitionPhase(
+      {
+        ...state,
+        currentRace: { ...race, turnsTakenByPlayerId }
+      },
+      "RACE_COMPLETE"
+    );
+  }
+
+  return beginPlayerTurn(
+    { ...state, currentRace: { ...race, turnsTakenByPlayerId } },
+    race.turnOrder[nextIndex]!,
+    nextIndex
+  );
+}
+
+function beginPlayerTurn(
+  state: GameState,
+  playerId: string,
+  turnIndex: number
+): GameState {
+  const race = requireRace(state);
+  return {
+    ...state,
+    currentTurnPlayerId: playerId,
+    currentRace: {
+      ...race,
+      currentTurnIndex: turnIndex,
+      activeRacerInstanceId: null,
+      turnStage: "AWAITING_ROLL",
+      lastRoll: null,
+      mainMoveOverride: null,
+      skipRoll: false,
+      tripAfterMove: false,
+      extraTurnPlayerId: null,
+      nextPlayerIdOverride: null,
+      turnStartPosition: null,
+      activatedRacerIds: []
+    }
+  };
+}
+
+function hasEligibleRacer(race: RaceState, playerId: string): boolean {
+  return race.racers.some(
+    (racer) =>
+      racer.ownerId === playerId && !racer.eliminated && !racer.finished
+  );
+}
+
+function abilityOptions(
+  ability: TurnAbilityOptions,
+  random: RandomSource
+): AbilityProcessOptions {
+  return {
+    track: ability.track,
+    random,
+    autoActivateOptional: ability.autoActivateOptional ?? false,
+    decide: ability.decide ?? (() => false)
+  };
+}
+
+function createAbilityEvent(
+  state: GameState,
+  type: string,
+  data: Record<string, unknown>,
+  actorRacerId?: string
+): AbilityEvent {
+  return {
+    id: `${state.id}:ability:${type}:${state.eventSequence}:${actorRacerId ?? "none"}`,
+    type,
+    data,
+    ...(actorRacerId === undefined ? {} : { actorRacerId }),
+    resolutionChainId: `${state.id}:turn:${state.currentRace?.raceNumber ?? 0}:${state.eventSequence}`
+  };
+}
+
+function requiredActivations(
+  state: GameState,
+  race: RaceState,
+  playerId: string
+): number {
+  switch (state.settings.mode) {
+    case "STANDARD":
+      return 1;
+    case "THREE_PLAYER_DOUBLE":
+      return 2;
+    case "TWO_PLAYER":
+      return (race.turnsTakenByPlayerId?.[playerId] ?? 0) === 0 ? 1 : 2;
+  }
+}
+
+function findActiveRacer(
+  race: RaceState,
+  playerId: string | null,
+  activatedRacerIds: string[],
+  racerInstanceId?: string
+): RacerState | undefined {
+  if (!playerId) return undefined;
+  if (racerInstanceId) {
+    const selected = race.racers.find(
+      (racer) => racer.instanceId === racerInstanceId
+    );
+    if (!selected || selected.ownerId !== playerId) {
+      throw new Error("The selected racer is not controlled by the active player.");
+    }
+    if (selected.eliminated || selected.finished) {
+      throw new Error("The selected racer is no longer eligible to activate.");
+    }
+    if (activatedRacerIds.includes(racerInstanceId)) {
+      throw new Error("That racer has already been activated this turn.");
+    }
+    return selected;
+  }
+
+  const eligible = race.racers.filter(
+    (racer) =>
+      racer.ownerId === playerId &&
+      !racer.eliminated &&
+      !racer.finished &&
+      !activatedRacerIds.includes(racer.instanceId)
+  );
+  if (eligible.length > 1) {
+    throw new Error("Select which racer to activate.");
+  }
+  return eligible[0];
+}
+
+function findNextEligiblePlayerIndex(race: RaceState): number | null {
+  for (let offset = 1; offset <= race.turnOrder.length; offset += 1) {
+    const index = (race.currentTurnIndex + offset) % race.turnOrder.length;
+    const playerId = race.turnOrder[index]!;
+    const hasEligibleRacer = race.racers.some(
+      (racer) =>
+        racer.ownerId === playerId && !racer.eliminated && !racer.finished
+    );
+    if (hasEligibleRacer) return index;
+  }
+  return null;
+}
+
+function replaceRacer(
+  race: RaceState,
+  racer: RacerState,
+  updates: Partial<RaceState>
+): RaceState {
+  return {
+    ...race,
+    ...updates,
+    racers: race.racers.map((candidate) =>
+      candidate.instanceId === racer.instanceId ? racer : candidate
+    )
+  };
+}
+
+function requireRace(state: GameState): RaceState {
+  if (!state.currentRace) {
+    throw new Error("No active race.");
+  }
+  return state.currentRace;
+}
+
+function assertSupportedTurnRules(state: GameState): void {
+  const supported: GameState["settings"]["mode"][] = [
+    "STANDARD",
+    "TWO_PLAYER",
+    "THREE_PLAYER_DOUBLE"
+  ];
+  if (!supported.includes(state.settings.mode)) {
+    throw new Error(`Unsupported game mode: ${state.settings.mode}`);
+  }
+}

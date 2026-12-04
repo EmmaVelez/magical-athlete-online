@@ -1,0 +1,41 @@
+# Render.com infrastructure for Magical Athlete Online
+# Deploy this file via the Render dashboard (Infrastructure as Code)
+
+services:
+  - type: web
+    name: magical-athlete
+    env: node
+    region: oregon
+    buildCommand: "npm install && npm run build:render && npx prisma generate && npx prisma migrate deploy"
+    startCommand: "npm start"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: WEB_ORIGIN
+        fromService:
+          type: web
+          name: magical-athlete
+          property: url
+      - key: DATABASE_URL
+        fromDatabase:
+          name: magical-athlete-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: magical-athlete-redis
+          property: connectionString
+      - key: SESSION_SECRET
+        generate: true
+
+databases:
+  - name: magical-athlete-db
+    plan: free
+    ipAllowList: []
+
+redis:
+  - name: magical-athlete-redis
+    plan: free
+    ipAllowList: []
