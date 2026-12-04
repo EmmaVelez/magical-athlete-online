@@ -1,8 +1,11 @@
 import { RACER_CARD_TEXT } from "../racers/card-text";
 import type { AbilityDefinition } from "./types";
 
-const description = (racerId: keyof typeof RACER_CARD_TEXT) =>
-  RACER_CARD_TEXT[racerId].originalRules;
+const description = (racerId: keyof typeof RACER_CARD_TEXT) => {
+  const text = RACER_CARD_TEXT[racerId];
+  if (!text) return "";
+  return text.originalRules;
+};
 
 export const ABILITY_DEFINITIONS = [
   {

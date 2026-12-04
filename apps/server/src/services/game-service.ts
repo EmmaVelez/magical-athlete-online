@@ -8,7 +8,14 @@ import type {
   PlayerType
 } from "@magical-athlete/shared";
 import type { TrackDefinition } from "@magical-athlete/game-data";
-import { PLAYER_COUNT_BY_MODE, TRACKS } from "@magical-athlete/game-data";
+import {
+  PLAYER_COUNT_BY_MODE,
+  RACER_IDS,
+  SECOND_WIND_RACER_IDS,
+  TRACKS,
+  trackSequenceForExpansion,
+  type RacerId
+} from "@magical-athlete/game-data";
 import type { TrackId } from "@magical-athlete/shared";
 import {
   AbilityDecisionRequiredError,
@@ -126,6 +133,7 @@ export class GameService {
     trackSequence: TrackId[];
     scoringTable: number[];
     seed: string;
+    expansionSet: "original" | "second_wind" | "combined";
   }): GameState {
     const players: PlayerState[] = input.players.map((player, index) => ({
       id: player.id,
@@ -152,7 +160,8 @@ export class GameService {
         trackSequence: input.trackSequence,
         scoringTable: input.scoringTable,
         allowBots: input.players.some((player) => player.type === "BOT"),
-        privateRoom: true
+        privateRoom: true,
+        expansionSet: input.expansionSet
       },
       players,
       seed: input.seed
@@ -924,7 +933,22 @@ export class GameService {
     const seed = String(payload.seed ?? "draft-seed");
 
     const random = new SeededRandomSource(seed);
-    return startDraft(state, random, startingPlayerId);
+    // Determine the racer pool from the expansion set stored in game settings
+    const expansionSet = state.settings.expansionSet ?? "original";
+    let racerPool: string[] = [];
+    switch (expansionSet) {
+      case "original":
+        racerPool = [...RACER_IDS];
+        break;
+      case "second_wind":
+        racerPool = [...SECOND_WIND_RACER_IDS];
+        break;
+      case "combined":
+        racerPool = [...RACER_IDS, ...SECOND_WIND_RACER_IDS];
+        break;
+    }
+
+    return startDraft(state, random, startingPlayerId, racerPool);
   }
 
   private draftPick(

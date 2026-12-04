@@ -123,7 +123,8 @@ async function createMixedGame(instance: FastifyInstance): Promise<View> {
       mode: "STANDARD",
       trackSequence: TRACK_SEQUENCE,
       scoringTable: [5, 3, 2, 1],
-      seed: "bot-room"
+      seed: "bot-room",
+      expansionSet: "original"
     }
   });
   expect(created.statusCode).toBe(200);
@@ -334,7 +335,8 @@ describe("live bot seats", () => {
         mode: "STANDARD",
         trackSequence: TRACK_SEQUENCE,
         scoringTable: [5, 3, 2, 1],
-        seed: "all-bot-room"
+        seed: "all-bot-room",
+        expansionSet: "original"
       }
     });
     expect(created.statusCode).toBe(200);
@@ -360,7 +362,8 @@ describe("live bot seats", () => {
         mode: "STANDARD",
         trackSequence: TRACK_SEQUENCE,
         scoringTable: [5, 3, 2, 1],
-        seed: "add-bot"
+        seed: "add-bot",
+        expansionSet: "original"
       }
     });
     expect(created.statusCode).toBe(200);

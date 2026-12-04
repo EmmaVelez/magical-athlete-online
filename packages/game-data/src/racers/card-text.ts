@@ -15,7 +15,7 @@ export interface RacerCardText {
  * Transcription aid only. Entries with unresolved edition or layout conflicts
  * remain disabled in the registry until their audit is complete.
  */
-export const RACER_CARD_TEXT: Record<RacerId, RacerCardText> = {
+export const RACER_CARD_TEXT: Partial<Record<RacerId, RacerCardText>> = {
   alchemist: {
     originalRules: "When I roll a 1 or 2 for my main move, I can move 4 instead."
   },

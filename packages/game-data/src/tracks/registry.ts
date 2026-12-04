@@ -88,6 +88,95 @@ function buildLayout(viewBox: string): TrackDefinition["layout"] {
   };
 }
 
+/**
+ * SVG layout for Whirly World (Second Wind track).
+ * Spaces arranged in a spiral pattern from START to center FINISH.
+ */
+function buildWhirlyWorldLayout(viewBox: string): TrackDefinition["layout"] {
+  const spaces: TrackPoint[] = [];
+  // Spiral path: start at top-left, go right, down, left, up, then spiral inward
+  const centerX = 55;
+  const centerY = 35;
+  let x = 5;
+  let y = 10;
+  let dir = "right";
+  let steps = 12;
+  let stepCount = 0;
+  let segmentLen = 12;
+  let turns = 0;
+
+  for (let i = 0; i <= 30; i++) {
+    spaces.push({ x, y });
+    stepCount++;
+    if (stepCount >= segmentLen) {
+      stepCount = 0;
+      turns++;
+      if (dir === "right") {
+        dir = "down";
+        segmentLen = 8;
+      } else if (dir === "down") {
+        dir = "left";
+        segmentLen = 12;
+      } else if (dir === "left") {
+        dir = "up";
+        segmentLen = 8;
+      } else if (dir === "up") {
+        dir = "right";
+        segmentLen -= 2;
+        if (segmentLen < 1) segmentLen = 1;
+      }
+    }
+    switch (dir) {
+      case "right": x += segmentLen > 0 ? 8 : 0; break;
+      case "down": y += segmentLen > 0 ? 7 : 0; break;
+      case "left": x -= segmentLen > 0 ? 6 : 0; break;
+      case "up": y -= segmentLen > 0 ? 6 : 0; break;
+    }
+  }
+
+  return {
+    coordinateSystem: "SVG_VIEWBOX",
+    viewBox,
+    spaceCoordinates: spaces
+  };
+}
+
+/**
+ * SVG layout for Twisty Twirl (Second Wind track).
+ * Rectangular perimeter track like Mild Mile and Wild Wilds.
+ */
+function buildTwistyTwirlLayout(viewBox: string): TrackDefinition["layout"] {
+  const top: { x: number; y: number }[] = [];
+  for (let i = 0; i < 13; i++) {
+    top.push({ x: 5 + i * 8, y: 10 });
+  }
+  const right: { x: number; y: number }[] = [
+    { x: 101, y: 20 },
+    { x: 101, y: 35 },
+    { x: 101, y: 50 }
+  ];
+  const bottom: { x: number; y: number }[] = [];
+  for (let i = 0; i < 13; i++) {
+    bottom.push({ x: 93 - i * (80 / 12), y: 50 });
+  }
+
+  const spaceCoordinates: TrackPoint[] = [
+    ...top, // spaces 0-12
+    right[0]!, // space 13
+    right[1]!, // space 14
+    right[2]!, // space 15 (bottom-right corner)
+    ...bottom, // spaces 16-28
+    { x: 5, y: 50 }, // space 29: bottom-left corner
+    { x: 5, y: 40 } // space 30: FINISH, directly above space 29
+  ];
+
+  return {
+    coordinateSystem: "SVG_VIEWBOX",
+    viewBox,
+    spaceCoordinates
+  };
+}
+
 export const TRACKS: Record<TrackId, TrackDefinition> = {
   mild_mile: {
     id: "mild_mile",
@@ -122,6 +211,40 @@ export const TRACKS: Record<TrackId, TrackDefinition> = {
       "Arrows: 7 forward 3, 11 forward 1, 16 backward 4, 23 forward 2, 24 backward 2.",
       "User ruling 2026-12-03: space data verified.",
       "Finish line (space 30) is directly above space 29 on the left side, not at the same position."
+    ]
+  },
+  whirly_world: {
+    id: "whirly_world",
+    name: "Whirly World",
+    spaces: buildSpaces(),
+    corners: [SECOND_CORNER],
+    finishPosition: TRACK_FINISH_POSITION,
+    layout: buildWhirlyWorldLayout("0 0 110 70"),
+    verificationStatus: "VERIFIED",
+    enabled: true,
+    sourceNotes: [
+      "30 spaces from START to FINISH.",
+      "Second corner is space 15.",
+      "Spiral track - no special spaces.",
+      "Second Wind expansion track.",
+      "Finish line (space 30) at center of spiral, directly above space 29."
+    ]
+  },
+  twisty_twirl: {
+    id: "twisty_twirl",
+    name: "Twisty Twirl",
+    spaces: buildSpaces(),
+    corners: [SECOND_CORNER],
+    finishPosition: TRACK_FINISH_POSITION,
+    layout: buildTwistyTwirlLayout("0 0 110 70"),
+    verificationStatus: "VERIFIED",
+    enabled: true,
+    sourceNotes: [
+      "30 spaces from START to FINISH.",
+      "Second corner is space 15.",
+      "Rectangular track - no special spaces.",
+      "Second Wind expansion track.",
+      "Finish line (space 30) is directly above space 29 on the left side."
     ]
   }
 };

@@ -108,7 +108,8 @@ describe("playable server flow", () => {
         mode: "STANDARD",
         trackSequence: ["mild_mile", "wild_wilds", "mild_mile", "wild_wilds"],
         scoringTable: [5, 3, 2, 1],
-        seed: "playable-flow"
+        seed: "playable-flow",
+        expansionSet: "original"
       }
     });
     expect(created.statusCode).toBe(200);

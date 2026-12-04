@@ -20,6 +20,7 @@ export interface CreateGameInput {
   trackSequence: TrackId[];
   scoringTable: number[];
   seed: string;
+  expansionSet: "original" | "second_wind" | "combined";
 }
 
 export interface ActionInput {
@@ -105,4 +106,41 @@ export const DEFAULT_TRACK_SEQUENCE: TrackId[] = [
   "wild_wilds"
 ];
 
+export const SECOND_WIND_TRACK_SEQUENCE: TrackId[] = [
+  "whirly_world",
+  "twisty_twirl",
+  "whirly_world",
+  "twisty_twirl"
+];
+
+export const COMBINED_TRACK_SEQUENCE: TrackId[] = [
+  "mild_mile",
+  "wild_wilds",
+  "whirly_world",
+  "twisty_twirl"
+];
+
 export const DEFAULT_SCORING_TABLE = [5, 3, 2, 1];
+
+/**
+ * Returns the track sequence for a given expansion set.
+ */
+export function trackSequenceForExpansion(
+  expansionSet: "original" | "second_wind" | "combined",
+  totalRaces: number = 4
+): TrackId[] {
+  const base =
+    expansionSet === "original"
+      ? DEFAULT_TRACK_SEQUENCE
+      : expansionSet === "second_wind"
+        ? SECOND_WIND_TRACK_SEQUENCE
+        : COMBINED_TRACK_SEQUENCE;
+
+  const result: TrackId[] = [];
+  for (let i = 0; i < totalRaces; i++) {
+    const track = base[i % base.length];
+    if (!track) throw new Error(`No track at index ${i % base.length}`);
+    result.push(track);
+  }
+  return result;
+}

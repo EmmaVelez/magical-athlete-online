@@ -25,7 +25,7 @@ export interface TrackLayout {
 
 export interface TrackDefinition {
   id: TrackId;
-  name: "Mild Mile" | "Wild Wilds";
+  name: "Mild Mile" | "Wild Wilds" | "Whirly World" | "Twisty Twirl";
   spaces: TrackSpace[];
   /**
    * Verified corner spaces in ascending order. If only the second corner has

@@ -22,7 +22,7 @@ describe("foundation HTTP API", () => {
     expect(response.json()).toMatchObject({ status: "ok" });
   });
 
-  it("serves all 36 stable racer records", async () => {
+  it("serves all 72 stable racer records (36 original + 36 Second Wind)", async () => {
     app = await buildApp({
       NODE_ENV: "test",
       HOST: "127.0.0.1",
@@ -31,6 +31,6 @@ describe("foundation HTTP API", () => {
     });
     const response = await app.inject({ method: "GET", url: "/api/racers" });
     expect(response.statusCode).toBe(200);
-    expect(response.json().racers).toHaveLength(36);
+    expect(response.json().racers).toHaveLength(72);
   });
 });

@@ -34,7 +34,8 @@ async function createGame(instance: FastifyInstance, seed: string): Promise<View
       mode: "STANDARD",
       trackSequence: TRACK_SEQUENCE,
       scoringTable: [5, 3, 2, 1],
-      seed
+      seed,
+      expansionSet: "original"
     }
   });
   expect(response.statusCode).toBe(200);

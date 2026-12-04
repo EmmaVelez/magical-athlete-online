@@ -25,7 +25,8 @@ function stateWithRacer(): GameState {
       trackSequence: ["mild_mile"],
       scoringTable: [5, 3],
       allowBots: true,
-      privateRoom: true
+      privateRoom: true,
+      expansionSet: "original"
     },
     players: [
       { id: "player-a", name: "Alice", type: "HUMAN" },

@@ -36,7 +36,44 @@ export const RACER_IDS = [
   "stickler",
   "suckerfish",
   "third_wheel",
-  "twin"
+  "twin",
+  // Second Wind expansion racers
+  "hotel",
+  "le_saboteur",
+  "icarus",
+  "diva",
+  "blunderdog",
+  "doppelgangster",
+  "cheetah",
+  "critic",
+  "bite_mark",
+  "stunner",
+  "party_pooper",
+  "nepo_baby",
+  "soulmate",
+  "hog_knight",
+  "penguin",
+  "null_racer",
+  "magical_athlete",
+  "kingtripper",
+  "kraken",
+  "spoilsport",
+  "switcharoo",
+  "stepdad",
+  "show_off",
+  "understudy",
+  "overtaker",
+  "nemesis",
+  "streaker",
+  "speed_demon",
+  "hopfrog",
+  "the_hose",
+  "tail",
+  "mr_dice_guy",
+  "mush",
+  "re_runner",
+  "gloth",
+  "mole"
 ] as const;
 
 export type RacerId = (typeof RACER_IDS)[number];
@@ -48,8 +85,8 @@ export type AbilityImplementationStatus =
   | "BLOCKED";
 
 export interface CardSource {
-  document: "magical-athlete.pdf";
-  page: 22 | 23 | 24 | 25;
+  document: "magical-athlete.pdf" | "magical-athlete-second-wind.pdf";
+  page: number;
   cardPosition?: string;
 }
 

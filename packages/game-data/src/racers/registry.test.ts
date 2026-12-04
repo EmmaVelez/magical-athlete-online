@@ -1,15 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { RACER_IDS } from "./types";
-import { RACER_LIST, RACERS } from "./registry";
+import { RACER_IDS, type RacerId } from "./types";
+import { RACER_LIST, RACERS, SECOND_WIND_RACER_IDS } from "./registry";
 import { RACER_CARD_TEXT } from "./card-text";
 import { TRACKS, getSecondCorner } from "../tracks/registry";
 
-describe("original racer registry", () => {
-  it("contains exactly 36 unique stable racer IDs", () => {
-    expect(RACER_IDS).toHaveLength(36);
-    expect(new Set(RACER_IDS).size).toBe(36);
-    expect(RACER_LIST).toHaveLength(36);
+describe("racer registry", () => {
+  it("contains 72 unique stable racer IDs (36 original + 36 Second Wind)", () => {
+    expect(RACER_IDS).toHaveLength(72);
+    expect(new Set(RACER_IDS).size).toBe(72);
+    expect(RACER_LIST).toHaveLength(72);
     expect(Object.keys(RACERS).sort()).toEqual([...RACER_IDS].sort());
+  });
+
+  it("contains exactly 36 original racer IDs", () => {
+    const originalIds = RACER_IDS.filter((id) => !SECOND_WIND_RACER_IDS.includes(id as RacerId));
+    expect(originalIds).toHaveLength(36);
+  });
+
+  it("contains exactly 36 Second Wind racer IDs", () => {
+    expect(SECOND_WIND_RACER_IDS).toHaveLength(36);
   });
 
   it("uses the registry key as the stable ID", () => {
@@ -31,27 +40,36 @@ describe("original racer registry", () => {
   });
 
   it("records vision-assisted card verification without enabling abilities", () => {
-    expect(RACERS.alchemist.verificationStatus).toBe("VERIFIED");
-    expect(RACERS.alchemist.abilityId).toBe("alchemist_transmute_n_scoot");
-    expect(RACERS.baba_yaga.verificationStatus).toBe("VERIFIED");
-    expect(RACERS.baba_yaga.abilityId).toBe("baba_yaga_leg_it");
-    expect(RACERS.alchemist.enabled).toBe(false);
-    expect(RACERS.baba_yaga.enabled).toBe(false);
+    expect(RACERS.alchemist!.verificationStatus).toBe("VERIFIED");
+    expect(RACERS.alchemist!.abilityId).toBe("alchemist_transmute_n_scoot");
+    expect(RACERS.baba_yaga!.verificationStatus).toBe("VERIFIED");
+    expect(RACERS.baba_yaga!.abilityId).toBe("baba_yaga_leg_it");
+    expect(RACERS.alchemist!.enabled).toBe(false);
+    expect(RACERS.baba_yaga!.enabled).toBe(false);
   });
 
   it("records user-resolved edition and association rulings", () => {
-    expect(RACERS.blimp.verificationStatus).toBe("VERIFIED");
-    expect(RACERS.blimp.summary).toMatch(/\+3/);
-    expect(RACERS.twin.verificationStatus).toBe("VERIFIED");
-    expect(RACERS.twin.abilityId).toBe("twin_double_dip");
-    expect(RACERS.lackey.abilityId).toBe("lackey_very_good_sire");
-    expect(RACERS.magician.abilityId).toBe("magician_flop_flip_poof");
+    expect(RACERS.blimp!.verificationStatus).toBe("VERIFIED");
+    expect(RACERS.blimp!.summary).toMatch(/\+3/);
+    expect(RACERS.twin!.verificationStatus).toBe("VERIFIED");
+    expect(RACERS.twin!.abilityId).toBe("twin_double_dip");
+    expect(RACERS.lackey!.abilityId).toBe("lackey_very_good_sire");
+    expect(RACERS.magician!.abilityId).toBe("magician_flop_flip_poof");
   });
 
   it("has transcription text for every original racer", () => {
+    const secondWindSet = new Set(SECOND_WIND_RACER_IDS);
+    const missing: string[] = [];
     for (const id of RACER_IDS) {
-      expect(RACER_CARD_TEXT[id].originalRules.length).toBeGreaterThan(0);
+      if (secondWindSet.has(id)) continue;
+      const text = RACER_CARD_TEXT[id];
+      if (!text) {
+        missing.push(id);
+      } else {
+        expect(text.originalRules.length).toBeGreaterThan(0);
+      }
     }
+    expect(missing).toEqual([]);
   });
 
   it("tracks the audited verification totals", () => {
@@ -59,7 +77,22 @@ describe("original racer registry", () => {
       result[racer.verificationStatus] = (result[racer.verificationStatus] ?? 0) + 1;
       return result;
     }, {});
-    expect(counts).toEqual({ VERIFIED: 36 });
+    expect(counts).toEqual({ VERIFIED: 72 });
+  });
+
+  it("has transcription text for every original racer", () => {
+    const secondWindSet = new Set(SECOND_WIND_RACER_IDS);
+    const missing: string[] = [];
+    for (const id of RACER_IDS) {
+      if (secondWindSet.has(id)) continue;
+      const text = RACER_CARD_TEXT[id];
+      if (!text) {
+        missing.push(id);
+      } else {
+        expect(text.originalRules.length).toBeGreaterThan(0);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });
 

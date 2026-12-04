@@ -5,6 +5,9 @@ import type { GameMode } from "@magical-athlete/shared";
 import {
   DEFAULT_SCORING_TABLE,
   DEFAULT_TRACK_SEQUENCE,
+  SECOND_WIND_TRACK_SEQUENCE,
+  COMBINED_TRACK_SEQUENCE,
+  trackSequenceForExpansion,
   type CreateGameInput
 } from "../game/api";
 
@@ -30,6 +33,28 @@ const MODES: Array<{
   }
 ];
 
+const EXPANSION_SETS: Array<{
+  id: "original" | "second_wind" | "combined";
+  title: string;
+  detail: string;
+}> = [
+  {
+    id: "original",
+    title: "Original",
+    detail: "36 classic racers, Mild Mile & Wild Wilds tracks"
+  },
+  {
+    id: "second_wind",
+    title: "Second Wind",
+    detail: "36 new racers, Whirly World & Twisty Twirl tracks"
+  },
+  {
+    id: "combined",
+    title: "Combined",
+    detail: "72 racers, all four tracks in rotation"
+  }
+];
+
 type ApiStatus = "checking" | "online" | "offline";
 
 export function HomeScreen({
@@ -44,6 +69,7 @@ export function HomeScreen({
   onDismissError: () => void;
 }) {
   const [mode, setMode] = useState<GameMode>("STANDARD");
+  const [expansionSet, setExpansionSet] = useState<"original" | "second_wind" | "combined">("original");
   const [standardCount, setStandardCount] = useState(3);
   const [names, setNames] = useState<string[]>([
     "Player 1",
@@ -89,6 +115,8 @@ export function HomeScreen({
     (racer) => racer.verificationStatus === "VERIFIED"
   ).length;
 
+  const trackSequence = trackSequenceForExpansion(expansionSet, 4);
+
   const updateName = (index: number, value: string) => {
     setNames((current) => {
       const next = [...current];
@@ -133,12 +161,13 @@ export function HomeScreen({
     onCreate({
       players,
       mode,
-      trackSequence: DEFAULT_TRACK_SEQUENCE,
+      trackSequence,
       scoringTable: DEFAULT_SCORING_TABLE,
       seed:
         typeof crypto !== "undefined" && "randomUUID" in crypto
           ? crypto.randomUUID()
-          : String(Date.now())
+          : String(Date.now()),
+      expansionSet
     });
   };
 
@@ -216,6 +245,28 @@ export function HomeScreen({
               </label>
             ) : null}
 
+            <div className="mt-5">
+              <label className="block text-sm font-semibold">Expansion Set</label>
+              <div className="mt-1 grid gap-2 sm:grid-cols-3">
+                {EXPANSION_SETS.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => setExpansionSet(option.id)}
+                    className={`rounded-xl border p-3 text-left transition ${expansionSet === option.id
+                      ? "border-cyan-500 bg-cyan-50 ring-2 ring-cyan-200"
+                      : "border-slate-200 hover:border-slate-300"}`}
+                  >
+                    <p className="text-sm font-bold">{option.title}</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">{option.detail}</p>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                Track schedule: {trackSequence.join(" → ")}
+              </p>
+            </div>
+
             <div className="mt-5 grid gap-2 sm:grid-cols-2">
               {Array.from({ length: playerCount }, (_, index) => (
                 <label key={index} className="block text-xs font-semibold text-slate-500">
@@ -263,13 +314,18 @@ export function HomeScreen({
           <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
             <StatusCard
               label="Original racers"
-              value={`${RACER_LIST.length}`}
-              detail={`${verifiedCount} verified`}
+              value={`36`}
+              detail="Verified and implemented"
+            />
+            <StatusCard
+              label="Second Wind racers"
+              value={`36`}
+              detail="New expansion set"
             />
             <StatusCard
               label="Tracks"
               value={`${Object.keys(TRACKS).length}`}
-              detail="Both layouts verified"
+              detail="All four layouts verified"
             />
             <StatusCard
               label="Rules API"

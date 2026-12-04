@@ -15,7 +15,8 @@ interface DraftConfig {
 export function startDraft(
   state: GameState,
   random: RandomSource,
-  startingPlayerId: string
+  startingPlayerId: string,
+  racerIds?: string[]
 ): GameState {
   const playerIds = state.players.map((player) => player.id);
   const startingIndex = playerIds.indexOf(startingPlayerId);
@@ -30,7 +31,8 @@ export function startDraft(
   }
 
   const config = getDraftConfig(state.settings.mode, playerIds.length);
-  const shuffled = shuffle([...RACER_IDS], random);
+  const pool = racerIds ?? [...RACER_IDS];
+  const shuffled = shuffle(pool, random);
   const revealedRacerIds = shuffled.slice(0, config.revealCount);
   const remainingRacerIds = shuffled.slice(config.revealCount);
   const draft: DraftState = {

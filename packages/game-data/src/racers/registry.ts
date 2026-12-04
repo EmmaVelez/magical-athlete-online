@@ -1,4 +1,5 @@
 import type { RacerDefinition, RacerId } from "./types";
+import { SECOND_WIND_RACERS, SECOND_WIND_RACER_IDS } from "./second-wind";
 
 const source = (page: 22 | 23 | 24 | 25) =>
   ({ document: "magical-athlete.pdf", page }) as const;
@@ -10,11 +11,11 @@ const verified = {
 } as const;
 
 /**
- * Stable roster data. All 36 abilities are implemented; the release
+ * Stable roster data. All 36 original abilities are implemented; the release
  * `enabled` flag stays off until scoring-chip values are verified and
  * persistence/identity are ready.
  */
-export const RACERS: Record<RacerId, RacerDefinition> = {
+export const RACERS: Record<string, RacerDefinition> = {
   alchemist: {
     id: "alchemist",
     name: "Alchemist",
@@ -352,11 +353,17 @@ export const RACERS: Record<RacerId, RacerDefinition> = {
     source: source(25),
     ...verified,
     notes: ["User ruling 2026-12-03: use the visible Double Dip card, not the specification's draw-three text."]
-  }
+  },
+  ...SECOND_WIND_RACERS
 };
 
 export const RACER_LIST = Object.values(RACERS);
+export { SECOND_WIND_RACER_IDS } from "./second-wind";
 
 export function getRacer(id: RacerId): RacerDefinition {
-  return RACERS[id];
+  const racer = RACERS[id];
+  if (!racer) {
+    throw new Error(`Unknown racer ID: ${id}`);
+  }
+  return racer;
 }

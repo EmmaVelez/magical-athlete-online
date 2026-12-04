@@ -22,9 +22,12 @@ const CreateGameBody = z.object({
     })
   ),
   mode: z.enum(["STANDARD", "TWO_PLAYER", "THREE_PLAYER_DOUBLE"]),
-  trackSequence: z.array(z.enum(["mild_mile", "wild_wilds"])),
+  trackSequence: z.array(
+    z.enum(["mild_mile", "wild_wilds", "whirly_world", "twisty_twirl"])
+  ),
   scoringTable: z.array(z.number()),
-  seed: z.string()
+  seed: z.string(),
+  expansionSet: z.enum(["original", "second_wind", "combined"])
 });
 
 const AddBotBody = z.object({

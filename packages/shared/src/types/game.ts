@@ -17,7 +17,7 @@ export type GamePhase = (typeof GAME_PHASES)[number];
 export type PlayerType = "HUMAN" | "BOT";
 export type BotDifficulty = "EASY" | "NORMAL" | "HARD" | "EXPERT";
 export type GameMode = "STANDARD" | "TWO_PLAYER" | "THREE_PLAYER_DOUBLE";
-export type TrackId = "mild_mile" | "wild_wilds";
+export type TrackId = "mild_mile" | "wild_wilds" | "whirly_world" | "twisty_twirl";
 export type VerificationStatus = "UNVERIFIED" | "VERIFIED" | "BLOCKED";
 
 export type MovementType =
@@ -239,6 +239,7 @@ export interface GameSettings {
   scoringTable: number[];
   allowBots: boolean;
   privateRoom: boolean;
+  expansionSet: "original" | "second_wind" | "combined";
 }
 
 export interface GameAction {

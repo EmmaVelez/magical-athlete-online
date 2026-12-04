@@ -64,7 +64,8 @@ function makeState(racers: RacerState[]): GameState {
       trackSequence: ["mild_mile", "wild_wilds", "mild_mile", "wild_wilds"],
       scoringTable: [5, 3, 2, 1],
       allowBots: true,
-      privateRoom: true
+      privateRoom: true,
+      expansionSet: "original"
     },
     players: [
       { id: "player-a", name: "Alice", type: "HUMAN" },

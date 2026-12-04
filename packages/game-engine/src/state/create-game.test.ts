@@ -8,7 +8,8 @@ const settings: GameSettings = {
   trackSequence: ["mild_mile", "wild_wilds", "mild_mile", "wild_wilds"],
   scoringTable: [5, 3, 2, 1],
   allowBots: true,
-  privateRoom: true
+  privateRoom: true,
+  expansionSet: "original"
 };
 
 const players: NewGamePlayer[] = [

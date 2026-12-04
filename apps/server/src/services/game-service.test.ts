@@ -12,7 +12,8 @@ function createTestGame(service: GameService) {
     mode: "STANDARD",
     trackSequence: ["mild_mile", "wild_wilds", "mild_mile", "wild_wilds"],
     scoringTable: [5, 3, 2, 1],
-    seed: "test-seed"
+    seed: "test-seed",
+    expansionSet: "original"
   });
 }
 

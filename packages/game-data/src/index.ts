@@ -1,6 +1,7 @@
 export * from "./racers/types";
 export * from "./racers/card-text";
 export * from "./racers/registry";
+export * from "./racers/second-wind";
 export * from "./abilities/types";
 export * from "./abilities/definitions";
 export * from "./tracks/types";

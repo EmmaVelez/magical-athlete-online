@@ -83,7 +83,8 @@ export function makeTestGame(options: TestGameOptions = {}): GameState {
       trackSequence: ["mild_mile", "wild_wilds", "mild_mile", "wild_wilds"],
       scoringTable: options.scoringTable ?? [5, 3, 2, 1],
       allowBots: true,
-      privateRoom: true
+      privateRoom: true,
+      expansionSet: "original"
     },
     players: playerIds.map((id, index) => ({
       id,
