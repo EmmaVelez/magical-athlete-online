@@ -232,6 +232,39 @@ describe("AbilityEngine simple movement abilities", () => {
     expect(result.state.currentRace?.mainMoveOverride).toBe(5);
     expect(result.state.currentRace?.skipRoll).toBe(true);
   });
+
+  it("does not offer Legs' Jog on another racer's turn", () => {
+    const state = makeState([
+      makeRacer("legs", "legs", 2, "player-a", {
+        activeAbilities: ["legs_jog"]
+      }),
+      makeRacer("mover", "nobody", 2, "player-b")
+    ]);
+
+    expect(() =>
+      engine.processEvent(
+        state,
+        event("BEFORE_MAIN_MOVE", { racerId: "mover" }, "mover"),
+        options(undefined, { suspendOnDecision: true })
+      )
+    ).not.toThrow();
+  });
+
+  it("still offers Legs' Jog on its own turn", () => {
+    const state = makeState([
+      makeRacer("legs", "legs", 2, "player-a", {
+        activeAbilities: ["legs_jog"]
+      })
+    ]);
+
+    expect(() =>
+      engine.processEvent(
+        state,
+        event("BEFORE_MAIN_MOVE", { racerId: "legs" }, "legs"),
+        options(undefined, { suspendOnDecision: true })
+      )
+    ).toThrow(AbilityDecisionRequiredError);
+  });
 });
 
 describe("AbilityEngine passing abilities", () => {

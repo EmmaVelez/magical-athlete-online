@@ -149,6 +149,53 @@ describe("GameService ability decisions", () => {
     expect(racerFor(moved.state, "player-a").position).toBe(roll! + 3);
   });
 
+  it("does not offer Legs' Jog on another racer's turn", () => {
+    const service = new GameService();
+    const selections = {
+      "player-a": ["legs"],
+      "player-b": ["nobody"],
+      "player-c": ["nobody"]
+    };
+    const game = prepareRace(
+      makeTestGame({ racersByPlayer: selections }),
+      1,
+      "player-b",
+      selections
+    );
+    service.loadGame(game);
+
+    const rolled = service.applyAction({
+      type: "GAME:ROLL_DIE",
+      playerId: "player-b",
+      gameId: game.id,
+      payload: {}
+    });
+
+    expect(rolled.state.pendingActions).toHaveLength(0);
+    expect(rolled.state.currentRace?.turnStage).toBe("AWAITING_MOVE");
+    expect(typeof rolled.state.currentRace?.lastRoll).toBe("number");
+  });
+
+  it("offers Legs' Jog on its own turn", () => {
+    const service = new GameService();
+    const game = racingGame({
+      "player-a": ["legs"],
+      "player-b": ["nobody"],
+      "player-c": ["nobody"]
+    });
+    service.loadGame(game);
+
+    const rolled = service.applyAction({
+      type: "GAME:ROLL_DIE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+
+    expect(rolled.state.pendingActions).toHaveLength(1);
+    expect(rolled.state.pendingActions[0]!.prompt).toMatch(/Jog/);
+  });
+
   it("suspends for the Magician's optional reroll", () => {
     const service = new GameService();
     const game = racingGame({

@@ -70,7 +70,7 @@ cover standard, two-player, double-racer, determinism, and Easy-bot games.
 
 As of 2026-12-04:
 
-- 27 Vitest files / 201 tests pass;
+- 27 Vitest files / 205 tests pass;
 - 8 Playwright tests pass across desktop and mobile Chromium, including a human-plus-bots game;
 - 900 simulated tournaments (300 `stress` + 600 `verify` seeds) complete with zero failures;
 - typecheck, Prisma validation, server build, and web build pass;

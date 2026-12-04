@@ -19,6 +19,12 @@ export interface AbilityDefinition {
   optional: boolean;
   trigger?: string;
   handler: string;
+  /**
+   * True when the ability only applies on its owner racer's own turn. Such
+   * abilities are not offered when the triggering event belongs to a different
+   * racer, so players are not prompted to activate them out of turn.
+   */
+  actorOnly?: boolean;
   parameters?: Record<string, unknown>;
   rulesNotes?: string[];
 }

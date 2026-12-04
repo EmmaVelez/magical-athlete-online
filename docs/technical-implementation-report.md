@@ -85,7 +85,7 @@ The schema validates successfully. No migration was applied because Docker/Postg
 | Check | Result |
 |---|---|
 | TypeScript typecheck | Pass |
-| Vitest | 27 files, 201 tests passed |
+| Vitest | 27 files, 205 tests passed |
 | Bot simulation stress | 300 games (`stress`) + 600 games (`verify`) completed, 0 failures |
 | Live human-plus-bots integration | Complete tournament passed |
 | Prisma validate | Pass when `DATABASE_URL` is set |

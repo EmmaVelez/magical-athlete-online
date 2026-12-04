@@ -386,6 +386,13 @@ export class AbilityEngine {
       for (const abilityId of this.getActiveAbilityIds(state, racer)) {
         const definition = this.registry.get(abilityId);
         if (!definition || definition.trigger !== event.type) continue;
+        if (
+          definition.actorOnly &&
+          event.actorRacerId !== undefined &&
+          event.actorRacerId !== racer.instanceId
+        ) {
+          continue;
+        }
         triggers.push({
           id: `${event.id}:trigger:${racer.instanceId}:${abilityId}`,
           abilityId,

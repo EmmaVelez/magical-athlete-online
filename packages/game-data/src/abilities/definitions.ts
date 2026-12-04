@@ -13,6 +13,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "on_roll",
     optional: true,
     trigger: "MAIN_MOVE_ROLLED",
+    actorOnly: true,
     handler: "alchemist_transmute"
   },
   {
@@ -43,6 +44,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "start_turn",
     optional: false,
     trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
     handler: "blimp_corner_modifier"
   },
   {
@@ -63,6 +65,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "start_turn",
     optional: true,
     trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
     handler: "cheerleader_rah_rah"
   },
   {
@@ -122,6 +125,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "before_main_move",
     optional: true,
     trigger: "BEFORE_MAIN_MOVE",
+    actorOnly: true,
     handler: "flip_flop_swap"
   },
   {
@@ -132,6 +136,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "before_main_move",
     optional: true,
     trigger: "BEFORE_MAIN_MOVE",
+    actorOnly: true,
     handler: "genius_predict"
   },
   {
@@ -172,6 +177,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "start_turn",
     optional: false,
     trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
     handler: "hare_skip_if_alone_lead"
   },
   {
@@ -202,6 +208,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "start_turn",
     optional: true,
     trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
     handler: "hypnotist_warp"
   },
   {
@@ -242,6 +249,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "before_main_move",
     optional: true,
     trigger: "BEFORE_MAIN_MOVE",
+    actorOnly: true,
     handler: "legs_jog"
   },
   {
@@ -252,6 +260,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "start_turn",
     optional: false,
     trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
     handler: "award_bronze_if_alone_last"
   },
   {
@@ -271,6 +280,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "start_turn",
     optional: true,
     trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
     handler: "mastermind_predict"
   },
   {
@@ -301,6 +311,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "start_turn",
     optional: false,
     trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
     handler: "party_animal_magnetism"
   },
   {
@@ -331,6 +342,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "on_roll",
     optional: true,
     trigger: "MAIN_MOVE_ROLLED",
+    actorOnly: true,
     handler: "rocket_scientist_kablooey"
   },
   {
@@ -391,6 +403,7 @@ export const ABILITY_DEFINITIONS = [
     timing: "before_main_move",
     optional: true,
     trigger: "BEFORE_MAIN_MOVE",
+    actorOnly: true,
     handler: "third_wheel_warp"
   },
   {

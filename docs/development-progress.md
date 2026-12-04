@@ -18,6 +18,7 @@ Last updated: 2026-12-04
 - Four-race tournament simulations for all three modes.
 - All 36 ability handlers with trigger priority, optional decisions, loop detection, and structured effects.
 - Bounded ability resolution: per-ability activation caps and a decision-chain limit stop mutually re-triggering abilities (for example Suckerfish/Scoocher and Huge Baby/Scoocher) without hanging a game.
+- Actor-only abilities (for example Legs' Jog) are filtered out of other racers' trigger events, so players are not prompted to activate them during another player's turn.
 - Before-race, start-of-turn, before-move, roll, movement-result, and turn-ended ability integration.
 - Track special spaces: star awards a bronze 1-point chip, rock trips the racer, arrow chains a separate track move.
 - Both original track layouts and space data verified by explicit user rulings and enabled.
@@ -69,7 +70,7 @@ Last updated: 2026-12-04
 ## Verification
 
 - `npm run typecheck`: passed.
-- `npm test`: 27 test files, 201 tests passed.
+- `npm test`: 27 test files, 205 tests passed.
 - `npm run build`: server and web production builds passed.
 - `npm run test:e2e`: 8 Playwright tests passed across Chromium desktop and Pixel 7 mobile, including a human-plus-bots game.
 - `npm run sim -- --games 100 --mode all`: 300/300 games completed; `--games 200 --seed verify`: 600/600 games completed.
