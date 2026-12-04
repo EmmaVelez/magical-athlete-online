@@ -952,7 +952,7 @@ export class GameService {
     switch (expansionSet) {
       case "original":
         racerPool = RACER_IDS.filter(
-          (id) => !SECOND_WIND_RACER_IDS.includes(id)
+          (id) => !SECOND_WIND_RACER_IDS.includes(id as typeof SECOND_WIND_RACER_IDS[number])
         );
         break;
       case "second_wind":

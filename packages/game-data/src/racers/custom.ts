@@ -1,7 +1,7 @@
 import type { VerificationStatus } from "@magical-athlete/shared";
 import { RACERS } from "./registry";
 import { RACER_IDS } from "./types";
-import { SECOND_WIND_RACER_IDS } from "./second-wind";
+import { SECOND_WIND_RACER_IDS } from "./types";
 import type { RacerCardText } from "./card-text";
 import type { AbilityImplementationStatus, RacerDefinition } from "./types";
 
