@@ -50,8 +50,9 @@ const WILD_WILDS_SPECIALS: Record<number, SpaceOverride> = {
  * Spaces are arranged around a rectangular perimeter:
  *   - Top row: spaces 0-12 (left to right)
  *   - Right side: spaces 13-15 (top to bottom, space 15 = bottom-right corner)
- *   - Bottom row: spaces 16-29 (right to left, space 29 = bottom-left corner)
- *   - Left side: direct connection from space 29 back to space 0 (START)
+ *   - Bottom row: spaces 16-28 (right to left)
+ *   - Bottom-left corner: space 29
+ *   - Left side going up: space 30 (FINISH), directly above space 29
  *
  * Coordinates are confirmed by explicit user ruling on 2026-12-03.
  */
@@ -66,8 +67,8 @@ function buildLayout(viewBox: string): TrackDefinition["layout"] {
     { x: 101, y: 50 }
   ];
   const bottom: { x: number; y: number }[] = [];
-  for (let i = 0; i < 14; i++) {
-    bottom.push({ x: 93 - i * 6.77, y: 50 });
+  for (let i = 0; i < 13; i++) {
+    bottom.push({ x: 93 - i * (80 / 12), y: 50 });
   }
 
   const spaceCoordinates: TrackPoint[] = [
@@ -75,8 +76,9 @@ function buildLayout(viewBox: string): TrackDefinition["layout"] {
     right[0]!, // space 13
     right[1]!, // space 14
     right[2]!, // space 15 (bottom-right corner)
-    ...bottom, // spaces 16-29
-    bottom[13]! // space 30 (FINISH) at bottom-left corner, same as space 29
+    ...bottom, // spaces 16-28
+    { x: 5, y: 50 }, // space 29: bottom-left corner
+    { x: 5, y: 40 } // space 30: FINISH, directly above space 29
   ];
 
   return {
@@ -101,7 +103,7 @@ export const TRACKS: Record<TrackId, TrackDefinition> = {
       "Second corner is space 15.",
       "No special spaces.",
       "User ruling 2026-12-03: space data verified.",
-      "SVG layout coordinates confirmed by user ruling 2026-12-03."
+      "Finish line (space 30) is directly above space 29 on the left side, not at the same position."
     ]
   },
   wild_wilds: {
@@ -119,7 +121,7 @@ export const TRACKS: Record<TrackId, TrackDefinition> = {
       "Stars on 1 and 13; rocks on 5, 17, and 26.",
       "Arrows: 7 forward 3, 11 forward 1, 16 backward 4, 23 forward 2, 24 backward 2.",
       "User ruling 2026-12-03: space data verified.",
-      "SVG layout coordinates confirmed by user ruling 2026-12-03."
+      "Finish line (space 30) is directly above space 29 on the left side, not at the same position."
     ]
   }
 };
