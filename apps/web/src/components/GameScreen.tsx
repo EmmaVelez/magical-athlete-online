@@ -547,6 +547,9 @@ function PreparationPanel({
           const selected = race.racers.filter(
             (racer) => racer.ownerId === player.id
           );
+          const counted = selected.filter(
+            (racer) => racer.temporaryData.timeImpExtra !== true
+          );
           const options = actionsFor(legalByPlayer, player.id).filter(
             (action) => action.type === "GAME:SELECT_RACER"
           );
@@ -563,7 +566,10 @@ function PreparationPanel({
                 <h3 className="font-bold">{player.name}</h3>
               </div>
               <p className="mt-1 text-xs text-slate-500">
-                {selected.length} / {required} selected
+                {counted.length} / {required} selected
+                {selected.length > counted.length
+                  ? ` · +${selected.length - counted.length} bonus runner`
+                  : ""}
               </p>
               {selected.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-1">
@@ -603,7 +609,7 @@ function PreparationPanel({
                     </button>
                   ))}
                 </div>
-              ) : selected.length >= required ? (
+              ) : counted.length >= required ? (
                 <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">
                   Ready to race
                 </p>
