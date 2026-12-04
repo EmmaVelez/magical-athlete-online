@@ -1,4 +1,7 @@
-import { PLAYER_COUNT_BY_MODE, RACER_IDS } from "@magical-athlete/game-data";
+import {
+  PLAYER_COUNT_BY_MODE,
+  getDraftRacerIds
+} from "@magical-athlete/game-data";
 import type {
   DraftState,
   GameMode,
@@ -31,7 +34,9 @@ export function startDraft(
   }
 
   const config = getDraftConfig(state.settings.mode, playerIds.length);
-  const pool = racerIds ?? [...RACER_IDS];
+const pool =
+    racerIds ??
+    getDraftRacerIds(state.settings.customRacersEnabled === true);
   const shuffled = shuffle(pool, random);
   const revealedRacerIds = shuffled.slice(0, config.revealCount);
   const remainingRacerIds = shuffled.slice(config.revealCount);

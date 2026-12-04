@@ -7,7 +7,7 @@ import type {
   RacerState
 } from "@magical-athlete/shared";
 import { rollDie } from "../dice/dice";
-import type { RandomSource } from "../rng/random";
+import { SeededRandomSource, type RandomSource } from "../rng/random";
 import { CentralMovementEngine } from "../movement/central-movement-engine";
 import type {
   MovementEngine,
@@ -51,7 +51,15 @@ interface QueuedTrigger {
 }
 
 export class AbilityDecisionRequiredError extends Error {
-  constructor(readonly pending: PendingAction) {
+  constructor(
+    readonly pending: PendingAction,
+    /**
+     * State as it stood when resolution paused. Callers may surface this for
+     * display so the player can see a roll or board change before deciding,
+     * while still replaying the action from their own checkpoint.
+     */
+    readonly state?: GameState
+  ) {
     super(pending.prompt);
     this.name = "AbilityDecisionRequiredError";
   }
@@ -112,12 +120,39 @@ export class AbilityEngine {
       const handler = this.registry.getHandler(definition.handler);
       if (!handler) continue;
 
+      const owner = state.currentRace?.racers.find(
+        (racer) => racer.instanceId === current.trigger.ownerRacerId
+      );
+      if (!owner) continue;
+
       let trigger = current.trigger;
       if (trigger.optional && !options.autoActivateOptional) {
+        // Only offer a decision when the ability could actually do something.
+        // For example, the Alchemist only transmutes a roll of 1 or 2, so a
+        // higher roll should not produce a pointless prompt.
+        if (
+          !this.optionalAbilityWouldAct(
+            state,
+            trigger,
+            current.event,
+            owner,
+            handler,
+            options
+          )
+        ) {
+          continue;
+        }
+
         const decision = options.decide?.(trigger, state);
         if (decision === undefined && options.suspendOnDecision) {
           throw new AbilityDecisionRequiredError(
-            this.createPendingAction(state, trigger, definition.name)
+            this.createPendingAction(
+              state,
+              trigger,
+              definition.name,
+              current.event
+            ),
+            state
           );
         }
         if (
@@ -125,7 +160,12 @@ export class AbilityEngine {
           decision === false ||
           (typeof decision === "object" && !decision.activate)
         ) {
-          const pending = this.createPendingAction(state, trigger, definition.name);
+          const pending = this.createPendingAction(
+            state,
+            trigger,
+            definition.name,
+            current.event
+          );
           pendingActions.push(pending);
           state = {
             ...state,
@@ -141,10 +181,22 @@ export class AbilityEngine {
         }
       }
 
-      const owner = state.currentRace?.racers.find(
-        (racer) => racer.instanceId === trigger.ownerRacerId
-      );
-      if (!owner) continue;
+      // Mandatory abilities can also ask for a target. Their choice is stored
+      // as the answer for this trigger, so merge those parameters on replay
+      // even though no activation prompt was involved.
+      if (!trigger.optional) {
+        const decision = options.decide?.(trigger, state);
+        if (
+          decision !== undefined &&
+          typeof decision === "object" &&
+          decision.parameters
+        ) {
+          trigger = {
+            ...trigger,
+            parameters: { ...trigger.parameters, ...decision.parameters }
+          };
+        }
+      }
 
       const abilityKey = `${trigger.abilityId}::${trigger.ownerRacerId}`;
       const activations = (activationCounts.get(abilityKey) ?? 0) + 1;
@@ -178,6 +230,10 @@ export class AbilityEngine {
             rollCount: state.random.rollCount + rolls
           }
         };
+      }
+
+      if (trigger.optional && effects.length === 0) {
+        continue;
       }
 
       triggers.push(trigger);
@@ -340,7 +396,7 @@ export class AbilityEngine {
   getFinishRequirement(
     state: GameState,
     racerInstanceId: string
-  ): "NORMAL" | "EXACT" {
+  ): "NORMAL" | "EXACT" | "BOUNCE" {
     const race = state.currentRace;
     const movingRacer = race?.racers.find(
       (racer) => racer.instanceId === racerInstanceId
@@ -354,6 +410,9 @@ export class AbilityEngine {
         const definition = this.registry.get(abilityId);
         if (definition?.handler === "stickler_exact_finish") {
           return "EXACT";
+        }
+        if (definition?.handler === "cultist_exact_finish") {
+          return "BOUNCE";
         }
       }
     }
@@ -371,6 +430,69 @@ export class AbilityEngine {
     if (!racer) return false;
     return this.getActiveAbilityIds(state, racer).some(
       (abilityId) => this.registry.get(abilityId)?.handler === handlerId
+    );
+  }
+
+  /** Nearest forward Argus-like barrier that the racer has not reached yet. */
+  getMovementBarrier(
+    state: GameState,
+    racerInstanceId: string
+  ): number | undefined {
+    const race = state.currentRace;
+    const mover = race?.racers.find(
+      (racer) => racer.instanceId === racerInstanceId
+    );
+    if (!race || !mover) return undefined;
+    const positions = race.racers
+      .filter(
+        (racer) =>
+          racer.instanceId !== mover.instanceId &&
+          !racer.eliminated &&
+          !racer.finished &&
+          racer.position > mover.position &&
+          this.hasAbilityHandler(state, racer.instanceId, "argus_block_passing")
+      )
+      .map((racer) => racer.position);
+    return positions.length === 0 ? undefined : Math.min(...positions);
+  }
+
+  /** Lowest position a racer may occupy, such as Atlas's starting space. */
+  getMinimumPosition(
+    state: GameState,
+    racerInstanceId: string
+  ): number | undefined {
+    const racer = state.currentRace?.racers.find(
+      (candidate) => candidate.instanceId === racerInstanceId
+    );
+    if (!racer) return undefined;
+    return this.hasAbilityHandler(state, racer.instanceId, "atlas_floor")
+      ? 22
+      : undefined;
+  }
+
+  shouldStopBeforeFinish(
+    state: GameState,
+    racerInstanceId: string
+  ): boolean {
+    const racer = state.currentRace?.racers.find(
+      (candidate) => candidate.instanceId === racerInstanceId
+    );
+    if (!racer) return false;
+    if (racer.temporaryData.astronautNoPlace === true) return true;
+    return (
+      racer.temporaryData.cthulhuExtraFinishDone !== true &&
+      this.hasAbilityHandler(state, racerInstanceId, "cthulhu_extra_finish")
+    );
+  }
+
+  private isImmuneToElimination(
+    state: GameState,
+    racerInstanceId: string
+  ): boolean {
+    return this.hasAbilityHandler(
+      state,
+      racerInstanceId,
+      "armadillo_immune"
     );
   }
 
@@ -441,6 +563,7 @@ export class AbilityEngine {
     const candidates = race.racers.filter(
       (racer) =>
         racer.instanceId !== copycat.instanceId &&
+        racer.racerId !== "atlas" &&
         !racer.eliminated &&
         !racer.finished
     );
@@ -527,6 +650,10 @@ export class AbilityEngine {
 
     switch (effect.type) {
       case "MOVE_RACER": {
+        const minimumPosition = this.getMinimumPosition(
+          nextState,
+          effect.racerInstanceId
+        );
         const result = this.movementEngine.move(
           nextState,
           {
@@ -546,7 +673,14 @@ export class AbilityEngine {
               nextState,
               effect.racerInstanceId,
               "leaptoad_jumpfrog"
-            )
+            ),
+            ...(effect.barrierPosition === undefined
+              ? {}
+              : { barrierPosition: effect.barrierPosition }),
+            ...(minimumPosition === undefined ? {} : { minimumPosition }),
+            ...(this.shouldStopBeforeFinish(nextState, effect.racerInstanceId)
+              ? { stopBeforeFinish: true }
+              : {})
           },
           { track: options.track }
         );
@@ -560,6 +694,10 @@ export class AbilityEngine {
         break;
       }
       case "WARP_RACER": {
+        const minimumPosition = this.getMinimumPosition(
+          nextState,
+          effect.racerInstanceId
+        );
         const result = this.movementEngine.warp(
           nextState,
           {
@@ -567,7 +705,8 @@ export class AbilityEngine {
             toPosition: effect.toPosition,
             sourceAbilityId: effect.sourceAbilityId,
             resolutionChainId: parentEvent.resolutionChainId,
-            triggersOnStop: effect.triggersOnStop ?? true
+            triggersOnStop: effect.triggersOnStop ?? true,
+            ...(minimumPosition === undefined ? {} : { minimumPosition })
           },
           { track: options.track }
         );
@@ -637,7 +776,7 @@ export class AbilityEngine {
         const racer = race?.racers.find(
           (candidate) => candidate.instanceId === effect.racerInstanceId
         );
-        if (race && racer) {
+        if (race && racer && !this.isImmuneToElimination(nextState, racer.instanceId)) {
           const eliminated = eliminateRacer(racer);
           nextState = {
             ...nextState,
@@ -797,6 +936,9 @@ export class AbilityEngine {
       }
       case "REQUEST_DECISION": {
         const decision = decisionParameter(effect.continuation);
+        const parameterName = effect.parameterName ?? decision?.parameterName;
+        const valueType = effect.valueType ?? decision?.valueType;
+        const roll = parentEvent.data.roll;
         const pending: PendingAction = {
           id: `${parentEvent.id}:decision:${effect.sourceAbilityId}`,
           type: effect.continuation ?? "ABILITY_DECISION",
@@ -808,15 +950,159 @@ export class AbilityEngine {
             options: effect.options,
             triggerId: trigger.id,
             kind: "ABILITY_CHOICE",
-            ...(decision ?? {})
+            ...(typeof roll === "number" ? { roll } : {}),
+            ...(parameterName === undefined
+              ? {}
+              : { parameterName, valueType: valueType ?? "string" })
           }
         };
         if (options.suspendOnDecision) {
-          throw new AbilityDecisionRequiredError(pending);
+          throw new AbilityDecisionRequiredError(pending, nextState);
         }
         nextState = {
           ...nextState,
           pendingActions: [...nextState.pendingActions, pending]
+        };
+        break;
+      }
+      case "PLACE_COUNTER": {
+        const race = nextState.currentRace;
+        if (race) {
+          const counters = race.boardCounters ?? [];
+          const counter = {
+            id: `${race.raceNumber}:${effect.kind}:${nextState.eventSequence}:${counters.length}`,
+            kind: effect.kind,
+            position: effect.position,
+            ...(effect.ownerId === undefined ? {} : { ownerId: effect.ownerId }),
+            ...(effect.ownerRacerId === undefined
+              ? {}
+              : { ownerRacerId: effect.ownerRacerId }),
+            ...(effect.data === undefined ? {} : { data: effect.data })
+          };
+          nextState = {
+            ...nextState,
+            currentRace: {
+              ...race,
+              boardCounters: [...counters, counter]
+            }
+          };
+        }
+        break;
+      }
+      case "REMOVE_COUNTER": {
+        const race = nextState.currentRace;
+        if (race) {
+          const counters = race.boardCounters ?? [];
+          const index = counters.findIndex(
+            (counter) =>
+              (effect.counterId !== undefined &&
+                counter.id === effect.counterId) ||
+              (effect.kind !== undefined &&
+                counter.kind === effect.kind &&
+                (effect.position === undefined ||
+                  counter.position === effect.position))
+          );
+          if (index >= 0) {
+            nextState = {
+              ...nextState,
+              currentRace: {
+                ...race,
+                boardCounters: counters.filter(
+                  (_, counterIndex) => counterIndex !== index
+                )
+              }
+            };
+          }
+        }
+        break;
+      }
+      case "MOVE_COUNTER": {
+        const race = nextState.currentRace;
+        if (race) {
+          nextState = {
+            ...nextState,
+            currentRace: {
+              ...race,
+              boardCounters: (race.boardCounters ?? []).map((counter) =>
+                counter.id === effect.counterId
+                  ? {
+                      ...counter,
+                      position: Math.max(0, counter.position + effect.amount)
+                    }
+                  : counter
+              )
+            }
+          };
+        }
+        break;
+      }
+      case "ROTATE_RACER_OWNERS": {
+        const race = nextState.currentRace;
+        if (race) {
+          const order = race.turnOrder;
+          const nextOwner = new Map(
+            order.map((playerId, index) => [
+              playerId,
+              order[(index + 1) % order.length]!
+            ])
+          );
+          nextState = {
+            ...nextState,
+            currentRace: {
+              ...race,
+              racers: race.racers.map((racer) => ({
+                ...racer,
+                ownerId: nextOwner.get(racer.ownerId) ?? racer.ownerId
+              }))
+            }
+          };
+        }
+        break;
+      }
+      case "SWAP_RACER_OWNERS": {
+        const race = nextState.currentRace;
+        const first = race?.racers.find(
+          (racer) => racer.instanceId === effect.firstRacerInstanceId
+        );
+        const second = race?.racers.find(
+          (racer) => racer.instanceId === effect.secondRacerInstanceId
+        );
+        if (race && first && second) {
+          nextState = {
+            ...nextState,
+            currentRace: {
+              ...race,
+              racers: race.racers.map((racer) => {
+                if (racer.instanceId === first.instanceId) {
+                  return { ...racer, ownerId: second.ownerId };
+                }
+                if (racer.instanceId === second.instanceId) {
+                  return { ...racer, ownerId: first.ownerId };
+                }
+                return racer;
+              })
+            }
+          };
+        }
+        break;
+      }
+      case "ADJUST_PLAYER_COUNTER": {
+        nextState = {
+          ...nextState,
+          players: nextState.players.map((player) =>
+            player.id === effect.playerId
+              ? {
+                  ...player,
+                  counters: {
+                    ...(player.counters ?? {}),
+                    [effect.key]: Math.max(
+                      0,
+                      (player.counters?.[effect.key] ?? 0) + effect.amount
+                    )
+                  }
+                }
+              : player
+          )
         };
         break;
       }
@@ -1050,6 +1336,25 @@ export class AbilityEngine {
         state = shared.state;
         events.push(shared.event);
       }
+
+      if (
+        stoppedRacer.position > 0 &&
+        stoppedRacer.position % 5 === 0
+      ) {
+        const marked = this.emitEvent(
+          state,
+          "MARKED_SPACE",
+          parentEvent,
+          {
+            racerId: stoppedRacerId,
+            position: stoppedRacer.position,
+            sharedWithRacerIds
+          },
+          stoppedRacer
+        );
+        state = marked.state;
+        events.push(marked.event);
+      }
     }
 
     for (const finishedRacerId of result.finishedRacerIds) {
@@ -1086,11 +1391,43 @@ export class AbilityEngine {
       .map((candidate) => candidate.instanceId);
   }
 
+  /**
+   * Runs an optional ability's handler against a throwaway copy of the random
+   * source to decide whether offering the decision would accomplish anything.
+   * Handlers are pure and return structured effects, so this probe has no side
+   * effects on the game or the authoritative random stream.
+   */
+  private optionalAbilityWouldAct(
+    state: GameState,
+    trigger: AbilityTrigger,
+    event: AbilityEvent,
+    owner: RacerState,
+    handler: AbilityHandler,
+    options: AbilityProcessOptions
+  ): boolean {
+    const probeRandom = SeededRandomSource.fromSerialized(
+      options.random.serialize()
+    );
+    const effects = handler({
+      state,
+      track: options.track,
+      trigger,
+      event,
+      owner,
+      random: {
+        rollDie: (sides = 6) => rollDie(probeRandom, sides).result
+      }
+    });
+    return effects.length > 0;
+  }
+
   private createPendingAction(
     state: GameState,
     trigger: AbilityTrigger,
-    abilityName: string
+    abilityName: string,
+    event?: AbilityEvent
   ): PendingAction {
+    const roll = event?.data.roll;
     return {
       id: `${trigger.id}:decision`,
       type: "ABILITY_DECISION",
@@ -1101,7 +1438,11 @@ export class AbilityEngine {
       optional: true,
       abilityId: trigger.abilityId,
       prompt: `Activate ${abilityName}?`,
-      parameters: { triggerId: trigger.id, kind: "ABILITY_ACTIVATION" }
+      parameters: {
+        triggerId: trigger.id,
+        kind: "ABILITY_ACTIVATION",
+        ...(typeof roll === "number" ? { roll } : {})
+      }
     };
   }
 

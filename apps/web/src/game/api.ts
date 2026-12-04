@@ -20,7 +20,8 @@ export interface CreateGameInput {
   trackSequence: TrackId[];
   scoringTable: number[];
   seed: string;
-  expansionSet: "original" | "second_wind" | "combined";
+expansionSet: "original" | "second_wind" | "combined";
+  customRacersEnabled?: boolean;
 }
 
 export interface ActionInput {

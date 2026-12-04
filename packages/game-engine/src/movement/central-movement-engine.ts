@@ -71,15 +71,36 @@ export function moveRacer(
   const remaining = track.finishPosition - from;
   const movingForward = request.amount > 0;
   const exactFinishRequired = request.finishRequirement === "EXACT";
+  const bounceOffFinish = request.finishRequirement === "BOUNCE";
 
   if (movingForward && exactFinishRequired && request.amount > remaining) {
     return emptyResult(state);
   }
 
   let willFinish = movingForward && request.amount >= remaining;
+  const minimumPosition = request.minimumPosition ?? START_POSITION;
   let to = willFinish
     ? track.finishPosition
-    : Math.max(START_POSITION, from + request.amount);
+    : Math.max(minimumPosition, from + request.amount);
+
+  if (bounceOffFinish && movingForward && request.amount > remaining) {
+    to = Math.max(
+      minimumPosition,
+      track.finishPosition - (request.amount - remaining)
+    );
+    willFinish = false;
+  }
+
+  if (
+    movingForward &&
+    request.barrierPosition !== undefined &&
+    from < request.barrierPosition &&
+    to > request.barrierPosition
+  ) {
+    to = request.barrierPosition;
+    willFinish = false;
+  }
+
   const skippedRacerIds: string[] = [];
 
   if (movingForward && request.skipOccupiedSpaces && !willFinish) {
@@ -97,6 +118,11 @@ export function moveRacer(
       willFinish = true;
       to = track.finishPosition;
     }
+  }
+
+  if (movingForward && request.stopBeforeFinish && willFinish) {
+    to = track.finishPosition - 1;
+    willFinish = false;
   }
 
   if (to === from && !willFinish) {
@@ -318,7 +344,7 @@ export function warpRacer(
 
   const from = racer.position;
   const to = Math.max(
-    START_POSITION,
+    request.minimumPosition ?? START_POSITION,
     Math.min(track.finishPosition, request.toPosition)
   );
   if (to === from) {

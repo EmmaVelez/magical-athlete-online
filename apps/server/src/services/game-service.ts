@@ -9,6 +9,7 @@ import type {
 } from "@magical-athlete/shared";
 import type { TrackDefinition } from "@magical-athlete/game-data";
 import {
+  CUSTOM_RACER_IDS,
   PLAYER_COUNT_BY_MODE,
   RACER_IDS,
   SECOND_WIND_RACER_IDS,
@@ -109,6 +110,12 @@ interface PendingResolution {
     payload: Record<string, unknown>;
   };
   baseState: GameState;
+  /**
+   * In-flight state captured when resolution paused. Shown to clients so a
+   * pending decision can include the roll/board that prompted it, while the
+   * action itself is replayed from baseState once answered.
+   */
+  displayState: GameState;
   answers: DecisionAnswer[];
   question: PendingAction;
 }
@@ -134,6 +141,7 @@ export class GameService {
     scoringTable: number[];
     seed: string;
     expansionSet: "original" | "second_wind" | "combined";
+    customRacersEnabled?: boolean;
   }): GameState {
     const players: PlayerState[] = input.players.map((player, index) => ({
       id: player.id,
@@ -161,7 +169,8 @@ export class GameService {
         scoringTable: input.scoringTable,
         allowBots: input.players.some((player) => player.type === "BOT"),
         privateRoom: true,
-        expansionSet: input.expansionSet
+        expansionSet: input.expansionSet,
+        customRacersEnabled: input.customRacersEnabled === true
       },
       players,
       seed: input.seed
@@ -255,7 +264,7 @@ export class GameService {
     const pending = this.pendingResolutions.get(gameId);
     if (!pending) return state;
     return {
-      ...state,
+      ...pending.displayState,
       pendingActions: [pending.question]
     };
   }
@@ -544,6 +553,7 @@ export class GameService {
       nextState = this.runAction(base, context, []);
     } catch (error) {
       if (error instanceof AbilityDecisionRequiredError) {
+        const displayState = error.state ?? base;
         this.pendingResolutions.set(context.gameId, {
           action: {
             type: context.type,
@@ -551,12 +561,13 @@ export class GameService {
             payload: context.payload
           },
           baseState: base,
+          displayState,
           answers: [],
           question: error.pending
         });
         return this.finishAction(
           context,
-          this.pendingState(base, error.pending)
+          this.pendingState(displayState, error.pending)
         );
       }
       throw error;
@@ -743,13 +754,15 @@ export class GameService {
       nextState = this.runAction(pending.baseState, pending.action, answers);
     } catch (error) {
       if (error instanceof AbilityDecisionRequiredError) {
+        const displayState = error.state ?? pending.displayState;
         const resumed: PendingResolution = {
           ...pending,
+          displayState,
           answers,
           question: error.pending
         };
         this.pendingResolutions.set(context.gameId, resumed);
-        return this.pendingState(pending.baseState, error.pending);
+        return this.pendingState(displayState, error.pending);
       }
       throw error;
     }
@@ -938,7 +951,9 @@ export class GameService {
     let racerPool: string[] = [];
     switch (expansionSet) {
       case "original":
-        racerPool = [...RACER_IDS];
+        racerPool = RACER_IDS.filter(
+          (id) => !SECOND_WIND_RACER_IDS.includes(id)
+        );
         break;
       case "second_wind":
         racerPool = [...SECOND_WIND_RACER_IDS];
@@ -947,8 +962,16 @@ export class GameService {
         racerPool = [...RACER_IDS, ...SECOND_WIND_RACER_IDS];
         break;
     }
+    if (state.settings.customRacersEnabled === true) {
+      racerPool = [...racerPool, ...CUSTOM_RACER_IDS];
+    }
 
-    return startDraft(state, random, startingPlayerId, racerPool);
+    return startDraft(
+      state,
+      random,
+      startingPlayerId,
+      Array.from(new Set(racerPool))
+    );
   }
 
   private draftPick(

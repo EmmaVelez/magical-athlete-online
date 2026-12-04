@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import type { GameView, PlayerState } from "@magical-athlete/shared";
 import type { ActionInput, LegalAction } from "../game/api";
 import {
@@ -16,6 +16,10 @@ import {
 } from "../game/display";
 import type { GameSession } from "../game/useGame";
 import type { EffectAlert } from "../game/animation";
+import {
+  gameLogEntries,
+  type GameLogTone
+} from "../game/game-log";
 import { useRaceAnimation, type RaceAnimation } from "../game/useRaceAnimation";
 import { AbilityPrompt } from "./AbilityPrompt";
 import { Board } from "./Board";
@@ -89,49 +93,55 @@ export function GameScreen({
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-5 px-5 py-6 sm:px-8">
-        {error ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-          >
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={onDismissError}
-              className="font-semibold underline"
+      <div className="mx-auto grid max-w-6xl gap-5 px-5 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <aside className="order-first lg:order-none lg:sticky lg:top-5 lg:col-start-2">
+          <RaceLog view={view} />
+        </aside>
+
+        <div className="order-last grid min-w-0 gap-5 lg:order-none lg:col-start-1 lg:row-start-1">
+          {error ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
             >
-              Dismiss
-            </button>
-          </div>
-        ) : null}
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={onDismissError}
+                className="font-semibold underline"
+              >
+                Dismiss
+              </button>
+            </div>
+          ) : null}
 
-        {pending ? (
-          <AbilityPrompt view={view} pending={pending} onAct={onAct} />
-        ) : null}
+          {pending ? (
+            <AbilityPrompt view={view} pending={pending} onAct={onAct} />
+          ) : null}
 
-        {animation.alert ? (
-          <EffectAlertBanner view={view} animation={animation} />
-        ) : null}
+          {animation.alert ? (
+            <EffectAlertBanner view={view} animation={animation} />
+          ) : null}
 
-        {showBoard ? (
-          <Board
-            view={view}
-            overrides={animation.overrides}
-            movingInstanceId={animation.movingInstanceId}
-          />
-        ) : null}
+          {showBoard ? (
+            <Board
+              view={view}
+              overrides={animation.overrides}
+              movingInstanceId={animation.movingInstanceId}
+            />
+          ) : null}
 
-        {pending ? (
-          <p className="rounded-lg bg-white px-4 py-3 text-sm text-slate-600 shadow-sm">
-            Waiting on {playerName(view, pending.playerId)} to resolve the
-            ability. Other actions are locked until then.
-          </p>
-        ) : (
-          <PhaseContent session={session} busy={busy} onAct={onAct} />
-        )}
+          {pending ? (
+            <p className="rounded-lg bg-white px-4 py-3 text-sm text-slate-600 shadow-sm">
+              Waiting on {playerName(view, pending.playerId)} to resolve the
+              ability. Other actions are locked until then.
+            </p>
+          ) : (
+            <PhaseContent session={session} busy={busy} onAct={onAct} />
+          )}
 
-        <Standings view={view} />
+          <Standings view={view} />
+        </div>
       </div>
     </main>
   );
@@ -216,6 +226,87 @@ function EffectAlertBanner({
         </span>
       ) : null}
     </div>
+  );
+}
+
+const LOG_TONE_STYLES: Record<GameLogTone, string> = {
+  move: "bg-slate-400",
+  ability: "bg-violet-500",
+  trip: "bg-orange-500",
+  finish: "bg-emerald-500",
+  warp: "bg-indigo-500",
+  eliminated: "bg-red-600"
+};
+
+/**
+ * A persistent feed of what has happened in the race. It stays mounted in
+ * every phase and scrolls independently so long races never push the board or
+ * action panel off screen.
+ */
+function RaceLog({ view }: { view: GameView }) {
+  const entries = useMemo(() => gameLogEntries(view), [view]);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const stickToBottomRef = useRef(true);
+  const newestId = entries[entries.length - 1]?.id;
+
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (node && stickToBottomRef.current) {
+      node.scrollTop = node.scrollHeight;
+    }
+  }, [newestId]);
+
+  return (
+    <section
+      data-testid="race-log"
+      className="rounded-xl border border-slate-200 bg-white shadow-sm"
+    >
+      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <h2 className="font-bold">Race log</h2>
+          <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
+        </div>
+        <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          {entries.length} {entries.length === 1 ? "event" : "events"}
+        </span>
+      </div>
+      <div
+        ref={scrollRef}
+        role="log"
+        aria-label="Race log"
+        onScroll={(event) => {
+          const node = event.currentTarget;
+          stickToBottomRef.current =
+            node.scrollHeight - node.scrollTop - node.clientHeight < 24;
+        }}
+        className="max-h-48 overflow-y-auto overscroll-contain px-4 py-3 lg:max-h-[calc(100vh-11rem)]"
+      >
+        {entries.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            {view.currentRace
+              ? "No moves yet. Rolls, abilities and trips will appear here."
+              : "The log fills in once a race begins."}
+          </p>
+        ) : (
+          <ol className="space-y-2">
+            {entries.map((entry) => (
+              <li
+                key={entry.id}
+                className="flex items-start gap-2 text-sm leading-5 text-slate-700"
+              >
+                <span
+                  className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                    LOG_TONE_STYLES[entry.tone]
+                  }`}
+                  aria-hidden
+                />
+                <span>{entry.text}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
   );
 }
 

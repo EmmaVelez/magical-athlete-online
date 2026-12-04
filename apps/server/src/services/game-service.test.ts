@@ -261,6 +261,26 @@ describe("GameService multiplayer actions", () => {
     expect(actions.some((a) => a.type === "GAME:DRAFT_PICK")).toBe(false);
   });
 
+  it("stores whether custom fan cards are enabled", () => {
+    const service = new GameService();
+    const state = service.createGame({
+      id: "game-custom",
+      players: [
+        { id: "player-a", name: "Alice" },
+        { id: "player-b", name: "Bob" },
+        { id: "player-c", name: "Carol" }
+      ],
+      mode: "STANDARD",
+      trackSequence: ["mild_mile", "wild_wilds"],
+      scoringTable: [5, 3, 2, 1],
+      seed: "custom-card-seed",
+      expansionSet: "original",
+      customRacersEnabled: true
+    });
+
+    expect(state.settings.customRacersEnabled).toBe(true);
+  });
+
   it("throws on unknown game", () => {
     const service = new GameService();
     expect(() =>

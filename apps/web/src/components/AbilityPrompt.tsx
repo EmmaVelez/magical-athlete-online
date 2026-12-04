@@ -21,6 +21,10 @@ export function AbilityPrompt({
     ? pending.parameters.options.map(String)
     : [];
   const isChoice = pending.parameters.kind === "ABILITY_CHOICE";
+  const roll =
+    typeof pending.parameters.roll === "number"
+      ? pending.parameters.roll
+      : undefined;
   const color = playerColor(view, pending.playerId);
 
   const answer = (payload: Record<string, unknown>) =>
@@ -52,6 +56,16 @@ export function AbilityPrompt({
       </div>
 
       <p className="mt-2 text-sm leading-6 text-slate-700">{pending.prompt}</p>
+
+      {roll !== undefined ? (
+        <p
+          data-testid="ability-roll"
+          className="mt-3 inline-flex items-center gap-2 rounded-lg bg-cyan-50 px-3 py-1.5 text-sm font-semibold text-cyan-900"
+        >
+          <span className="text-cyan-700">You rolled</span>
+          <span className="text-lg leading-none">{roll}</span>
+        </p>
+      ) : null}
 
       {isChoice ? (
         choices.length > 0 ? (

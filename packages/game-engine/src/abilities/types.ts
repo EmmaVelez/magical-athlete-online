@@ -20,6 +20,7 @@ export type AbilityEffect =
       countsAsMove?: boolean;
       countsForPassing?: boolean;
       triggersOnStop?: boolean;
+      barrierPosition?: number;
     }
   | {
       type: "WARP_RACER";
@@ -98,6 +99,47 @@ export type AbilityEffect =
       options: string[];
       sourceAbilityId: string;
       continuation?: string;
+      parameterName?: string;
+      valueType?: "string" | "number";
+    }
+  | {
+      type: "PLACE_COUNTER";
+      kind: string;
+      position: number;
+      sourceAbilityId: string;
+      ownerId?: string;
+      ownerRacerId?: string;
+      data?: Record<string, unknown>;
+    }
+  | {
+      type: "REMOVE_COUNTER";
+      sourceAbilityId: string;
+      counterId?: string;
+      kind?: string;
+      position?: number;
+    }
+  | {
+      type: "MOVE_COUNTER";
+      counterId: string;
+      amount: number;
+      sourceAbilityId: string;
+    }
+  | {
+      type: "ROTATE_RACER_OWNERS";
+      sourceAbilityId: string;
+    }
+  | {
+      type: "SWAP_RACER_OWNERS";
+      firstRacerInstanceId: string;
+      secondRacerInstanceId: string;
+      sourceAbilityId: string;
+    }
+  | {
+      type: "ADJUST_PLAYER_COUNTER";
+      playerId: string;
+      key: string;
+      amount: number;
+      sourceAbilityId: string;
     }
   | {
       type: "SET_ACTIVE_ABILITIES";

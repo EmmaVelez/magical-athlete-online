@@ -248,10 +248,11 @@ export function rollMainMove(
               triggerId: trigger.id,
               kind: "ABILITY_ACTIVATION",
               rerollNumber: attempt,
-              currentRoll: lastRoll.result
+              currentRoll: lastRoll.result,
+              roll: lastRoll.result
             }
           };
-          throw new AbilityDecisionRequiredError(pending);
+          throw new AbilityDecisionRequiredError(pending, currentState);
         }
         const activate =
           decision === true ||
@@ -388,6 +389,17 @@ export function moveActiveRacer(
   const finishRequirement = ability
     ? ability.engine.getFinishRequirement(state, activeRacerInstanceId)
     : undefined;
+  // Argus blocks racers who move past him with a die roll. Fixed "instead of
+  // your turn" abilities skip the roll and may pass him.
+  const barrierPosition = ability && !race.skipRoll
+    ? ability.engine.getMovementBarrier(state, activeRacerInstanceId)
+    : undefined;
+  const minimumPosition = ability
+    ? ability.engine.getMinimumPosition(state, activeRacerInstanceId)
+    : undefined;
+  const stopBeforeFinish = ability
+    ? ability.engine.shouldStopBeforeFinish(state, activeRacerInstanceId)
+    : false;
 
   const result = movementEngine.move(
     state,
@@ -399,14 +411,19 @@ export function moveActiveRacer(
       countsForPassing: true,
       triggersOnStop: true,
       resolutionChainId: `${state.id}:turn:${race.raceNumber}:${state.eventSequence}`,
-      ...(finishRequirement === "EXACT" ? { finishRequirement } : {}),
+      ...(finishRequirement === "EXACT" || finishRequirement === "BOUNCE"
+        ? { finishRequirement }
+        : {}),
       skipOccupiedSpaces: ability
         ? ability.engine.hasAbilityHandler(
             state,
             activeRacerInstanceId,
             "leaptoad_jumpfrog"
           )
-        : false
+        : false,
+      ...(barrierPosition === undefined ? {} : { barrierPosition }),
+      ...(minimumPosition === undefined ? {} : { minimumPosition }),
+      ...(stopBeforeFinish ? { stopBeforeFinish: true } : {})
     },
     { track }
   );

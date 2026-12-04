@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("foundation page lists the complete original roster", async ({ page }) => {
+test("foundation page lists the complete official roster", async ({ page }) => {
   await page.goto("/");
   await expect(
     page.getByRole("heading", { level: 1, name: "Magical Athlete Online" })
   ).toBeVisible();
-  await expect(page.getByTestId("racer-card")).toHaveCount(36);
+  await expect(page.getByTestId("racer-card")).toHaveCount(72);
 });
 
 test("racer registry can be searched", async ({ page }) => {

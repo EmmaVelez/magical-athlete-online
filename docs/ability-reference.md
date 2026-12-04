@@ -2,13 +2,14 @@
 
 ## Implementation status
 
-All 36 racer ability handlers are implemented, registered, and covered by automated activation, non-activation, and interaction tests. Player-facing ability prompts and server-authoritative multiplayer action execution are implemented. Racer records remain `enabled: false` until scoring-chip values are verified and persistence is ready.
+All 36 official racer ability handlers are implemented, registered, and covered by automated activation, non-activation, and interaction tests. All 85 custom fan racers add 119 ability definitions, covered by `packages/game-engine/src/abilities/custom.test.ts`. Player-facing ability prompts and server-authoritative multiplayer action execution are implemented. Racer records remain `enabled: false` until scoring-chip values are verified and persistence is ready.
 
 Current source gate:
 
-- 36 / 36 card transcriptions verified after explicit user rulings;
-- 36 / 36 ability handlers implemented and tested;
-- 0 / 36 racers enabled for release; the development web slice drafts every verified racer.
+- 36 / 36 official card transcriptions verified after explicit user rulings;
+- 36 / 36 official ability handlers implemented and tested;
+- 85 / 85 custom fan cards implemented and tested;
+- 0 racers enabled for release; the development web slice drafts every verified racer.
 
 The executable contract is in `packages/game-engine/src/abilities/types.ts`:
 
@@ -35,7 +36,7 @@ Every handler must have:
 
 The engine centralizes movement, warping, swapping, tripping, elimination, point awards, main-move modifiers, skips, extra turns, next-player overrides, temporary data, and race-ending effects. Ability handlers return structured effects; they never mutate state directly.
 
-Handler groups include passing/sharing powers, start-of-turn powers, roll and reroll powers, movement modifiers, before-race copying (Egg and Twin), Copycat lead copying, Genius prediction, Magician rerolls, Leaptoad space skipping, Stickler exact finishes, and Mastermind's first-turn race prediction.
+Handler groups include passing/sharing powers, start-of-turn powers, roll and reroll powers, movement modifiers, before-race copying (Egg and Twin), Copycat lead copying, Genius prediction, Magician rerolls, Leaptoad space skipping, Stickler exact finishes, Mastermind's first-turn race prediction, custom battles, board/player counters, ownership swaps, turn skips, and Cultist/Cthulhu finish rules.
 
 ## Source cautions
 

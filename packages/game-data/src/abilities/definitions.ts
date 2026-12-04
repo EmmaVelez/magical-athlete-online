@@ -1,4 +1,5 @@
 import { RACER_CARD_TEXT } from "../racers/card-text";
+import { CUSTOM_ABILITY_DEFINITIONS } from "./custom-definitions";
 import type { AbilityDefinition } from "./types";
 
 const description = (racerId: keyof typeof RACER_CARD_TEXT) => {
@@ -421,5 +422,6 @@ export const ABILITY_DEFINITIONS = [
     optional: true,
     trigger: "BEFORE_RACE",
     handler: "twin_double_dip"
-  }
+  },
+  ...CUSTOM_ABILITY_DEFINITIONS
 ] satisfies AbilityDefinition[];

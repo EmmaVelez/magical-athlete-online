@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { RACER_LIST, TRACKS } from "@magical-athlete/game-data";
+import {
+  CUSTOM_RACER_LIST,
+  RACER_LIST,
+  TRACKS
+} from "@magical-athlete/game-data";
 import type { GameMode } from "@magical-athlete/shared";
 import {
   DEFAULT_SCORING_TABLE,
@@ -88,6 +92,7 @@ export function HomeScreen({
     false
   ]);
   const [query, setQuery] = useState("");
+  const [customRacersEnabled, setCustomRacersEnabled] = useState(false);
   const [apiStatus, setApiStatus] = useState<ApiStatus>("checking");
 
   useEffect(() => {
@@ -163,6 +168,7 @@ export function HomeScreen({
       mode,
       trackSequence,
       scoringTable: DEFAULT_SCORING_TABLE,
+      customRacersEnabled,
       seed:
         typeof crypto !== "undefined" && "randomUUID" in crypto
           ? crypto.randomUUID()
@@ -297,6 +303,24 @@ export function HomeScreen({
               solo against the server-driven bot.
             </p>
 
+            <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <input
+                type="checkbox"
+                checked={customRacersEnabled}
+                onChange={(event) => setCustomRacersEnabled(event.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
+              />
+              <span>
+                <span className="block text-sm font-semibold text-slate-800">
+                  Include custom fan cards
+                </span>
+                <span className="mt-0.5 block text-xs leading-5 text-slate-500">
+                  Adds {CUSTOM_RACER_LIST.length} fan-made racers to the draft.
+                  Their abilities are card data only for now.
+                </span>
+              </span>
+            </label>
+
             <button
               type="button"
               onClick={start}
@@ -342,8 +366,8 @@ export function HomeScreen({
                 Racer registry
               </h2>
               <p className="mt-1 text-sm text-slate-600">
-                All 36 stable roster entries with verified card text and
-                implemented ability handlers.
+                All {RACER_LIST.length} stable roster entries with verified
+                card text and implemented ability handlers.
               </p>
             </div>
             <label className="block">

@@ -65,6 +65,16 @@ export interface RacerState {
   temporaryData: Record<string, unknown>;
 }
 
+/** A token or counter placed on a track space for the current race. */
+export interface BoardCounter {
+  id: string;
+  kind: string;
+  position: number;
+  ownerId?: string;
+  ownerRacerId?: string;
+  data?: Record<string, unknown>;
+}
+
 export interface Placement {
   racerInstanceId: string;
   playerId: string;
@@ -109,6 +119,7 @@ export interface RaceState {
   placements: Placement[];
   abilityQueue: AbilityTrigger[];
   movementHistory: MovementEvent[];
+  boardCounters?: BoardCounter[];
   effectLog?: EffectLogEntry[];
   startingPlayerId: string;
   turnStage?: TurnStage;
@@ -153,6 +164,8 @@ export interface PlayerState {
   usedRacerIds: string[];
   score: number;
   bronzeChips: number;
+  /** Non-scoring counters kept by the player, such as food tokens. */
+  counters?: Record<string, number>;
   draftOrder: number;
   connected: boolean;
   userId?: string;
@@ -239,7 +252,9 @@ export interface GameSettings {
   scoringTable: number[];
   allowBots: boolean;
   privateRoom: boolean;
-  expansionSet: "original" | "second_wind" | "combined";
+expansionSet: "original" | "second_wind" | "combined";
+  /** Adds the fan-made racer pool to the draft when true. */
+  customRacersEnabled?: boolean;
 }
 
 export interface GameAction {

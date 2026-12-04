@@ -13,6 +13,23 @@ function lobby(mode: "STANDARD" | "TWO_PLAYER" | "THREE_PLAYER_DOUBLE"): GameSta
   return { ...makeTestGame({ mode }), phase: "LOBBY_READY" };
 }
 
+function customLobby(
+  mode: "STANDARD" | "TWO_PLAYER" | "THREE_PLAYER_DOUBLE"
+): GameState {
+  const base = lobby(mode);
+  return {
+    ...base,
+    settings: { ...base.settings, customRacersEnabled: true }
+  };
+}
+
+function draftPool(state: GameState): string[] {
+  return [
+    ...(state.draft?.revealedRacerIds ?? []),
+    ...(state.draft?.remainingRacerIds ?? [])
+  ];
+}
+
 function draftAll(state: GameState): GameState {
   let next = state;
   let guard = 0;
@@ -129,6 +146,37 @@ describe("draft engine", () => {
     expect(state.draft?.complete).toBe(true);
     expect(state.players.map((player) => player.racers.length)).toEqual([8, 8, 8]);
     expect(new Set(state.players.flatMap((player) => player.racers)).size).toBe(24);
+  });
+
+  it("keeps the draft pool to the official roster by default", () => {
+    const started = startDraft(
+      lobby("STANDARD"),
+      new SeededRandomSource("official-pool"),
+      "player-a"
+    );
+    const pool = draftPool(started);
+
+    expect(pool).toHaveLength(36);
+    expect(new Set(pool).size).toBe(36);
+    expect(pool).not.toContain("achilles");
+    expect(pool).toContain("alchemist");
+  });
+
+  it("adds every custom fan card when the game enables them", () => {
+    const started = startDraft(
+      customLobby("STANDARD"),
+      new SeededRandomSource("custom-pool"),
+      "player-a"
+    );
+    const pool = draftPool(started);
+
+    expect(pool).toHaveLength(121);
+    expect(new Set(pool).size).toBe(121);
+    expect(pool).toContain("achilles");
+    expect(pool).toContain("butterfly");
+    expect(pool).toContain("death_worm");
+    expect(pool.filter((racerId) => racerId === "centaur")).toHaveLength(1);
+    expect(pool.filter((racerId) => racerId === "baba_yaga")).toHaveLength(1);
   });
 
   it("rejects out-of-turn and unavailable picks", () => {
