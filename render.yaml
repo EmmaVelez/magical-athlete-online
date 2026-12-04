@@ -7,7 +7,7 @@ services:
     env: node
     region: oregon
     buildCommand: "yarn install && yarn build:render && npx prisma generate && npx prisma migrate deploy"
-    startCommand: "yarn start"
+    startCommand: "node apps/server/dist/server.js"
     envVars:
       - key: NODE_ENV
         value: production
