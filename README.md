@@ -86,6 +86,17 @@ The production server is bundled into `apps/server/dist/server.js` by
 fails on type errors; the bundle exists because the workspace packages export
 TypeScript sources and plain `node` cannot load emitted extensionless ESM imports.
 
+### Pixel art
+
+`.opencode/skills/pixelart/` is a project-local OpenCode skill adapted from
+[YoYoPixel](https://github.com/SbName/yoyopixel) (MIT). It generates
+self-contained pixel-art HTML files, from 8×8 icons to canvas scenes and
+tilesets, and can export PNGs. Generated examples live in
+`apps/web/public/pixel-art/` and are served at `/pixel-art/<name>.html`.
+
+Ask for a prompt such as `32x32 racer sprite` or
+`192x128 magical race track at night`.
+
 ## Source-verification policy
 
 Racer IDs are stable and all gameplay logic must use those IDs rather than display names. Card text extracted from a PDF is not automatically authoritative. The transcription audit in `docs/racer-transcription-audit.md` records the source, verification state, and tests for every racer.
