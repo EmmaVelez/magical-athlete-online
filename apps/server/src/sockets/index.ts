@@ -1,5 +1,7 @@
 import type { Server as IOServer, Socket } from "socket.io";
 import { gameService } from "../services/game-service";
+import { gameRuntime } from "../services/game-runtime";
+import { toGameView } from "../services/game-view";
 
 export function registerSocketHandlers(io: IOServer): void {
   io.on("connection", (socket: Socket) => {
@@ -8,19 +10,20 @@ export function registerSocketHandlers(io: IOServer): void {
       message: "Connected to Magical Athlete Online."
     });
 
-    socket.on("game:join", (data: { gameId: string; playerId: string; name?: string }, ack?: (result: { ok: boolean; error?: string }) => void) => {
+    socket.on("game:join", async (data: { gameId: string; playerId: string; name?: string }, ack?: (result: { ok: boolean; error?: string }) => void) => {
       try {
-        gameService.applyAction({
+        await gameRuntime.applyAction({
           type: "GAME:JOIN",
           playerId: data.playerId,
           gameId: data.gameId,
           payload: { name: data.name }
         });
         socket.join(data.gameId);
-        io.to(data.gameId).emit("game:state-changed", {
-          gameId: data.gameId,
-          phase: gameService.getGame(data.gameId)?.phase
-        });
+        const state = gameService.getGame(data.gameId);
+        io.to(data.gameId).emit(
+          "game:state-changed",
+          state ? toGameView(state) : { gameId: data.gameId }
+        );
         ack?.({ ok: true });
       } catch (error) {
         ack?.({ ok: false, error: error instanceof Error ? error.message : String(error) });
@@ -32,21 +35,22 @@ export function registerSocketHandlers(io: IOServer): void {
       ack?.({ actions });
     });
 
-    socket.on("game:action", (data: { gameId: string; playerId: string; type: string; payload?: Record<string, unknown> }, ack?: (result: { ok: boolean; state?: unknown; error?: string }) => void) => {
+    socket.on("game:action", async (data: { gameId: string; playerId: string; type: string; payload?: Record<string, unknown>; expectedVersion?: number; actionId?: string }, ack?: (result: { ok: boolean; state?: unknown; error?: string }) => void) => {
       try {
-        const result = gameService.applyAction({
+        const result = await gameRuntime.applyAction({
           type: data.type as any,
           playerId: data.playerId,
           gameId: data.gameId,
-          payload: data.payload ?? {}
+          payload: data.payload ?? {},
+          ...(data.expectedVersion === undefined
+            ? {}
+            : { expectedVersion: data.expectedVersion }),
+          ...(data.actionId === undefined ? {} : { actionId: data.actionId })
         });
-        io.to(data.gameId).emit("game:state-changed", {
-          gameId: data.gameId,
-          phase: result.state.phase,
-          currentRace: result.state.currentRace,
-          currentTurnPlayerId: result.state.currentTurnPlayerId,
-          players: result.state.players
-        });
+        io.to(data.gameId).emit(
+          "game:state-changed",
+          toGameView(result.state)
+        );
         ack?.({ ok: true, state: result.state });
       } catch (error) {
         ack?.({ ok: false, error: error instanceof Error ? error.message : String(error) });
@@ -59,7 +63,7 @@ export function registerSocketHandlers(io: IOServer): void {
         ack?.({ error: "Game not found" });
         return;
       }
-      ack?.({ state });
+      ack?.({ state: toGameView(state) });
     });
 
     socket.on("disconnect", () => {

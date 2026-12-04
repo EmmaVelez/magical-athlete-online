@@ -1,43 +1,81 @@
 # Development Progress
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 ## Current milestone
 
-Headless core rules engine. Complete standard, two-player, and three-player double-racer tournaments can run through automated tests without a browser. Abilities, original track geometry, multiplayer, and production persistence remain separate milestones.
+**Playable browser vertical slice with bots.** A hot-seat tournament can be created and played from the web app: lobby, draft, racer selection, race board, rolls, movement, ability decisions, race scoring, next race, and final scoring. The server remains authoritative for every action. Players can mark seats as Normal bots in the setup screen, or the host can add a bot seat through the API; the server drives those seats through the same legal-action pipeline. A headless simulation runner also plays full four-race tournaments for all three modes.
 
-## Completed in this increment
+## Completed
 
-- npm-workspace monorepo with strict TypeScript.
-- React/Vite/Tailwind/Framer Motion web shell and responsive racer registry.
-- Fastify server with health, racer, track, and rules endpoints.
-- Socket.IO gateway placeholder with explicit not-implemented behavior.
+### Rules engine
+
+- Versioned `GameState` with players, tournament, draft, race, racer, pending-action, movement, trigger, and modifier contracts.
+- Deterministic xoshiro128** RNG with serializable/restorable state and bias-free d6 rolls.
+- Central movement engine: main/power/track movement, passing, sharing, stopping, warping, swapping, tripping, elimination, exact-finish, and placement scoring.
+- Standard, two-player, and three-player double-racer drafts and turn managers.
+- Race completion, next-race starting-player selection, final scoring, and tied winners.
+- Four-race tournament simulations for all three modes.
+- All 36 ability handlers with trigger priority, optional decisions, loop detection, and structured effects.
+- Bounded ability resolution: per-ability activation caps and a decision-chain limit stop mutually re-triggering abilities (for example Suckerfish/Scoocher and Huge Baby/Scoocher) without hanging a game.
+- Before-race, start-of-turn, before-move, roll, movement-result, and turn-ended ability integration.
+- Track special spaces: star awards a bronze 1-point chip, rock trips the racer, arrow chains a separate track move.
+- Both original track layouts and space data verified by explicit user rulings and enabled.
+
+### Server
+
+- Server-authoritative `GameService` with a legal-action interface shared by humans and bots.
+- Lifecycle actions: create, join, ready up, start draft, draft pick, select racer, roll die, move racer, end turn, complete and score race, next race, finalize tournament.
+- Ability decisions suspend an action and resume deterministically from a checkpoint; activation and target-choice prompts are exposed through `state.pendingActions` and the legal-action API.
+- Host bot-seat creation (`POST /api/games/:id/bots`) and a per-game `GameRuntime` that serializes human actions with server-driven bot chains.
+- Optional `actionId` idempotency: retries return the original result, conflicting reuse is rejected, and caches are scoped per game with a bounded size.
+- Per-game runtime locks keep concurrent games isolated while actions execute.
+- Turn-actor checks, legal turn-action checks, host checks for scoring/progression, and optional `expectedVersion` stale-action rejection.
+- Fastify routes: `POST /api/games`, `POST /api/games/:id/join`, `POST /api/games/:id/actions`, `GET /api/games/:id/legal-actions`, `GET /api/games/:id`.
+- Socket.IO handlers broadcast the player-facing game view for `game:join`, `game:action`, and `game:request-state`.
+- Shared `GameView` projection excludes internal RNG state.
+
+### Web
+
+- Playable home screen with mode selection, player names, and tournament creation.
+- Draft screen with the revealed racer pool and per-player teams.
+- Race-preparation screen for choosing unused racers.
+- SVG race board for both verified tracks with space types, arrows, stars, rocks, and stacked racer tokens.
+- Turn controls for roll, move, and end turn.
+- Ability prompt UI for activation/decline and target/option choices.
+- Bot seat toggles in game setup, bot badges in the score strip/standings, and automatic server-driven bot turns.
+- Race-complete, next-race, final-scoring, and tournament-complete screens.
+- Live standings, score strip, manual refresh, and background polling.
+- Preserved searchable 36-racer registry on the home screen.
+
+### Bots and simulation
+
+- Shared `LegalAction` contract in `packages/shared`, consumed by the server, web, and bots.
+- Easy bot that only chooses from server-provided legal actions.
+- Normal bot with action priority, seeded draft/racer picks, lead-first ability targeting, and a bounded policy for declining repeated optional activations.
+- `runSimulation` drives full games through `GameService`, resolving acting players, ability decisions, payloads, and a step cap while returning a completion result and trace.
+- `npm run sim` CLI (`apps/server/src/simulation/cli.ts`) runs `standard`, `two-player`, `three-player-double`, or `all` for configurable games/seeds with Normal or Easy bots and reports per-mode statistics plus failing seeds.
+- Live bot seats: create a game with `type: "BOT"` players or `POST /api/games/:id/bots`; `GameRuntime` serializes game actions and drives all bot draft picks, racer selection, turns, and ability decisions before returning the next state.
+- 900-game stress verification (300 `stress` + 600 `verify` seeds) completed with zero failures and four races per game.
+
+### Data and tooling
+
+- Stable 36-racer registry and normalized card text.
+- Local Ollama `gemma4:12b` vision transcription pass over all 36 card images with explicit user rulings for every conflict.
 - PostgreSQL Prisma schema covering identity, games, players, racers, races, instances, events, sessions, statistics, invitations, chat, preferences, and audit logs.
 - Docker Compose definitions for PostgreSQL and Redis.
-- Shared game-state, movement, action, event, draft, and ability contracts.
-- Stable 36-racer registry and normalized card-text data.
-- Local Ollama `gemma4:12b` vision transcription pass over all 36 card images.
-- Explicit user rulings for every card edition/association conflict.
-- Deterministic test RNG with snapshot restoration and unbiased d6.
-- Central movement engine: main/power/track movement, passing, sharing, stopping, warping, swapping, tripping, elimination, exact-finish option, and placement scoring.
-- Draft engine: standard snake drafts, two-player ABBAABBA with swapped second round, and four rotating three-player double-racer drafts.
-- Race setup and racer selection for all three modes.
-- Turn manager: standard turns, three-player double-racer turns, and two-player first-one/later-both turns.
-- Race completion, next-race starting-player selection, final scoring, and tied winners.
-- Automated four-race tournament simulations for all three modes.
-- Easy bot legal-choice interface (random selection only).
-- Vitest unit/integration tests and Playwright desktop/mobile smoke tests.
-- Required documentation set, racer transcription audit, and technical implementation report.
+- Required documentation set, racer transcription audit, track transcription audit, and technical implementation report.
 
-## Verification completed
+## Verification
 
 - `npm run typecheck`: passed.
-- `npm test`: 16 test files, 72 tests passed.
-- `npm run db:validate`: Prisma schema valid.
-- `npm run build`: server and web builds passed.
-- `npm run test:e2e`: 4 Playwright tests passed (Chromium desktop and mobile).
+- `npm test`: 27 test files, 201 tests passed.
+- `npm run build`: server and web production builds passed.
+- `npm run test:e2e`: 8 Playwright tests passed across Chromium desktop and Pixel 7 mobile, including a human-plus-bots game.
+- `npm run sim -- --games 100 --mode all`: 300/300 games completed; `--games 200 --seed verify`: 600/600 games completed.
+- `npm run db:validate`: Prisma schema valid when `DATABASE_URL` is set; without an `.env` the CLI reports the missing variable.
 - `npm audit`: 0 known vulnerabilities after dependency overrides.
-- Live Fastify smoke check: `/api/health` and `/api/racers` responded successfully.
+- Full HTTP tournament integration test: create → ready → draft → racer selection → four races → final scoring, including ability decisions, reaches `GAME_COMPLETE`.
 
 ## Source-transcription status
 
@@ -47,77 +85,27 @@ Headless core rules engine. Complete standard, two-player, and three-player doub
 - Lackey uses Very Good Sire and Magician uses Flop Flip Poof per the user's PDF-layout ruling.
 - Twin uses Double Dip per the user's ruling.
 - Trigger priority: racetrack, current player, other players clockwise.
-- 0 / 36 abilities implemented or enabled.
-
-## In progress
-
-- Ability definitions for all 36 racers with verified card text.
-- Ability engine with trigger collection, priority resolution, optional decisions, loop detection, structured effects, and movement-event emission.
-- All 36 ability handlers implemented and centrally registered.
-- Turn-manager integration for start-of-turn, before-move, roll, movement-result, and turn-ended ability phases.
-- Before-race resolution for Egg and Twin during racer selection.
-- Interaction coverage for Banana/Duelist, Banana/Hypnotist, Gunk/Lackey, Coach/Legs, Copycat/Huge Baby, Scoocher/Dicemonger, Scoocher/Leaptoad, Scoocher/Suckerfish, Duelist near the finish, Stickler overshoot, and Sisyphus repeated sixes.
-- Vitest unit/integration tests and Playwright desktop/mobile smoke tests.
-- Required documentation set, racer transcription audit, and technical implementation report.
-
-## Verification completed
-
-- `npm run typecheck`: passed.
-- `npm test`: 19 test files, 146 tests passed.
-- `npm run db:validate`: Prisma schema valid.
-- `npm run build`: server and web builds passed.
-- `npm run test:e2e`: 4 Playwright tests passed (Chromium desktop and mobile).
-- `npm audit`: 0 known vulnerabilities after dependency overrides.
-- Live Fastify smoke check: `/api/health` and `/api/racers` responded successfully.
-
-## Source-transcription status
-
-- 36 / 36 card transcriptions verified after explicit user rulings.
-- Blimp uses +3; Cheerleader, Hypnotist, and Party Animal use start-of-turn timing.
-- Lovable Loser uses start-of-turn bronze 1-point chip; Hare excludes the bronze-point alternate.
-- Lackey uses Very Good Sire and Magician uses Flop Flip Poof per the user's PDF-layout ruling.
-- Twin uses Double Dip per the user's ruling.
-- Trigger priority: racetrack, current player, other players clockwise.
-- 36 / 36 ability handlers implemented and tested; 0 / 36 racers enabled for player-facing play.
-
-## In progress
-
-- Documentation and final verification after the ability engine increment.
-- Track special spaces and original track geometry transcription.
+- 36 / 36 ability handlers implemented and tested.
+- The registry release flag (`enabled`) remains false for every racer pending scoring-chip verification; the development web slice drafts every verified racer.
 
 ## Outstanding
 
-- Transcribe/verify both original track layouts and scoring chips, then enable racer records.
-- Implement track special spaces.
-- Implement authentication, rooms, multiplayer actions, persistence transactions, snapshots, and reconnect.
-- Implement Normal bot and bot-only simulation runner.
-- Wire ability decisions into player-facing prompts and server action handling.
-- Run concurrent-game, server-restart, desktop, and mobile test suites.
+- Transcribe and verify scoring chip values, then enable racer records for release.
+- Add authentication and authenticated player identity; `playerId` is still client-supplied.
+- Add persistence transactions, snapshots, and reconnect recovery.
+- Persist the action-idempotency cache so retries remain safe across restarts.
+- Add bot removal and difficulty selection beyond Normal in the web setup screen.
+- Expand automated coverage for server restart and reconnect flows.
 - Configure production deployment, monitoring, and backups.
-
-## Completed in this increment
-
-- Server-authoritative multiplayer action execution: `GameService` manages in-memory game states with a legal-action interface shared by humans and bots.
-- Game lifecycle actions: create, join, ready up, start draft, draft pick, select racer, roll die, move racer, end turn, next race, finalize tournament.
-- REST API routes: `POST /api/games`, `POST /api/games/:id/join`, `POST /api/games/:id/actions`, `GET /api/games/:id/legal-actions`, `GET /api/games/:id`.
-- Socket.IO handlers: `game:join`, `game:legal-actions`, `game:action`, `game:request-state` with real-time `game:state-changed` broadcasts.
-- 11 GameService tests covering the full game lifecycle from lobby to race preparation.
-- Track special-space effects implemented: star awards a bronze 1-point chip, rock trips the racer, arrow chains a separate track move.
-- Track space data verified for both tracks: 30 spaces, second corner at 15, Wild Wilds stars/rocks/arrows at user-specified positions.
 
 ## Known limitations and decisions
 
-- Docker, PostgreSQL, Redis, and `pdftotext` are not installed in the authoring environment; Compose and Prisma schema are provided but no database migration has run.
-- The PDF model cannot be read directly by the hosted assistant, so local rendering/extraction and local Ollama vision are used.
-- The raw PDF text layer contains duplicate/alternate card text. It is not treated as authoritative by itself.
-- All card source conflicts have explicit user rulings; all 36 ability handlers are implemented and tested.
-- Both track space sets are user-verified: 30 spaces, second corner at 15, and Wild Wilds specials on stars 1/13, rocks 5/17/26, and arrows 7/11/16/23/24.
-- Track SVG geometry coordinates are transcribed (approximate) and both tracks are enabled for play.
-- Gold/silver scoring values are not yet transcribed from chip images. Tests use configurable placeholder scoring tables.
-- `npm run sim` intentionally fails with an explanatory message until the bot simulation runner is connected to the headless engine.
-- The production server build currently emits JavaScript that references workspace source packages; a bundled production artifact should be added before deployment.
-- Player-facing ability prompts and Normal bot implementation are pending.
-
-## Next milestone
-
-Transcribe and verify the SVG track layouts and gold/silver scoring, enable the racer registry, implement Normal bots and player-facing ability prompts, and connect persistence and reconnect recovery.
+- Game state and pending ability decisions are stored in memory and are lost on server restart.
+- There is no authentication yet, so one client can act as another player. This is acceptable for local hot-seat play only.
+- Gold/silver scoring values are not yet transcribed from chip images. The app uses a configurable placeholder scoring table.
+- The web setup screen marks bot seats as Normal bots; Easy is available through the API and simulation CLI.
+- Bot seats cannot be removed after creation, and adding a bot is restricted to the pre-draft lobby.
+- Action idempotency keys are held in memory and are lost on server restart.
+- Ability resolution is deliberately bounded to stop re-trigger loops; such games finish but the affected chain is truncated at the cap.
+- Docker, PostgreSQL, Redis, and `pdftotext` are not installed in the authoring environment; Compose and the Prisma schema are provided but no database migration has run.
+- The raw PDF text layer contains duplicate/alternate card text and is not treated as authoritative by itself.

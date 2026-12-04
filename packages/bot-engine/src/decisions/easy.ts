@@ -1,4 +1,4 @@
-import type { GameAction } from "@magical-athlete/shared";
+import type { LegalAction } from "@magical-athlete/shared";
 import type { RandomSource } from "@magical-athlete/game-engine";
 import type {
   AbilityContext,
@@ -28,7 +28,7 @@ export class EasyBot implements BotPlayer {
     return this.pick(context.availableRacerIds, "No legal race-racer choices");
   }
 
-  async chooseAction(context: BotDecisionContext): Promise<GameAction> {
+  async chooseAction(context: BotDecisionContext): Promise<LegalAction> {
     return this.pick(context.legalActions, "No legal game actions");
   }
 

@@ -31,12 +31,29 @@ export interface AbilityProcessOptions {
   track: TrackDefinition;
   random: RandomSource;
   autoActivateOptional?: boolean;
-  decide?: (trigger: AbilityTrigger, state: GameState) => AbilityDecision;
+  decide?: (
+    trigger: AbilityTrigger,
+    state: GameState
+  ) => AbilityDecision | undefined;
+  /**
+   * When true, an unanswered player decision interrupts resolution by throwing
+   * AbilityDecisionRequiredError instead of silently declining it. Callers can
+   * catch the error, collect the decision, and replay the action from a
+   * checkpoint.
+   */
+  suspendOnDecision?: boolean;
 }
 
 interface QueuedTrigger {
   trigger: AbilityTrigger;
   event: AbilityEvent;
+}
+
+export class AbilityDecisionRequiredError extends Error {
+  constructor(readonly pending: PendingAction) {
+    super(pending.prompt);
+    this.name = "AbilityDecisionRequiredError";
+  }
 }
 
 export class AbilityEngine {
@@ -60,12 +77,23 @@ export class AbilityEngine {
     const pendingActions: PendingAction[] = [];
     const seenFingerprints = new Set<string>();
     let loopDetected = false;
+    let resolutions = 0;
+    const maxResolutions = 1000;
+    // A single ability owned by one racer should never activate dozens of times
+    // while resolving one event. This bounds oscillation loops that never repeat
+    // an exact state (for example, two racers pushing each other back and forth).
+    const activationCounts = new Map<string, number>();
+    const maxActivationsPerAbility = 16;
 
     const queue: QueuedTrigger[] = this.collectTriggers(state, initialEvent).map(
       (trigger) => ({ trigger, event: initialEvent })
     );
 
     while (queue.length > 0) {
+      if (++resolutions > maxResolutions) {
+        loopDetected = true;
+        break;
+      }
       queue.sort(
         (left, right) =>
           this.priority(state, left.trigger) - this.priority(state, right.trigger)
@@ -86,6 +114,11 @@ export class AbilityEngine {
       let trigger = current.trigger;
       if (trigger.optional && !options.autoActivateOptional) {
         const decision = options.decide?.(trigger, state);
+        if (decision === undefined && options.suspendOnDecision) {
+          throw new AbilityDecisionRequiredError(
+            this.createPendingAction(state, trigger, definition.name)
+          );
+        }
         if (
           decision === undefined ||
           decision === false ||
@@ -111,6 +144,14 @@ export class AbilityEngine {
         (racer) => racer.instanceId === trigger.ownerRacerId
       );
       if (!owner) continue;
+
+      const abilityKey = `${trigger.abilityId}::${trigger.ownerRacerId}`;
+      const activations = (activationCounts.get(abilityKey) ?? 0) + 1;
+      activationCounts.set(abilityKey, activations);
+      if (activations > maxActivationsPerAbility) {
+        loopDetected = true;
+        break;
+      }
 
       let rolls = 0;
       const context: AbilityContext = {
@@ -144,6 +185,7 @@ export class AbilityEngine {
           state,
           effect,
           current.event,
+          current.trigger,
           options
         );
         state = applied.state;
@@ -456,6 +498,7 @@ export class AbilityEngine {
     state: GameState,
     effect: AbilityEffect,
     parentEvent: AbilityEvent,
+    trigger: AbilityTrigger,
     options: AbilityProcessOptions
   ): { state: GameState; events: AbilityEvent[] } {
     const events: AbilityEvent[] = [];
@@ -724,6 +767,7 @@ export class AbilityEngine {
         break;
       }
       case "REQUEST_DECISION": {
+        const decision = decisionParameter(effect.continuation);
         const pending: PendingAction = {
           id: `${parentEvent.id}:decision:${effect.sourceAbilityId}`,
           type: effect.continuation ?? "ABILITY_DECISION",
@@ -731,8 +775,16 @@ export class AbilityEngine {
           optional: true,
           abilityId: effect.sourceAbilityId,
           prompt: effect.prompt,
-          parameters: { options: effect.options }
+          parameters: {
+            options: effect.options,
+            triggerId: trigger.id,
+            kind: "ABILITY_CHOICE",
+            ...(decision ?? {})
+          }
         };
+        if (options.suspendOnDecision) {
+          throw new AbilityDecisionRequiredError(pending);
+        }
         nextState = {
           ...nextState,
           pendingActions: [...nextState.pendingActions, pending]
@@ -1012,7 +1064,7 @@ export class AbilityEngine {
       optional: true,
       abilityId: trigger.abilityId,
       prompt: `Activate ${abilityName}?`,
-      parameters: { triggerId: trigger.id }
+      parameters: { triggerId: trigger.id, kind: "ABILITY_ACTIVATION" }
     };
   }
 
@@ -1037,5 +1089,27 @@ export class AbilityEngine {
       state: { ...state, eventSequence: sequence },
       event
     };
+  }
+}
+
+function decisionParameter(
+  continuation: string | undefined
+): Record<string, unknown> | undefined {
+  switch (continuation) {
+    case "HYPNOTIST_TARGET":
+    case "FLIP_FLOP_TARGET":
+    case "COPYCAT_LEADER":
+      return { parameterName: "targetRacerId", valueType: "string" };
+    case "THIRD_WHEEL_TARGET":
+      return { parameterName: "targetPosition", valueType: "number" };
+    case "GENIUS_PREDICTION":
+      return { parameterName: "prediction", valueType: "number" };
+    case "EGG_SCRAMBLE":
+    case "TWIN_DOUBLE_DIP":
+      return { parameterName: "chosenRacerId", valueType: "string" };
+    case "MASTERMIND_PREDICTION":
+      return { parameterName: "prediction", valueType: "string" };
+    default:
+      return undefined;
   }
 }

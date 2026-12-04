@@ -4,7 +4,10 @@ import { ABILITY_DEFINITIONS } from "@magical-athlete/game-data";
 import type { GameState, RacerState } from "@magical-athlete/shared";
 import { createInitialGameState } from "../state/create-game";
 import { SeededRandomSource } from "../rng/random";
-import { AbilityEngine } from "./engine";
+import {
+  AbilityDecisionRequiredError,
+  AbilityEngine
+} from "./engine";
 import { createDefaultAbilityRegistry } from "./register-handlers";
 import type { AbilityProcessOptions } from "./engine";
 import type { AbilityEvent } from "./types";
@@ -348,6 +351,21 @@ describe("AbilityEngine sharing abilities", () => {
     expect(result.pendingActions[0]?.abilityId).toBe("duelist_duel");
     expect(positionOf(result.state, "duelist")).toBe(4);
     expect(result.state.pendingActions).toHaveLength(1);
+  });
+
+  it("surfaces an unanswered optional decision when suspension is enabled", () => {
+    const state = makeState([
+      makeRacer("duelist", "duelist", 4),
+      makeRacer("other", "nobody", 4, "player-b")
+    ]);
+
+    expect(() =>
+      engine.processEvent(
+        state,
+        event("RACERS_SHARE_SPACE", { racerIds: ["duelist", "other"] }),
+        options(undefined, { suspendOnDecision: true })
+      )
+    ).toThrow(AbilityDecisionRequiredError);
   });
 
   it("turns a reroll into movement for the Dicemonger", () => {

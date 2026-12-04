@@ -3,6 +3,7 @@ import { rollDieForGame } from "../dice/game-random";
 import { SeededRandomSource, type RandomSource } from "../rng/random";
 import type {
   GameState,
+  PendingAction,
   RaceState,
   RacerState,
   AbilityTrigger
@@ -15,7 +16,10 @@ import type {
 import { transitionPhase } from "../state/transitions";
 import { applyTrip, resolveTripAtTurnStart } from "../state/trip";
 import type { TrackDefinition } from "@magical-athlete/game-data";
-import { AbilityEngine } from "../abilities/engine";
+import {
+  AbilityDecisionRequiredError,
+  AbilityEngine
+} from "../abilities/engine";
 import type { AbilityProcessOptions } from "../abilities/engine";
 import type { AbilityEvent } from "../abilities/types";
 
@@ -25,6 +29,7 @@ export interface TurnAbilityOptions {
   random?: RandomSource;
   decide?: AbilityProcessOptions["decide"];
   autoActivateOptional?: boolean;
+  suspendOnDecision?: boolean;
 }
 
 export interface MainMoveRollResult {
@@ -119,7 +124,7 @@ export function rollMainMove(
 
     if (currentState.currentRace?.turnStage === "TURN_COMPLETE") {
       return {
-        state: currentState,
+        state: markActivated(currentState, racer.instanceId),
         roll: null,
         skipped: true,
         reason: "ABILITY_SKIPPED"
@@ -140,7 +145,7 @@ export function rollMainMove(
 
     if (currentState.currentRace?.turnStage === "TURN_COMPLETE") {
       return {
-        state: currentState,
+        state: markActivated(currentState, racer.instanceId),
         roll: null,
         skipped: true,
         reason: "ABILITY_SKIPPED"
@@ -197,7 +202,7 @@ export function rollMainMove(
 
     if (currentState.currentRace?.turnStage === "TURN_COMPLETE") {
       return {
-        state: currentState,
+        state: markActivated(currentState, racer.instanceId),
         roll: lastRoll,
         skipped: true,
         reason: "ABILITY_SKIPPED"
@@ -228,6 +233,26 @@ export function rollMainMove(
         const decision = ability.decide
           ? ability.decide(trigger, currentState)
           : ability.autoActivateOptional === true;
+        if (decision === undefined && ability.suspendOnDecision) {
+          const owner = currentState.currentRace?.racers.find(
+            (candidate) => candidate.instanceId === racer.instanceId
+          );
+          const pending: PendingAction = {
+            id: `${trigger.id}:decision`,
+            type: "ABILITY_DECISION",
+            playerId: owner?.ownerId ?? "",
+            optional: true,
+            abilityId: "magician_flop_flip_poof",
+            prompt: `Use Flop Flip Poof to reroll the ${lastRoll.result}?`,
+            parameters: {
+              triggerId: trigger.id,
+              kind: "ABILITY_ACTIVATION",
+              rerollNumber: attempt,
+              currentRoll: lastRoll.result
+            }
+          };
+          throw new AbilityDecisionRequiredError(pending);
+        }
         const activate =
           decision === true ||
           (typeof decision === "object" && decision.activate);
@@ -299,7 +324,7 @@ export function rollMainMove(
 
         if (currentState.currentRace?.turnStage === "TURN_COMPLETE") {
           return {
-            state: currentState,
+            state: markActivated(currentState, racer.instanceId),
             roll: lastRoll,
             skipped: true,
             reason: "ABILITY_SKIPPED"
@@ -608,7 +633,10 @@ function abilityOptions(
     track: ability.track,
     random,
     autoActivateOptional: ability.autoActivateOptional ?? false,
-    decide: ability.decide ?? (() => false)
+    decide: ability.decide ?? (() => false),
+    ...(ability.suspendOnDecision === undefined
+      ? {}
+      : { suspendOnDecision: ability.suspendOnDecision })
   };
 }
 
@@ -689,6 +717,20 @@ function findNextEligiblePlayerIndex(race: RaceState): number | null {
     if (hasEligibleRacer) return index;
   }
   return null;
+}
+
+function markActivated(state: GameState, racerInstanceId: string): GameState {
+  const race = state.currentRace;
+  if (!race) return state;
+  const activated = race.activatedRacerIds ?? [];
+  if (activated.includes(racerInstanceId)) return state;
+  return {
+    ...state,
+    currentRace: {
+      ...race,
+      activatedRacerIds: [...activated, racerInstanceId]
+    }
+  };
 }
 
 function replaceRacer(

@@ -20,7 +20,7 @@ Release gate for all 36 original racer cards. No ability may be implemented or e
 - **UNVERIFIED:** an edition choice or card/ability association still requires manual review.
 - **BLOCKED:** a direct source conflict or missing modifier prevents implementation.
 
-Ability implementation and automated tests are tracked separately. Every verified card now has an implemented handler and tests; racer records stay disabled until track and multiplayer milestones complete.
+Ability implementation and automated tests are tracked separately. Every verified card now has an implemented handler and tests; racer records stay disabled until scoring-chip values are verified and persistence is ready.
 
 ## Audit register
 
@@ -81,7 +81,7 @@ All requested interaction tests now pass: Banana + Duelist, Banana + Hypnotist, 
 
 ## Completion rule
 
-All card transcriptions are verified and all 36 handlers are implemented and tested. The roster remains disabled until original track geometry, track special spaces, and multiplayer action execution are ready.
+All card transcriptions are verified and all 36 handlers are implemented and tested. Player-facing ability prompts and server-authoritative action execution are implemented; the roster remains disabled for release until scoring-chip values are verified and persistence is ready.
 
 - Card transcriptions verified: **36 / 36**
 - Unverified: **0 / 36**

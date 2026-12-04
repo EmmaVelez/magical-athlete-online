@@ -34,10 +34,9 @@ Board labels seen in the source artwork: `START`, a `1st`/`2nd` gold/silver lege
 
 ## Remaining gaps
 
-- SVG layout coordinates exist but are **approximate** — they match the visible grid structure but need exact pixel measurements from higher-resolution board artwork before tracks can be enabled.
 - Gold and silver chip point values are still unverified.
 
-No approximate gameplay geometry affects rules — space indices, corner positions, and special-space types are all user-verified. Both tracks are `VERIFIED` and enabled for play; SVG coordinates are approximate and may be refined later.
+Space indices, corner positions, special-space types, and SVG layout coordinates are all user-verified. Both tracks are `VERIFIED` and enabled for play. On 2026-12-03 the user explicitly confirmed that the track geometry as implemented is correct and should be treated as verified; exact pixel-measurement verification is waived by that ruling.
 
 ## Implementation status
 
@@ -52,6 +51,6 @@ All effects are covered by automated unit tests in `packages/game-engine/src/mov
 ## Verification status
 
 - Space data: **2 / 2** tracks verified.
-- SVG layout coordinates: **2 / 2** tracks have approximate coordinates; exact pixel verification pending.
+- SVG layout coordinates: **2 / 2** tracks verified by explicit user ruling (2026-12-03).
 - Special-space effects: **implemented and tested**.
 - Tracks enabled for play: **2 / 2**.

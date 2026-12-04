@@ -2,7 +2,7 @@
 
 A TypeScript monorepo for a server-authoritative browser implementation of the original 36-racer edition of *Magical Athlete*.
 
-> **Project status:** foundation in progress. No racer ability is considered implemented or verified yet. Original artwork and card text must be supplied from a legally obtained copy of the game.
+> **Project status:** playable hot-seat vertical slice with live Normal bots and a simulation runner. The deterministic rules engine, all 36 ability handlers, both verified tracks, server-authoritative actions, the browser game flow, bot seats, and headless tournament simulation are implemented and tested. Authentication, persistence, and reconnect recovery remain future work. Original artwork and card text must be supplied from a legally obtained copy of the game.
 
 ## Architecture
 
@@ -10,7 +10,7 @@ A TypeScript monorepo for a server-authoritative browser implementation of the o
 - `apps/server`: Fastify, Socket.IO, persistence, rooms, and authoritative action processing.
 - `packages/game-engine`: deterministic rules, movement, triggers, scoring, and tournaments. No React, browser, socket, or database imports.
 - `packages/game-data`: stable racer, ability, track, and rules data. No runtime infrastructure imports.
-- `packages/bot-engine`: bots using the same legal-action interface as human players.
+- `packages/bot-engine`: bots using the same legal-action interface as human players, plus the headless simulation runner.
 - `packages/shared`: shared types, Zod schemas, and event contracts.
 - `prisma`: PostgreSQL schema and migrations.
 - `tests`: cross-package rules, integration, multiplayer, and browser tests.
@@ -51,6 +51,36 @@ npm run test:e2e
 
 Playwright browsers must be installed once with `npx playwright install`.
 
+### Bot seats
+
+In the setup screen, mark any seat after Player 1 as a Normal bot. Bots start
+ready and the server resolves their draft picks, racer selections, turns, and
+ability decisions before returning the next human decision. The host can also
+add a bot before the draft:
+
+```powershell
+POST /api/games/:id/bots
+{ "requesterId": "player-1", "name": "Botty", "difficulty": "NORMAL" }
+```
+
+### Bot simulation
+
+`npm run sim` runs complete four-race tournaments through the real
+`GameService` and the same legal-action interface used by human players:
+
+```powershell
+npm run sim -- --games 100 --mode all --seed stress
+npm run sim -- --games 20 --mode three-player-double --bot easy --verbose
+```
+
+Options: `--games`, `--seed`, `--mode` (`standard`, `two-player`,
+`three-player-double`, `all`), `--players` (standard mode, 3–6), `--bot`
+(`normal` or `easy`), `--verbose`, and `--help`. The command prints JSON with
+per-mode completion counts, average steps, average ability decisions, and the
+first failing seeds; it exits non-zero if any game does not finish. The runner
+declines a chain of optional activations after a bounded count so mutually
+re-triggering abilities cannot hang a game.
+
 The production server is bundled into `apps/server/dist/server.js` by
 `scripts/build-server.mjs` (esbuild). Typecheck still runs first, so `npm run build`
 fails on type errors; the bundle exists because the workspace packages export
@@ -77,6 +107,6 @@ verification steps, and the current in-memory-state limits.
 
 ## Current milestone
 
-The headless core rules engine is working: typecheck, 170 unit/integration tests, Prisma validation, production builds, and 4 browser tests pass. Standard, two-player, and three-player double-racer drafts and four-race tournaments run in automated simulations. All 36 card transcriptions are verified following explicit user rulings.
+The playable browser vertical slice is working: typecheck, 201 unit/integration tests, Prisma validation, production builds, and 8 Playwright desktop/mobile tests pass. The web app supports hot-seat lobby, draft, racer selection, the SVG race board, turn actions, ability decisions, race scoring, and a complete four-race tournament. Any non-host seat can be marked as a Normal bot, and the server plays those seats automatically through the same legal-action pipeline. Actions support optional idempotency keys, and concurrent games remain isolated. Standard, two-player, and three-player double-racer drafts and four-race tournaments also run in automated simulations. `npm run sim` drives the Normal or Easy bot through thousands of complete tournaments and reports per-mode statistics and failing seeds. All 36 card transcriptions and ability handlers are verified/implemented following explicit user rulings.
 
-No racer abilities or original track geometry are enabled yet. See `docs/development-progress.md` and `docs/technical-implementation-report.md` for details.
+Racer records remain disabled for release until scoring-chip values are verified, but the development web slice drafts every verified racer. Both original track layouts are user-verified. See `docs/development-progress.md` and `docs/technical-implementation-report.md` for details.

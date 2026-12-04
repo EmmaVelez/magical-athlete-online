@@ -17,7 +17,8 @@ Tests are a release requirement. Rules tests run without React, Socket.IO, Postg
 - movement, passing, sharing, stopping, warping, tripping, elimination, and finish rules;
 - scoring and variants;
 - each ability handler and interaction;
-- loop detection and legitimate repeated interactions;
+- loop detection, bounded resolution, and legitimate repeated interactions;
+- NormalBot drafts, race selection, action priority, and ability targeting;
 - Zod action schemas.
 
 ### Integration tests
@@ -26,7 +27,12 @@ Tests are a release requirement. Rules tests run without React, Socket.IO, Postg
 - action validation, deduplication, and stale versions;
 - transactional state/event persistence;
 - snapshot recovery and server restart;
-- room authorization and private-state filtering.
+- room authorization and private-state filtering;
+- full bot tournaments across modes, determinism, Easy/Normal bots, and loop regressions;
+- live human-plus-bots games where the server resolves bot draft picks, racer selections, turns, and ability decisions;
+- host-only bot-seat authorization and phase checks;
+- idempotent action retries, conflicting action-ID reuse, and per-game scoping;
+- concurrent games remaining isolated while actions execute.
 
 ### Browser tests (Playwright)
 
@@ -46,22 +52,27 @@ Banana + Duelist; Banana + Hypnotist; Gunk + Lackey; Coach + Legs; Copycat + Hug
 
 ## Simulation runner
 
-The future bot-only runner must support thousands of complete games and report:
+The bot-only runner supports thousands of complete games and reports:
 
 - completion and race-completion rates;
 - duration;
 - ability activation counts;
 - infinite-loop and illegal-action incidents;
-- racer win frequency.
+- failing seeds for exact replay.
 
-Every failure must record its seed and event history for exact replay. The current CLI intentionally exits unsuccessfully rather than reporting fake simulation results.
+The runner uses the real `GameService` and legal-action interface. Optional
+activation chains are bounded so mutually re-triggering abilities end the chain
+rather than hanging; the cap is covered by regression tests using seeds that
+previously looped. Unit tests cover NormalBot decisions, and integration tests
+cover standard, two-player, double-racer, determinism, and Easy-bot games.
 
 ## Current baseline
 
-As of 2026-12-03:
+As of 2026-12-04:
 
-- 16 Vitest files / 72 tests pass;
-- 4 Playwright tests pass across desktop and mobile Chromium;
+- 27 Vitest files / 201 tests pass;
+- 8 Playwright tests pass across desktop and mobile Chromium, including a human-plus-bots game;
+- 900 simulated tournaments (300 `stress` + 600 `verify` seeds) complete with zero failures;
 - typecheck, Prisma validation, server build, and web build pass;
 - `npm audit` reports 0 known vulnerabilities.
 

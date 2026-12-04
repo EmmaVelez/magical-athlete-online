@@ -2,7 +2,7 @@
 
 ## Status
 
-Headless core-rules and ability-engine milestone. The repository, deterministic movement engine, draft engine, standard/double-racer turn manager, race scoring, tournament progression, all 36 ability handlers, both tracks' verified space data, track special-space effects (star/rock/arrow), and server-authoritative multiplayer action execution exist and are tested. Track SVG layout coordinates are approximate, Normal bots, player-facing ability prompts, persistence pipelines, and reconnect recovery are not implemented yet. Both tracks are VERIFIED and enabled for play.
+Playable browser vertical slice with live bots and simulation. The repository, deterministic movement engine, draft engine, standard/double-racer turn manager, race scoring, tournament progression, all 36 ability handlers, both tracks' verified space data, track special-space effects (star/rock/arrow), server-authoritative action execution, ability-decision suspension, the hot-seat web game flow, live bot seats, and the headless simulation runner exist and are tested. Track SVG layout coordinates are verified by explicit user ruling. Authentication, persistence pipelines, and reconnect recovery are not implemented yet. Both tracks are VERIFIED and enabled for play.
 
 ## Monorepo boundaries
 
@@ -12,7 +12,7 @@ Headless core-rules and ability-engine milestone. The repository, deterministic 
 | `apps/server` | Fastify API, Socket.IO, authentication, rooms, persistence, action validation | Client-trusted state |
 | `packages/game-engine` | Deterministic state transitions, movement, triggers, scoring, tournaments | React, browser APIs, Socket.IO, Prisma |
 | `packages/game-data` | Stable racer/ability/track definitions and source metadata | Runtime infrastructure |
-| `packages/bot-engine` | Bot choices from server-provided legal actions | Direct state mutation or hidden information |
+| `packages/bot-engine` | Bot choices from server-provided legal actions; headless simulation runner | Direct state mutation or hidden information |
 | `packages/shared` | Shared TypeScript contracts, Zod schemas, event names | Game-rule side effects |
 
 `game-engine` and `game-data` must remain executable in Node-based tests without a browser or database.
@@ -27,6 +27,11 @@ Headless core-rules and ability-engine milestone. The repository, deterministic 
 6. Duplicate action IDs return the original outcome and never execute twice.
 
 The browser never decides whether a move, trigger, target, roll, or score is legal.
+
+Bot seats are server-side clients of the same legal-action interface. A per-game
+runtime serializes human and bot actions, then repeatedly asks the bot to choose
+from the server's legal actions until the next human decision or host-only
+phase.
 
 ## Determinism and randomness
 

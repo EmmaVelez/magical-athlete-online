@@ -1,4 +1,8 @@
-import type { BotDifficulty, GameAction, GameState } from "@magical-athlete/shared";
+import type {
+  BotDifficulty,
+  GameState,
+  LegalAction
+} from "@magical-athlete/shared";
 
 export interface DraftContext {
   state: Readonly<GameState>;
@@ -15,7 +19,7 @@ export interface RaceSelectionContext {
 export interface BotDecisionContext {
   state: Readonly<GameState>;
   playerId: string;
-  legalActions: GameAction[];
+  legalActions: LegalAction[];
 }
 
 export interface AbilityContext {
@@ -31,6 +35,6 @@ export interface BotPlayer {
   difficulty: BotDifficulty;
   chooseDraftRacer(context: DraftContext): Promise<string>;
   chooseRaceRacer(context: RaceSelectionContext): Promise<string>;
-  chooseAction(context: BotDecisionContext): Promise<GameAction>;
+  chooseAction(context: BotDecisionContext): Promise<LegalAction>;
   chooseAbilityTarget(context: AbilityContext): Promise<string | null>;
 }

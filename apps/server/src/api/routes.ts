@@ -8,16 +8,29 @@ import type { RacerId } from "@magical-athlete/game-data";
 import type { TrackId } from "@magical-athlete/shared";
 import type { FastifyInstance } from "fastify";
 import { gameService, type GameActionContext } from "../services/game-service";
+import { gameRuntime } from "../services/game-runtime";
+import { toGameView } from "../services/game-view";
 import { z } from "zod";
 
 const CreateGameBody = z.object({
   players: z.array(
-    z.object({ id: z.string(), name: z.string() })
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      type: z.enum(["HUMAN", "BOT"]).optional(),
+      botDifficulty: z.enum(["EASY", "NORMAL", "HARD", "EXPERT"]).optional()
+    })
   ),
   mode: z.enum(["STANDARD", "TWO_PLAYER", "THREE_PLAYER_DOUBLE"]),
   trackSequence: z.array(z.enum(["mild_mile", "wild_wilds"])),
   scoringTable: z.array(z.number()),
   seed: z.string()
+});
+
+const AddBotBody = z.object({
+  requesterId: z.string(),
+  name: z.string().trim().min(1).max(30).optional(),
+  difficulty: z.enum(["EASY", "NORMAL", "HARD", "EXPERT"]).default("NORMAL")
 });
 
 const JoinGameBody = z.object({
@@ -27,7 +40,9 @@ const JoinGameBody = z.object({
 const GameActionBody = z.object({
   type: z.string(),
   playerId: z.string(),
-  payload: z.record(z.string(), z.unknown()).default({})
+  payload: z.record(z.string(), z.unknown()).default({}),
+  expectedVersion: z.number().int().nonnegative().optional(),
+  actionId: z.string().min(1).max(100).optional()
 });
 
 export function registerRoutes(app: FastifyInstance): void {
@@ -78,14 +93,20 @@ export function registerRoutes(app: FastifyInstance): void {
     }
 
     try {
-      const state = gameService.createGame({
+      const state = await gameRuntime.createGame({
         id: `game-${crypto.randomUUID()}`,
-        ...parsed.data
+        ...parsed.data,
+        players: parsed.data.players.map((player) => ({
+          id: player.id,
+          name: player.name,
+          ...(player.type === undefined ? {} : { type: player.type }),
+          ...(player.botDifficulty === undefined
+            ? {}
+            : { botDifficulty: player.botDifficulty })
+        }))
       });
       return {
-        gameId: state.id,
-        phase: state.phase,
-        players: state.players
+        ...toGameView(state)
       };
     } catch (error) {
       return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
@@ -101,7 +122,9 @@ export function registerRoutes(app: FastifyInstance): void {
     if (!state) {
       return reply.code(404).send({ error: "Game not found" });
     }
-    return { gameId: state.id, phase: state.phase, players: state.players, currentRace: state.currentRace };
+    return {
+      ...toGameView(state)
+    };
   });
 
   app.post<{ Params: { id: string } }>("/api/games/:id/join", async (request, reply) => {
@@ -113,7 +136,7 @@ export function registerRoutes(app: FastifyInstance): void {
     }
 
     try {
-      gameService.applyAction({
+      await gameRuntime.applyAction({
         type: "GAME:JOIN",
         playerId: parsed.data.playerId,
         gameId: request.params.id,
@@ -121,6 +144,29 @@ export function registerRoutes(app: FastifyInstance): void {
       });
       const state = gameService.getGame(request.params.id)!;
       return { playerId: parsed.data.playerId, phase: state.phase };
+    } catch (error) {
+      return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
+  // Bot seats
+  app.post<{ Params: { id: string } }>("/api/games/:id/bots", async (request, reply) => {
+    const parsed = AddBotBody.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Invalid request body", issues: parsed.error.flatten() });
+    }
+
+    try {
+      const existing = gameService.getGame(request.params.id);
+      const defaultName = `Bot ${(existing?.players.length ?? 0) + 1}`;
+      const state = await gameRuntime.addBot(request.params.id, parsed.data.requesterId, {
+        id: `bot-${crypto.randomUUID()}`,
+        name: parsed.data.name ?? defaultName,
+        difficulty: parsed.data.difficulty
+      });
+      return {
+        ...toGameView(state)
+      };
     } catch (error) {
       return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
     }
@@ -148,17 +194,19 @@ export function registerRoutes(app: FastifyInstance): void {
       type: parsed.data.type as any,
       playerId: parsed.data.playerId,
       gameId: request.params.id,
-      payload: parsed.data.payload
+      payload: parsed.data.payload,
+      ...(parsed.data.expectedVersion === undefined
+        ? {}
+        : { expectedVersion: parsed.data.expectedVersion }),
+      ...(parsed.data.actionId === undefined
+        ? {}
+        : { actionId: parsed.data.actionId })
     };
 
     try {
-      const result = gameService.applyAction(context);
+      const result = await gameRuntime.applyAction(context);
       return {
-        gameId: result.state.id,
-        phase: result.state.phase,
-        currentRace: result.state.currentRace,
-        currentTurnPlayerId: result.state.currentTurnPlayerId,
-        players: result.state.players
+        ...toGameView(result.state)
       };
     } catch (error) {
       return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });

@@ -259,9 +259,8 @@ export const ABILITY_DEFINITIONS = [
     racerId: "magician",
     name: "Flop Flip Poof",
     originalDescription: description("magician"),
-    timing: "before_main_move",
+    timing: "on_roll",
     optional: true,
-    trigger: "BEFORE_MAIN_MOVE",
     handler: "magician_reroll"
   },
   {

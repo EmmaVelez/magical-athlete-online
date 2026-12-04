@@ -5,13 +5,14 @@ const source = (page: 22 | 23 | 24 | 25) =>
 
 const verified = {
   verificationStatus: "VERIFIED",
-  implementationStatus: "NOT_STARTED",
+  implementationStatus: "IMPLEMENTED",
   enabled: false
 } as const;
 
 /**
- * Stable roster data only. Ability handlers must not be enabled until the
- * corresponding card transcription and rules tests have passed.
+ * Stable roster data. All 36 abilities are implemented; the release
+ * `enabled` flag stays off until scoring-chip values are verified and
+ * persistence/identity are ready.
  */
 export const RACERS: Record<RacerId, RacerDefinition> = {
   alchemist: {

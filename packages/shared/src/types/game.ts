@@ -172,6 +172,20 @@ export interface PendingAction {
   parameters: Record<string, unknown>;
 }
 
+/**
+ * One action a player may currently take, as enumerated authoritatively by the
+ * server. The web client, bots, and tests all consume this same shape.
+ */
+export interface LegalAction {
+  type: string;
+  label: string;
+  description: string;
+  playerId: string;
+  parameters: Record<string, unknown>;
+  available: boolean;
+  reason?: string;
+}
+
 export interface GameState {
   id: string;
   version: number;
@@ -186,6 +200,17 @@ export interface GameState {
   random: RandomState;
   draft: DraftState | null;
 }
+
+/**
+ * Player-facing projection of authoritative game state. Internal RNG state and
+ * event sequence are intentionally omitted.
+ */
+export type GameView = Omit<
+  GameState,
+  "id" | "eventSequence" | "random"
+> & {
+  gameId: string;
+};
 
 export interface RandomState {
   algorithm: "xoshiro128**" | "test-scripted";

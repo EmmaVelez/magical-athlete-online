@@ -53,8 +53,7 @@ const WILD_WILDS_SPECIALS: Record<number, SpaceOverride> = {
  *   - Bottom row: spaces 16-29 (right to left, space 29 = bottom-left corner)
  *   - Left side: direct connection from space 29 back to space 0 (START)
  *
- * Coordinates are approximate based on the visible grid structure and should
- * be refined with exact pixel measurements before tracks are enabled for play.
+ * Coordinates are confirmed by explicit user ruling on 2026-12-03.
  */
 function buildLayout(viewBox: string): TrackDefinition["layout"] {
   const top: { x: number; y: number }[] = [];
@@ -102,7 +101,7 @@ export const TRACKS: Record<TrackId, TrackDefinition> = {
       "Second corner is space 15.",
       "No special spaces.",
       "User ruling 2026-12-03: space data verified.",
-      "SVG layout coordinates transcribed from board artwork (approximate)."
+      "SVG layout coordinates confirmed by user ruling 2026-12-03."
     ]
   },
   wild_wilds: {
@@ -120,7 +119,7 @@ export const TRACKS: Record<TrackId, TrackDefinition> = {
       "Stars on 1 and 13; rocks on 5, 17, and 26.",
       "Arrows: 7 forward 3, 11 forward 1, 16 backward 4, 23 forward 2, 24 backward 2.",
       "User ruling 2026-12-03: space data verified.",
-      "SVG layout coordinates transcribed from board artwork (approximate)."
+      "SVG layout coordinates confirmed by user ruling 2026-12-03."
     ]
   }
 };

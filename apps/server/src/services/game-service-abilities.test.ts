@@ -1,0 +1,333 @@
+import { describe, expect, it } from "vitest";
+import type { GameState, RacerState } from "@magical-athlete/shared";
+import {
+  makeTestGame,
+  prepareRace
+} from "../../../../tests/helpers/game-state";
+import { GameService } from "./game-service";
+
+function racingGame(racersByPlayer: Record<string, string[]>): GameState {
+  return prepareRace(
+    makeTestGame({ racersByPlayer }),
+    1,
+    "player-a",
+    racersByPlayer
+  );
+}
+
+function racerFor(state: GameState, playerId: string): RacerState {
+  const racer = state.currentRace?.racers.find(
+    (candidate) => candidate.ownerId === playerId
+  );
+  if (!racer) throw new Error(`No racer for ${playerId}`);
+  return racer;
+}
+
+function withPosition(
+  state: GameState,
+  playerId: string,
+  position: number
+): GameState {
+  return {
+    ...state,
+    currentRace: {
+      ...state.currentRace!,
+      racers: state.currentRace!.racers.map((racer) =>
+        racer.ownerId === playerId ? { ...racer, position } : racer
+      )
+    }
+  };
+}
+
+describe("GameService ability decisions", () => {
+  it("suspends for an optional ability and resumes through a target choice", () => {
+    const service = new GameService();
+    const game = withPosition(
+      racingGame({
+        "player-a": ["hypnotist"],
+        "player-b": ["nobody"],
+        "player-c": ["nobody"]
+      }),
+      "player-b",
+      5
+    );
+    service.loadGame(game);
+
+    const hypnotist = racerFor(game, "player-a").instanceId;
+    const target = racerFor(game, "player-b").instanceId;
+
+    const activation = service.applyAction({
+      type: "GAME:ROLL_DIE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+
+    expect(activation.state.pendingActions).toHaveLength(1);
+    const activationQuestion = activation.state.pendingActions[0]!;
+    expect(activationQuestion.playerId).toBe("player-a");
+    expect(activationQuestion.parameters.kind).toBe("ABILITY_ACTIVATION");
+    const triggerId = String(activationQuestion.parameters.triggerId);
+
+    expect(
+      service.getLegalActions(game.id, "player-b")
+    ).toHaveLength(0);
+    expect(() =>
+      service.applyAction({
+        type: "GAME:ABILITY_DECISION",
+        playerId: "player-b",
+        gameId: game.id,
+        payload: { triggerId, activate: true }
+      })
+    ).toThrow(/another player/);
+
+    const choice = service.applyAction({
+      type: "GAME:ABILITY_DECISION",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: { triggerId, activate: true }
+    });
+
+    expect(choice.state.pendingActions).toHaveLength(1);
+    const choiceQuestion = choice.state.pendingActions[0]!;
+    expect(choiceQuestion.parameters.kind).toBe("ABILITY_CHOICE");
+    expect(choiceQuestion.parameters.parameterName).toBe("targetRacerId");
+    expect(choiceQuestion.parameters.options).toContain(target);
+    expect(choiceQuestion.parameters.triggerId).toBe(triggerId);
+
+    const resolved = service.applyAction({
+      type: "GAME:ABILITY_DECISION",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: { triggerId, choice: target }
+    });
+
+    expect(resolved.state.pendingActions).toHaveLength(0);
+    expect(racerFor(resolved.state, "player-b").position).toBe(0);
+    expect(resolved.state.currentRace?.turnStage).toBe("AWAITING_MOVE");
+    expect(racerFor(resolved.state, "player-a").instanceId).toBe(hypnotist);
+
+    const roll = resolved.state.currentRace?.lastRoll;
+    const moved = service.applyAction({
+      type: "GAME:MOVE_RACER",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+
+    expect(moved.state.currentRace?.turnStage).toBe("TURN_COMPLETE");
+    expect(racerFor(moved.state, "player-a").position).toBe(roll);
+  });
+
+  it("applies a mandatory ability during a normal turn", () => {
+    const service = new GameService();
+    const game = racingGame({
+      "player-a": ["blimp"],
+      "player-b": ["nobody"],
+      "player-c": ["nobody"]
+    });
+    service.loadGame(game);
+
+    const rolled = service.applyAction({
+      type: "GAME:ROLL_DIE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+
+    expect(rolled.state.pendingActions).toHaveLength(0);
+    const roll = rolled.state.currentRace?.lastRoll;
+    expect(typeof roll).toBe("number");
+
+    const moved = service.applyAction({
+      type: "GAME:MOVE_RACER",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+
+    expect(racerFor(moved.state, "player-a").position).toBe(roll! + 3);
+  });
+
+  it("suspends for the Magician's optional reroll", () => {
+    const service = new GameService();
+    const game = racingGame({
+      "player-a": ["magician"],
+      "player-b": ["nobody"],
+      "player-c": ["nobody"]
+    });
+    service.loadGame(game);
+
+    const rolled = service.applyAction({
+      type: "GAME:ROLL_DIE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+
+    expect(rolled.state.pendingActions).toHaveLength(1);
+    const question = rolled.state.pendingActions[0]!;
+    expect(question.parameters.kind).toBe("ABILITY_ACTIVATION");
+    expect(question.prompt).toMatch(/Flop Flip Poof/);
+    const triggerId = String(question.parameters.triggerId);
+
+    const declined = service.applyAction({
+      type: "GAME:ABILITY_DECISION",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: { triggerId, activate: false }
+    });
+
+    expect(declined.state.pendingActions).toHaveLength(0);
+    expect(declined.state.currentRace?.turnStage).toBe("AWAITING_MOVE");
+  });
+
+  it("rejects stale actions and actions taken out of turn", () => {
+    const service = new GameService();
+    const game = racingGame({
+      "player-a": ["nobody"],
+      "player-b": ["nobody"],
+      "player-c": ["nobody"]
+    });
+    service.loadGame(game);
+
+    expect(() =>
+      service.applyAction({
+        type: "GAME:ROLL_DIE",
+        playerId: "player-a",
+        gameId: game.id,
+        payload: {},
+        expectedVersion: game.version + 10
+      })
+    ).toThrow(/Stale action/);
+
+    expect(() =>
+      service.applyAction({
+        type: "GAME:ROLL_DIE",
+        playerId: "player-b",
+        gameId: game.id,
+        payload: {}
+      })
+    ).toThrow(/not your turn/);
+
+    const rolled = service.applyAction({
+      type: "GAME:ROLL_DIE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {},
+      expectedVersion: game.version
+    });
+    expect(rolled.state.version).toBe(game.version + 1);
+  });
+});
+
+function completedRace(
+  state: GameState,
+  raceNumber: number,
+  placements: Array<{ playerId: string; points: number }>
+): GameState {
+  return {
+    ...state,
+    phase: "RACE_COMPLETE",
+    currentRace: {
+      ...state.currentRace!,
+      raceNumber,
+      rewardsAwarded: false,
+      placements: placements.map((placement, index) => ({
+        racerInstanceId: `${placement.playerId}:racer`,
+        playerId: placement.playerId,
+        position: index + 1,
+        pointsAwarded: placement.points
+      }))
+    }
+  };
+}
+
+describe("GameService race scoring", () => {
+  it("scores a race and moves the tournament to the next race", () => {
+    const service = new GameService();
+    const prepared = racingGame({
+      "player-a": ["nobody"],
+      "player-b": ["nobody"],
+      "player-c": ["nobody"]
+    });
+    const game = completedRace(prepared, 1, [
+      { playerId: "player-a", points: 5 },
+      { playerId: "player-b", points: 3 },
+      { playerId: "player-c", points: 2 }
+    ]);
+    service.loadGame(game);
+
+    expect(
+      service.getLegalActions(game.id, "player-b").some(
+        (action) => action.type === "GAME:COMPLETE_RACE"
+      )
+    ).toBe(false);
+
+    expect(() =>
+      service.applyAction({
+        type: "GAME:COMPLETE_RACE",
+        playerId: "player-b",
+        gameId: game.id,
+        payload: {}
+      })
+    ).toThrow(/host/);
+
+    const scored = service.applyAction({
+      type: "GAME:COMPLETE_RACE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+
+    expect(scored.state.phase).toBe("NEXT_RACE");
+    expect(scored.state.players.map((player) => player.score)).toEqual([
+      5, 3, 2
+    ]);
+    expect(scored.state.tournament.raceResults).toHaveLength(1);
+    expect(scored.state.currentRace?.rewardsAwarded).toBe(true);
+
+    const next = service.applyAction({
+      type: "GAME:NEXT_RACE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+
+    expect(next.state.phase).toBe("RACE_PREPARATION");
+    expect(next.state.currentRace?.raceNumber).toBe(2);
+  });
+
+  it("finalizes the tournament after the last race", () => {
+    const service = new GameService();
+    const prepared = racingGame({
+      "player-a": ["nobody"],
+      "player-b": ["nobody"],
+      "player-c": ["nobody"]
+    });
+    const game = completedRace(prepared, 4, [
+      { playerId: "player-b", points: 5 },
+      { playerId: "player-a", points: 3 },
+      { playerId: "player-c", points: 2 }
+    ]);
+    service.loadGame(game);
+
+    const scored = service.applyAction({
+      type: "GAME:COMPLETE_RACE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+    expect(scored.state.phase).toBe("FINAL_SCORING");
+
+    const finalized = service.applyAction({
+      type: "GAME:FINALIZE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+
+    expect(finalized.state.phase).toBe("GAME_COMPLETE");
+    expect(finalized.state.tournament.winnerIds).toEqual(["player-b"]);
+  });
+});

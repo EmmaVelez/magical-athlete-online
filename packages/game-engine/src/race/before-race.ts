@@ -11,6 +11,7 @@ export interface BeforeRaceAbilityOptions {
   random?: RandomSource;
   decide?: AbilityProcessOptions["decide"];
   autoActivateOptional?: boolean;
+  suspendOnDecision?: boolean;
 }
 
 /**
@@ -35,6 +36,9 @@ export function resolveBeforeRaceAbilities(
     track: options.track,
     random,
     autoActivateOptional: options.autoActivateOptional ?? false,
-    decide: options.decide ?? (() => false)
+    decide: options.decide ?? (() => false),
+    ...(options.suspendOnDecision === undefined
+      ? {}
+      : { suspendOnDecision: options.suspendOnDecision })
   }).state;
 }

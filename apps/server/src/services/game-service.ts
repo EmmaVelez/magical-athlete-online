@@ -1,23 +1,35 @@
-import type { GameState, PlayerState } from "@magical-athlete/shared";
+import type {
+  AbilityTrigger,
+  BotDifficulty,
+  GameState,
+  LegalAction as SharedLegalAction,
+  PendingAction,
+  PlayerState,
+  PlayerType
+} from "@magical-athlete/shared";
 import type { TrackDefinition } from "@magical-athlete/game-data";
+import { PLAYER_COUNT_BY_MODE, TRACKS } from "@magical-athlete/game-data";
 import type { TrackId } from "@magical-athlete/shared";
 import {
+  AbilityDecisionRequiredError,
+  AbilityEngine,
+  createDefaultAbilityRegistry,
   createInitialGameState,
   SeededRandomSource,
   selectRacerForRace,
-  rollDieForGame,
   rollMainMove,
   moveActiveRacer,
   endTurn,
   advanceToNextRace,
+  completeRace,
   finalizeTournament,
   startDraft,
   selectDraftRacer,
   createRace,
   transitionPhase,
+  type AbilityDecision,
   type RandomSource
 } from "@magical-athlete/game-engine";
-import { TRACKS } from "@magical-athlete/game-data";
 
 export type GameActionType =
   | "GAME:CREATE"
@@ -30,6 +42,7 @@ export type GameActionType =
   | "GAME:MOVE_RACER"
   | "GAME:ABILITY_DECISION"
   | "GAME:END_TURN"
+  | "GAME:COMPLETE_RACE"
   | "GAME:NEXT_RACE"
   | "GAME:FINALIZE";
 
@@ -38,28 +51,77 @@ export interface GameActionContext {
   playerId: string;
   gameId: string;
   payload: Record<string, unknown>;
+  expectedVersion?: number;
+  /** Optional client-generated idempotency key for safe retries. */
+  actionId?: string;
 }
 
-export interface LegalAction {
+export type LegalAction = Omit<SharedLegalAction, "type"> & {
   type: GameActionType;
-  label: string;
-  description: string;
-  playerId: string;
-  parameters: Record<string, unknown>;
-  available: boolean;
-  reason?: string;
-}
+};
 
 export interface ApplyResult {
   state: GameState;
 }
 
+function isHost(state: GameState, playerId: string): boolean {
+  return state.players.some(
+    (player) => player.id === playerId && player.isHost
+  );
+}
+
+/**
+ * Upper bound on consecutive ability decisions for one top-level action. Some
+ * optional abilities can legitimately chain several times, but a mutual
+ * re-trigger loop must not be able to run forever.
+ */
+const MAX_DECISION_CHAIN = 200;
+
+/**
+ * Maximum number of action results kept per game for idempotent retries. Older
+ * entries fall out once the limit is reached.
+ */
+const MAX_CACHED_ACTION_RESULTS = 500;
+
+interface CachedActionResult {
+  type: GameActionType;
+  payload: string;
+  state: GameState;
+}
+
+interface DecisionAnswer {
+  triggerId: string;
+  activate: boolean;
+  parameters: Record<string, unknown>;
+}
+
+interface PendingResolution {
+  action: {
+    type: GameActionType;
+    playerId: string;
+    payload: Record<string, unknown>;
+  };
+  baseState: GameState;
+  answers: DecisionAnswer[];
+  question: PendingAction;
+}
+
 export class GameService {
   private games = new Map<string, GameState>();
+  private pendingResolutions = new Map<string, PendingResolution>();
+  private actionResults = new Map<string, Map<string, CachedActionResult>>();
+  private readonly abilityEngine = new AbilityEngine(
+    createDefaultAbilityRegistry()
+  );
 
   createGame(input: {
     id: string;
-    players: Array<{ id: string; name: string }>;
+    players: Array<{
+      id: string;
+      name: string;
+      type?: PlayerType;
+      botDifficulty?: BotDifficulty;
+    }>;
     mode: "STANDARD" | "TWO_PLAYER" | "THREE_PLAYER_DOUBLE";
     trackSequence: TrackId[];
     scoringTable: number[];
@@ -67,7 +129,7 @@ export class GameService {
   }): GameState {
     const players: PlayerState[] = input.players.map((player, index) => ({
       id: player.id,
-      type: "HUMAN",
+      type: player.type ?? "HUMAN",
       name: player.name,
       racers: [],
       usedRacerIds: [],
@@ -76,29 +138,117 @@ export class GameService {
       draftOrder: index,
       connected: true,
       isHost: index === 0,
-      isReady: true
+      isReady: player.type === "BOT",
+      ...(player.botDifficulty === undefined
+        ? {}
+        : { botDifficulty: player.botDifficulty })
     }));
 
-    const state = createInitialGameState({
+    let state = createInitialGameState({
       id: input.id,
       settings: {
         mode: input.mode,
         maxPlayers: input.players.length,
         trackSequence: input.trackSequence,
         scoringTable: input.scoringTable,
-        allowBots: false,
+        allowBots: input.players.some((player) => player.type === "BOT"),
         privateRoom: true
       },
       players,
       seed: input.seed
     });
 
+    // An all-bot game is ready immediately; mixed games wait for the humans.
+    if (state.players.every((player) => player.isReady)) {
+      state = transitionPhase(state, "LOBBY_READY");
+    }
+
     this.games.set(input.id, state);
+    this.actionResults.delete(input.id);
     return state;
   }
 
+  /**
+   * Adds a bot seat to a lobby. Only the host may add bots, and only before the
+   * draft starts.
+   */
+  addBot(
+    gameId: string,
+    requestingPlayerId: string,
+    input: { id: string; name: string; difficulty: BotDifficulty }
+  ): GameState {
+    const state = this.games.get(gameId);
+    if (!state) {
+      throw new Error(`Game not found: ${gameId}`);
+    }
+    if (state.phase !== "WAITING_FOR_PLAYERS") {
+      throw new Error("Bots can only be added before the draft starts.");
+    }
+    if (!isHost(state, requestingPlayerId)) {
+      throw new Error("Only the host can add bots.");
+    }
+    if (state.players.some((player) => player.id === input.id)) {
+      return state;
+    }
+
+    const limits = PLAYER_COUNT_BY_MODE[state.settings.mode];
+    if (state.players.length >= limits.max) {
+      throw new Error(
+        `${state.settings.mode} allows at most ${limits.max} players.`
+      );
+    }
+
+    const player: PlayerState = {
+      id: input.id,
+      type: "BOT",
+      name: input.name,
+      racers: [],
+      usedRacerIds: [],
+      score: 0,
+      bronzeChips: 0,
+      draftOrder: state.players.length,
+      connected: true,
+      isHost: false,
+      isReady: true,
+      botDifficulty: input.difficulty
+    };
+
+    let next: GameState = {
+      ...state,
+      players: [...state.players, player],
+      settings: {
+        ...state.settings,
+        allowBots: true,
+        maxPlayers: Math.max(state.settings.maxPlayers, state.players.length + 1)
+      }
+    };
+
+    if (next.players.every((candidate) => candidate.isReady)) {
+      next = transitionPhase(next, "LOBBY_READY");
+    }
+
+    this.games.set(gameId, next);
+    return next;
+  }
+
+  /**
+   * Loads an existing authoritative state. Intended for persistence and tests.
+   */
+  loadGame(state: GameState): void {
+    this.games.set(state.id, state);
+    this.pendingResolutions.delete(state.id);
+    this.actionResults.delete(state.id);
+  }
+
   getGame(gameId: string): GameState | undefined {
-    return this.games.get(gameId);
+    const state = this.games.get(gameId);
+    if (!state) return undefined;
+    const pending = this.pendingResolutions.get(gameId);
+    if (!pending) return state;
+    return {
+      ...state,
+      pendingActions: [pending.question]
+    };
   }
 
   listGames(): Array<{ id: string; phase: string; playerCount: number }> {
@@ -117,12 +267,35 @@ export class GameService {
     const state = this.games.get(gameId);
     if (!state) return [];
 
+    const pending = this.pendingResolutions.get(gameId);
+    if (pending) {
+      if (pending.question.playerId !== playerId) return [];
+      const kind = pending.question.parameters.kind;
+      return [
+        {
+          type: "GAME:ABILITY_DECISION",
+          label:
+            kind === "ABILITY_CHOICE"
+              ? "Choose Ability Option"
+              : "Resolve Ability",
+          description: pending.question.prompt,
+          playerId,
+          parameters: {
+            ...pending.question.parameters,
+            abilityId: pending.question.abilityId
+          },
+          available: true
+        }
+      ];
+    }
+
     const actions: LegalAction[] = [];
     const race = state.currentRace;
 
     switch (state.phase) {
       case "WAITING_FOR_PLAYERS": {
-        if (state.players.length >= 2) {
+        const player = state.players.find((candidate) => candidate.id === playerId);
+        if (player && !player.isReady && state.players.length >= 2) {
           actions.push({
             type: "GAME:READY_UP",
             label: "Ready Up",
@@ -204,27 +377,45 @@ export class GameService {
       case "RACING": {
         if (!race || state.currentTurnPlayerId !== playerId) break;
 
-        const activeRacer = race.racers.find(
-          (r) => r.instanceId === race.activeRacerInstanceId
-        );
-
         if (race.turnStage === "AWAITING_ROLL") {
-          if (activeRacer && !activeRacer.tripped) {
+          const activated = race.activatedRacerIds ?? [];
+          const eligible = race.racers.filter(
+            (candidate) =>
+              candidate.ownerId === playerId &&
+              !candidate.eliminated &&
+              !candidate.finished &&
+              !activated.includes(candidate.instanceId)
+          );
+
+          // Double-racer modes activate two racers per turn. Offer one roll per
+          // eligible racer so the player (or bot) chooses which one moves next.
+          if (eligible.length > 1) {
+            for (const candidate of eligible) {
+              actions.push({
+                type: "GAME:ROLL_DIE",
+                label: `Roll for ${candidate.racerId}`,
+                description: `Roll the die for ${candidate.racerId}.`,
+                playerId,
+                parameters: {
+                  racerId: candidate.racerId,
+                  racerInstanceId: candidate.instanceId
+                },
+                available: true
+              });
+            }
+          } else {
+            const candidate = eligible[0];
             actions.push({
               type: "GAME:ROLL_DIE",
               label: "Roll Die",
               description: "Roll the die for your active racer.",
               playerId,
-              parameters: {},
-              available: true
-            });
-          } else {
-            actions.push({
-              type: "GAME:END_TURN",
-              label: "End Turn",
-              description: "End your turn.",
-              playerId,
-              parameters: {},
+              parameters: candidate
+                ? {
+                    racerId: candidate.racerId,
+                    racerInstanceId: candidate.instanceId
+                  }
+                : {},
               available: true
             });
           }
@@ -249,6 +440,48 @@ export class GameService {
         }
         break;
       }
+
+      case "RACE_COMPLETE": {
+        if (isHost(state, playerId)) {
+          actions.push({
+            type: "GAME:COMPLETE_RACE",
+            label: "Score Race",
+            description: "Award race points and continue the tournament.",
+            playerId,
+            parameters: {},
+            available: true
+          });
+        }
+        break;
+      }
+
+      case "NEXT_RACE": {
+        if (isHost(state, playerId)) {
+          actions.push({
+            type: "GAME:NEXT_RACE",
+            label: "Start Next Race",
+            description: "Prepare the next race on the tournament track sequence.",
+            playerId,
+            parameters: {},
+            available: true
+          });
+        }
+        break;
+      }
+
+      case "FINAL_SCORING": {
+        if (isHost(state, playerId)) {
+          actions.push({
+            type: "GAME:FINALIZE",
+            label: "Finalize Tournament",
+            description: "Declare the winner and complete the tournament.",
+            playerId,
+            parameters: {},
+            available: true
+          });
+        }
+        break;
+      }
     }
 
     return actions;
@@ -264,48 +497,366 @@ export class GameService {
       throw new Error(`Game not found: ${context.gameId}`);
     }
 
-    let nextState: GameState = state;
+    const cached = this.cachedActionResult(context);
+    if (cached) {
+      return { state: cached };
+    }
+
+    if (context.type === "GAME:ABILITY_DECISION") {
+      return this.finishAction(
+        context,
+        this.resolvePendingDecision(context)
+      );
+    }
+
+    const pending = this.pendingResolutions.get(context.gameId);
+    if (pending) {
+      throw new Error(
+        `Resolve the pending ability decision first: ${pending.question.prompt}`
+      );
+    }
+
+    if (
+      context.expectedVersion !== undefined &&
+      context.expectedVersion !== state.version
+    ) {
+      throw new Error(
+        `Stale action: expected version ${context.expectedVersion}, current version ${state.version}.`
+      );
+    }
+
+    this.assertActor(state, context);
+    this.assertLegalTurnAction(context);
+
+    const base: GameState = { ...state, pendingActions: [] };
+    let nextState: GameState;
+
+    try {
+      nextState = this.runAction(base, context, []);
+    } catch (error) {
+      if (error instanceof AbilityDecisionRequiredError) {
+        this.pendingResolutions.set(context.gameId, {
+          action: {
+            type: context.type,
+            playerId: context.playerId,
+            payload: context.payload
+          },
+          baseState: base,
+          answers: [],
+          question: error.pending
+        });
+        return this.finishAction(
+          context,
+          this.pendingState(base, error.pending)
+        );
+      }
+      throw error;
+    }
+
+    return this.finishAction(context, this.commit(context.gameId, nextState));
+  }
+
+  private cachedActionResult(context: GameActionContext): GameState | undefined {
+    if (!context.actionId) return undefined;
+    const cached = this.actionResults
+      .get(context.gameId)
+      ?.get(this.actionKey(context));
+    if (!cached) return undefined;
+
+    if (
+      cached.type !== context.type ||
+      cached.payload !== JSON.stringify(context.payload)
+    ) {
+      throw new Error(
+        "That action ID was already used for a different action."
+      );
+    }
+    return cached.state;
+  }
+
+  private finishAction(
+    context: GameActionContext,
+    state: GameState
+  ): ApplyResult {
+    if (!context.actionId) {
+      return { state };
+    }
+
+    let entries = this.actionResults.get(context.gameId);
+    if (!entries) {
+      entries = new Map();
+      this.actionResults.set(context.gameId, entries);
+    }
+
+    const key = this.actionKey(context);
+    entries.delete(key);
+    entries.set(key, {
+      type: context.type,
+      payload: JSON.stringify(context.payload),
+      state
+    });
+
+    while (entries.size > MAX_CACHED_ACTION_RESULTS) {
+      const oldest = entries.keys().next().value;
+      if (oldest === undefined) break;
+      entries.delete(oldest);
+    }
+
+    return { state };
+  }
+
+  private actionKey(context: GameActionContext): string {
+    return `${context.playerId}:${context.actionId ?? ""}`;
+  }
+
+  private runAction(
+    state: GameState,
+    context: GameActionContext | PendingResolution["action"],
+    answers: DecisionAnswer[]
+  ): GameState {
+    const decide = (trigger: AbilityTrigger): AbilityDecision | undefined => {
+      const answer = answers.find(
+        (candidate) => candidate.triggerId === trigger.id
+      );
+      if (!answer) return undefined;
+      return {
+        activate: answer.activate,
+        parameters: answer.parameters
+      };
+    };
 
     switch (context.type) {
       case "GAME:JOIN":
-        nextState = this.joinGame(state, context.playerId, context.payload);
-        break;
+        return this.joinGame(state, context.playerId, context.payload);
       case "GAME:READY_UP":
-        nextState = this.readyUp(state, context.playerId);
-        break;
+        return this.readyUp(state, context.playerId);
       case "GAME:START_DRAFT":
-        nextState = this.startDraft(state, context.playerId, context.payload);
-        break;
+        return this.startDraft(state, context.playerId, context.payload);
       case "GAME:DRAFT_PICK":
-        nextState = this.draftPick(state, context.playerId, context.payload);
-        break;
+        return this.draftPick(state, context.playerId, context.payload);
       case "GAME:SELECT_RACER":
-        nextState = this.selectRacer(state, context.playerId, context.payload);
-        break;
+        return this.selectRacer(state, context.playerId, context.payload, decide);
       case "GAME:ROLL_DIE":
-        nextState = this.rollDie(state, context.playerId, context.payload);
-        break;
+        return this.rollDie(state, context.playerId, decide, context.payload);
       case "GAME:MOVE_RACER":
-        nextState = this.moveRacer(state, context.playerId, context.payload);
-        break;
-      case "GAME:ABILITY_DECISION":
-        nextState = this.abilityDecision(state, context.playerId, context.payload);
-        break;
+        return this.moveRacer(state, context.playerId, decide);
       case "GAME:END_TURN":
-        nextState = this.endTurn(state, context.playerId);
-        break;
+        return this.endTurn(state);
+      case "GAME:COMPLETE_RACE":
+        return completeRace(state);
       case "GAME:NEXT_RACE":
-        nextState = this.nextRace(state, context.payload);
-        break;
+        return this.nextRace(state);
       case "GAME:FINALIZE":
-        nextState = this.finalize(state);
-        break;
+        return this.finalize(state);
       default:
         throw new Error(`Unknown action type: ${context.type}`);
     }
+  }
 
-    this.games.set(context.gameId, nextState);
-    return { state: nextState };
+  private assertActor(state: GameState, context: GameActionContext): void {
+    if (
+      context.type === "GAME:COMPLETE_RACE" ||
+      context.type === "GAME:NEXT_RACE" ||
+      context.type === "GAME:FINALIZE"
+    ) {
+      if (!isHost(state, context.playerId)) {
+        throw new Error("Only the host can perform this action.");
+      }
+    }
+
+    if (
+      context.type === "GAME:ROLL_DIE" ||
+      context.type === "GAME:MOVE_RACER" ||
+      context.type === "GAME:END_TURN"
+    ) {
+      if (state.phase !== "RACING") {
+        throw new Error("Turn actions can only be taken while racing.");
+      }
+      if (state.currentTurnPlayerId !== context.playerId) {
+        throw new Error("It is not your turn.");
+      }
+    }
+  }
+
+  private assertLegalTurnAction(context: GameActionContext): void {
+    if (
+      context.type !== "GAME:ROLL_DIE" &&
+      context.type !== "GAME:MOVE_RACER" &&
+      context.type !== "GAME:END_TURN"
+    ) {
+      return;
+    }
+
+    const legal = this.getLegalActions(context.gameId, context.playerId).some(
+      (action) => action.type === context.type && action.available
+    );
+    if (!legal) {
+      throw new Error(`Action is not legal right now: ${context.type}`);
+    }
+  }
+
+  private resolvePendingDecision(context: GameActionContext): GameState {
+    const pending = this.pendingResolutions.get(context.gameId);
+    if (!pending) {
+      throw new Error("There is no pending ability decision.");
+    }
+    if (pending.question.playerId !== context.playerId) {
+      throw new Error("This ability decision belongs to another player.");
+    }
+
+    const expectedTriggerId = String(
+      pending.question.parameters.triggerId ?? ""
+    );
+    const triggerId = String(
+      context.payload.triggerId ?? expectedTriggerId
+    );
+    if (!triggerId || triggerId !== expectedTriggerId) {
+      throw new Error("The supplied trigger does not match the pending decision.");
+    }
+
+    if (pending.answers.length >= MAX_DECISION_CHAIN) {
+      this.pendingResolutions.delete(context.gameId);
+      throw new Error(
+        "Ability resolution exceeded the decision limit; a possible ability loop was stopped."
+      );
+    }
+
+    const answer = this.createAnswer(pending.question, context.payload, triggerId);
+    const answers = [
+      ...pending.answers.filter(
+        (candidate) => candidate.triggerId !== triggerId
+      ),
+      answer
+    ];
+
+    let nextState: GameState;
+    try {
+      nextState = this.runAction(pending.baseState, pending.action, answers);
+    } catch (error) {
+      if (error instanceof AbilityDecisionRequiredError) {
+        const resumed: PendingResolution = {
+          ...pending,
+          answers,
+          question: error.pending
+        };
+        this.pendingResolutions.set(context.gameId, resumed);
+        return this.pendingState(pending.baseState, error.pending);
+      }
+      throw error;
+    }
+
+    this.pendingResolutions.delete(context.gameId);
+    return this.commit(context.gameId, nextState);
+  }
+
+  private createAnswer(
+    question: PendingAction,
+    payload: Record<string, unknown>,
+    triggerId: string
+  ): DecisionAnswer {
+    if (question.parameters.kind === "ABILITY_CHOICE") {
+      const options = question.parameters.options;
+      if (Array.isArray(options) && options.length === 0) {
+        return { triggerId, activate: false, parameters: {} };
+      }
+
+      const choice = payload.choice;
+      if (choice === undefined || choice === null || choice === "") {
+        throw new Error("A choice is required to resolve this ability.");
+      }
+
+      if (
+        Array.isArray(options) &&
+        !options.map((option) => String(option)).includes(String(choice))
+      ) {
+        throw new Error("The selected choice is not one of the legal options.");
+      }
+
+      const parameterName = String(question.parameters.parameterName ?? "");
+      if (!parameterName) {
+        throw new Error("The pending decision does not declare a parameter.");
+      }
+
+      let value: string | number = String(choice);
+      if (question.parameters.valueType === "number") {
+        const parsed = Number(choice);
+        if (!Number.isFinite(parsed)) {
+          throw new Error("The selected choice must be a number.");
+        }
+        value = parsed;
+      }
+
+      return {
+        triggerId,
+        activate: true,
+        parameters: { [parameterName]: value }
+      };
+    }
+
+    if (typeof payload.activate !== "boolean") {
+      throw new Error("activate must be true or false for an ability decision.");
+    }
+
+    return {
+      triggerId,
+      activate: payload.activate,
+      parameters: this.record(payload.parameters)
+    };
+  }
+
+  private pendingState(state: GameState, question: PendingAction): GameState {
+    return {
+      ...state,
+      pendingActions: [question]
+    };
+  }
+
+  private commit(gameId: string, state: GameState): GameState {
+    const committed: GameState = {
+      ...state,
+      version: state.version + 1,
+      pendingActions: []
+    };
+    this.games.set(gameId, committed);
+    return committed;
+  }
+
+  private record(value: unknown): Record<string, unknown> {
+    return typeof value === "object" && value !== null
+      ? (value as Record<string, unknown>)
+      : {};
+  }
+
+  private turnAbility(
+    state: GameState,
+    random: RandomSource,
+    decide: (trigger: AbilityTrigger) => AbilityDecision | undefined
+  ) {
+    return {
+      engine: this.abilityEngine,
+      track: this.currentTrack(state),
+      random,
+      decide,
+      suspendOnDecision: true
+    };
+  }
+
+  private currentTrack(state: GameState): TrackDefinition {
+    const trackId = state.currentRace?.trackId;
+    if (!trackId) throw new Error("No track assigned to current race.");
+    const track = TRACKS[trackId];
+    if (!track) throw new Error(`Track not found: ${trackId}`);
+    return track;
+  }
+
+  private withRandom(state: GameState, random: RandomSource): GameState {
+    return {
+      ...state,
+      random: {
+        ...state.random,
+        state: random.serialize()
+      }
+    };
   }
 
   private joinGame(
@@ -399,69 +950,63 @@ export class GameService {
   private selectRacer(
     state: GameState,
     playerId: string,
-    payload: Record<string, unknown>
+    payload: Record<string, unknown>,
+    decide: (trigger: AbilityTrigger) => AbilityDecision | undefined
   ): GameState {
     const racerId = String(payload.racerId);
-    return selectRacerForRace(state, playerId, racerId);
+    const random = SeededRandomSource.fromSerialized(state.random.state);
+    const nextState = selectRacerForRace(state, playerId, racerId, {
+      engine: this.abilityEngine,
+      track: this.currentTrack(state),
+      random,
+      decide,
+      suspendOnDecision: true
+    });
+    return this.withRandom(nextState, random);
   }
 
   private rollDie(
     state: GameState,
     playerId: string,
+    decide: (trigger: AbilityTrigger) => AbilityDecision | undefined,
     payload: Record<string, unknown>
   ): GameState {
     const random = SeededRandomSource.fromSerialized(state.random.state);
-    const result = rollMainMove(state, random);
-    return {
-      ...result.state,
-      random: {
-        ...state.random,
-        state: random.serialize()
-      }
-    };
+    const ability = this.turnAbility(state, random, decide);
+    const racerInstanceId =
+      typeof payload.racerInstanceId === "string"
+        ? payload.racerInstanceId
+        : undefined;
+    const result = rollMainMove(state, random, racerInstanceId, ability);
+    return this.withRandom(result.state, random);
   }
 
   private moveRacer(
     state: GameState,
     playerId: string,
-    payload: Record<string, unknown>
+    decide: (trigger: AbilityTrigger) => AbilityDecision | undefined
   ): GameState {
-    const trackId = state.currentRace?.trackId;
-    if (!trackId) throw new Error("No track assigned to current race.");
-    const track = TRACKS[trackId];
-    if (!track) throw new Error(`Track not found: ${trackId}`);
-
-    const result = moveActiveRacer(state, track);
-    return result.state;
+    const random = SeededRandomSource.fromSerialized(state.random.state);
+    const ability = this.turnAbility(state, random, decide);
+    const result = moveActiveRacer(
+      state,
+      this.currentTrack(state),
+      undefined,
+      ability
+    );
+    return this.withRandom(result.state, random);
   }
 
-  private abilityDecision(
-    state: GameState,
-    playerId: string,
-    payload: Record<string, unknown>
-  ): GameState {
-    // Ability decisions are handled through the engine's decide callback.
-    // The caller supplies the decision parameters via the action payload.
-    throw new Error("Ability decisions require engine-level decide callback support.");
-  }
-
-  private endTurn(state: GameState, playerId: string): GameState {
+  private endTurn(state: GameState): GameState {
     return endTurn(state);
   }
 
   private nextRace(
-    state: GameState,
-    payload: Record<string, unknown>
+    state: GameState
   ): GameState {
     const random = SeededRandomSource.fromSerialized(state.random.state);
     const result = advanceToNextRace(state, random);
-    return {
-      ...result,
-      random: {
-        ...state.random,
-        state: random.serialize()
-      }
-    };
+    return this.withRandom(result, random);
   }
 
   private finalize(state: GameState): GameState {

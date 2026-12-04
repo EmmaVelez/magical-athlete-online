@@ -21,7 +21,7 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:validate": "prisma validate",
-    "sim": "tsx packages/bot-engine/src/simulation/cli.ts"
+    "sim": "tsx apps/server/src/simulation/cli.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",

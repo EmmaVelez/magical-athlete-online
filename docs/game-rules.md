@@ -4,9 +4,9 @@
 
 Primary source: user-supplied `magical-athlete.pdf` (28 pages), especially setup/rules pages 11–21 and variants on page 26. This document records implementation requirements; it is not a claim that every rule is implemented.
 
-**Unverified for release:** gold/silver point values and exact track geometry.
+**Unverified for release:** gold/silver point values.
 
-**Implemented in the headless rules engine:** standard, two-player, and three-player double-racer drafts; racer selection; standard and double-racer turns; movement, passing, sharing, warping, swapping, tripping, elimination, finish placement, race scoring, four-race tournament progression, and all 36 racer ability handlers. Track special spaces and original track geometry are not implemented yet.
+**Implemented in the headless rules engine:** standard, two-player, and three-player double-racer drafts; racer selection; standard and double-racer turns; movement, passing, sharing, warping, swapping, tripping, elimination, finish placement, race scoring, four-race tournament progression, all 36 racer ability handlers, track special spaces, and both original track layouts. The same flow is playable through the web vertical slice against the server-authoritative action API.
 
 **User-resolved variant rulings:** the two-player second draft swaps the A/B pattern to BAABBAAB. In two-player races, each player activates one racer on their first turn and both racers on subsequent turns.
 
@@ -82,7 +82,7 @@ Both original tracks run **30 spaces from START to FINISH**, with the second cor
 - **Star:** when you stop there, take a bronze 1-point chip.
 - **Arrow:** when you stop there, move the displayed number in the indicated direction. This is a separate move and is never part of the main move.
 
-SVG layout coordinates are still pending, so both tracks remain disabled for player-facing play. Track special-space effects (star, rock, arrow) are implemented in the movement engine and covered by automated tests.
+SVG layout coordinates are user-verified as of 2026-12-03 and both tracks are enabled for play. Track special-space effects (star, rock, arrow) are implemented in the movement engine and covered by automated tests.
 
 ## Ability timing and priority
 
@@ -112,6 +112,5 @@ The visual ordering on PDF page 15 must be checked before coding this priority. 
 ## Rules still requiring source transcription
 
 - Gold/silver chip values and complete configurable scoring table.
-- Mild Mile and Wild Wilds geometry, corners, special spaces, and arrow values.
 - Exact visible card text/edition where duplicate PDF text differs.
 - Visual trigger-priority diagram on page 15.
