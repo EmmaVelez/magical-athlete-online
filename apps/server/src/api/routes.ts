@@ -63,7 +63,7 @@ export function registerRoutes(app: FastifyInstance): void {
   }));
 
   app.get<{ Params: { id: string } }>("/api/racers/:id", async (request, reply) => {
-    if (!RACER_IDS.includes(request.params.id as RacerId)) {
+    if (!RACER_IDS.includes(request.params.id as typeof RACER_IDS[number])) {
       return reply.code(404).send({ error: "Racer not found" });
     }
 

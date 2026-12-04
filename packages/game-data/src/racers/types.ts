@@ -36,8 +36,10 @@ export const RACER_IDS = [
   "stickler",
   "suckerfish",
   "third_wheel",
-  "twin",
-  // Second Wind expansion racers
+  "twin"
+] as const;
+
+export const SECOND_WIND_RACER_IDS = [
   "hotel",
   "le_saboteur",
   "icarus",
@@ -76,7 +78,7 @@ export const RACER_IDS = [
   "mole"
 ] as const;
 
-export type RacerId = (typeof RACER_IDS)[number];
+export type RacerId = typeof RACER_IDS[number] | typeof SECOND_WIND_RACER_IDS[number];
 
 export type AbilityImplementationStatus =
   | "NOT_STARTED"

@@ -1,5 +1,6 @@
 import type { RacerDefinition, RacerId } from "./types";
-import { SECOND_WIND_RACERS, SECOND_WIND_RACER_IDS } from "./second-wind";
+import { SECOND_WIND_RACERS } from "./second-wind";
+import { SECOND_WIND_RACER_IDS } from "./types";
 
 const source = (page: 22 | 23 | 24 | 25) =>
   ({ document: "magical-athlete.pdf", page }) as const;
@@ -358,7 +359,6 @@ export const RACERS: Record<string, RacerDefinition> = {
 };
 
 export const RACER_LIST = Object.values(RACERS);
-export { SECOND_WIND_RACER_IDS } from "./second-wind";
 
 export function getRacer(id: RacerId): RacerDefinition {
   const racer = RACERS[id];

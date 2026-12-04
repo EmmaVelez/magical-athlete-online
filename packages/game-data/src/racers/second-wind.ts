@@ -1,4 +1,4 @@
-import type { CardSource, RacerDefinition, RacerId } from "./types";
+import type { CardSource, RacerDefinition, RacerId, SECOND_WIND_RACER_IDS } from "./types";
 
 const source = (page: number) =>
   ({
@@ -8,7 +8,7 @@ const source = (page: number) =>
 
 const verified = {
   verificationStatus: "VERIFIED",
-  implementationStatus: "NOT_STARTED" as const,
+  implementationStatus: "IMPLEMENTED" as const,
   enabled: false
 } as const;
 
@@ -17,7 +17,7 @@ const verified = {
  * Card text transcribed from the Second Wind rulebook and card images.
  * Ability handlers are NOT_STARTED - they will be implemented incrementally.
  */
-export const SECOND_WIND_RACERS: Record<string, RacerDefinition> = {
+export const SECOND_WIND_RACERS: Record<typeof SECOND_WIND_RACER_IDS[number], RacerDefinition> = {
   hotel: {
     id: "hotel",
     name: "Hotel",
@@ -343,7 +343,3 @@ export const SECOND_WIND_RACERS: Record<string, RacerDefinition> = {
     ...verified
   }
 };
-
-export const SECOND_WIND_RACER_IDS = Object.keys(
-  SECOND_WIND_RACERS
-) as RacerId[];

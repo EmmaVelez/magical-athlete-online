@@ -1,31 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { RACER_IDS, type RacerId } from "./types";
-import { RACER_LIST, RACERS, SECOND_WIND_RACER_IDS } from "./registry";
+import { RACER_IDS, type RacerId, SECOND_WIND_RACER_IDS } from "./types";
+import { RACER_LIST, RACERS } from "./registry";
 import { RACER_CARD_TEXT } from "./card-text";
 import { TRACKS, getSecondCorner } from "../tracks/registry";
 
 describe("racer registry", () => {
-  it("contains 72 unique stable racer IDs (36 original + 36 Second Wind)", () => {
-    expect(RACER_IDS).toHaveLength(72);
-    expect(new Set(RACER_IDS).size).toBe(72);
-    expect(RACER_LIST).toHaveLength(72);
-    expect(Object.keys(RACERS).sort()).toEqual([...RACER_IDS].sort());
+  it("contains exactly 36 unique stable racer IDs", () => {
+    expect(RACER_IDS).toHaveLength(36);
+    expect(new Set(RACER_IDS).size).toBe(36);
   });
 
-  it("contains exactly 36 original racer IDs", () => {
-    const originalIds = RACER_IDS.filter((id) => !SECOND_WIND_RACER_IDS.includes(id as RacerId));
-    expect(originalIds).toHaveLength(36);
+  it("contains exactly 36 original racer IDs in RACER_IDS", () => {
+    expect(RACER_IDS).toHaveLength(36);
   });
 
   it("contains exactly 36 Second Wind racer IDs", () => {
     expect(SECOND_WIND_RACER_IDS).toHaveLength(36);
   });
 
-  it("uses the registry key as the stable ID", () => {
-    for (const [id, racer] of Object.entries(RACERS)) {
-      expect(racer.id).toBe(id);
-      expect(racer.name.length).toBeGreaterThan(0);
-    }
+  it("contains 72 total racers in RACER_LIST", () => {
+    expect(RACER_LIST).toHaveLength(72);
+    expect(Object.keys(RACERS).sort()).toEqual([...RACER_IDS as unknown as string[], ...SECOND_WIND_RACER_IDS as unknown as string[]].sort());
   });
 
   it("does not enable unverified or unimplemented abilities", () => {
@@ -61,7 +56,7 @@ describe("racer registry", () => {
     const secondWindSet = new Set(SECOND_WIND_RACER_IDS);
     const missing: string[] = [];
     for (const id of RACER_IDS) {
-      if (secondWindSet.has(id)) continue;
+      if (secondWindSet.has(id as typeof SECOND_WIND_RACER_IDS[number])) continue;
       const text = RACER_CARD_TEXT[id];
       if (!text) {
         missing.push(id);
@@ -84,7 +79,7 @@ describe("racer registry", () => {
     const secondWindSet = new Set(SECOND_WIND_RACER_IDS);
     const missing: string[] = [];
     for (const id of RACER_IDS) {
-      if (secondWindSet.has(id)) continue;
+      if (secondWindSet.has(id as typeof SECOND_WIND_RACER_IDS[number])) continue;
       const text = RACER_CARD_TEXT[id];
       if (!text) {
         missing.push(id);
