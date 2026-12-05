@@ -15,7 +15,7 @@ const custom = (
   timing: AbilityTiming,
   optional: boolean,
   handler: string,
-  options: DefinitionOptions = {}
+  options: DefinitionOptions = {},
 ): AbilityDefinition => ({
   id: customAbilityId(racerId, slot),
   racerId,
@@ -28,431 +28,2652 @@ const custom = (
   ...(options.actorOnly === undefined ? {} : { actorOnly: options.actorOnly }),
   ...(options.participantOnly === undefined
     ? {}
-    : { participantOnly: options.participantOnly })
+    : { participantOnly: options.participantOnly }),
 });
 
 export const CUSTOM_ABILITY_DEFINITIONS = [
-  custom("achilles", "main", "Marked Space", "on_stop", false, "achilles_marked", {
-    trigger: "MARKED_SPACE",
-    actorOnly: true
-  }),
-  custom("achilles", "roll_bonus", "+2 Die Rolls", "passive", false, "flat_roll_bonus_two", {
-    trigger: "MAIN_MOVE_MODIFIER"
-  }),
-  custom("acrobat", "main", "Acrobat", "start_turn", true, "acrobat_move_to_closest", {
-    trigger: "RACER_TURN_STARTED",
-    actorOnly: true
-  }),
-  custom("adventurer", "main", "Adventurer", "before_main_move", true, "adventurer_roll_d12", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
+  custom(
+    "achilles",
+    "main",
+    "Marked Space",
+    "on_stop",
+    false,
+    "achilles_marked",
+    {
+      trigger: "MARKED_SPACE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "achilles",
+    "roll_bonus",
+    "+2 Die Rolls",
+    "passive",
+    false,
+    "flat_roll_bonus_two",
+    {
+      trigger: "MAIN_MOVE_MODIFIER",
+    },
+  ),
+  custom(
+    "acrobat",
+    "main",
+    "Acrobat",
+    "start_turn",
+    true,
+    "acrobat_move_to_closest",
+    {
+      trigger: "RACER_TURN_STARTED",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "adventurer",
+    "main",
+    "Adventurer",
+    "before_main_move",
+    true,
+    "adventurer_roll_d12",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
   custom("ahool", "main", "Ahool", "on_stop", true, "ahool_swap", {
-    trigger: "MARKED_SPACE"
+    trigger: "MARKED_SPACE",
   }),
-  custom("air_elemental", "place", "Air Counters", "before_race", false, "air_elemental_place", {
-    trigger: "BEFORE_RACE"
-  }),
-  custom("air_elemental", "trap", "Air Counters", "on_stop", false, "air_elemental_trap", {
-    trigger: "RACER_STOPPED"
-  }),
+  custom(
+    "air_elemental",
+    "place",
+    "Air Counters",
+    "before_race",
+    false,
+    "air_elemental_place",
+    {
+      trigger: "BEFORE_RACE",
+    },
+  ),
+  custom(
+    "air_elemental",
+    "trap",
+    "Air Counters",
+    "on_stop",
+    false,
+    "air_elemental_trap",
+    {
+      trigger: "RACER_STOPPED",
+    },
+  ),
   custom("alien", "main", "Alien", "on_stop", false, "alien_gather", {
     trigger: "MARKED_SPACE",
-    actorOnly: true
+    actorOnly: true,
   }),
   custom("alligator", "main", "Alligator", "on_stop", true, "alligator_chomp", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
-  custom("allosaurus", "main", "Allosaurus", "on_move", false, "allosaurus_follow_four", {
-    trigger: "RACER_MOVED"
-  }),
-  custom("amazon", "main", "Amazon", "before_main_move", true, "advance_five_instead", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("amphisbaena", "main", "Amphisbaena", "start_turn", true, "amphisbaena_destroy_adjacent", {
-    trigger: "RACER_TURN_STARTED",
-    actorOnly: true
-  }),
-  custom("amphisbaena", "stop", "Amphisbaena", "on_stop", true, "amphisbaena_destroy_adjacent", {
-    trigger: "RACER_STOPPED"
-  }),
-  custom("android", "main", "Android", "before_main_move", false, "android_count_up", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("angel", "place", "Aura Counters", "before_race", false, "angel_place_auras", {
-    trigger: "BEFORE_RACE"
-  }),
-  custom("angel", "trap", "Aura Counters", "on_stop", false, "angel_aura_trigger", {
-    trigger: "RACER_STOPPED"
-  }),
-  custom("ant", "main", "Ant", "before_main_move", true, "ant_roll_d4_plus_one", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("apparition", "main", "Apparition", "start_turn", true, "apparition_advance_per_racer", {
-    trigger: "RACER_TURN_STARTED",
-    actorOnly: true
-  }),
-  custom("archer", "main", "Archer", "start_turn", true, "archer_destroy_three_ahead", {
-    trigger: "RACER_TURN_STARTED",
-    actorOnly: true
-  }),
-  custom("archer", "stop", "Archer", "on_stop", true, "archer_destroy_three_ahead", {
-    trigger: "RACER_STOPPED"
-  }),
-  custom("archivist", "main", "Archivist", "before_main_move", true, "archivist_roll_d10", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("argus", "main", "Argus", "start_turn", false, "argus_lose_crowded_turn", {
-    trigger: "RACER_TURN_STARTED",
-    actorOnly: true
-  }),
+  custom(
+    "allosaurus",
+    "main",
+    "Allosaurus",
+    "on_move",
+    false,
+    "allosaurus_follow_four",
+    {
+      trigger: "RACER_MOVED",
+    },
+  ),
+  custom(
+    "amazon",
+    "main",
+    "Amazon",
+    "before_main_move",
+    true,
+    "advance_five_instead",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "amphisbaena",
+    "main",
+    "Amphisbaena",
+    "start_turn",
+    true,
+    "amphisbaena_destroy_adjacent",
+    {
+      trigger: "RACER_TURN_STARTED",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "amphisbaena",
+    "stop",
+    "Amphisbaena",
+    "on_stop",
+    true,
+    "amphisbaena_destroy_adjacent",
+    {
+      trigger: "RACER_STOPPED",
+    },
+  ),
+  custom(
+    "android",
+    "main",
+    "Android",
+    "before_main_move",
+    false,
+    "android_count_up",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "angel",
+    "place",
+    "Aura Counters",
+    "before_race",
+    false,
+    "angel_place_auras",
+    {
+      trigger: "BEFORE_RACE",
+    },
+  ),
+  custom(
+    "angel",
+    "trap",
+    "Aura Counters",
+    "on_stop",
+    false,
+    "angel_aura_trigger",
+    {
+      trigger: "RACER_STOPPED",
+    },
+  ),
+  custom(
+    "ant",
+    "main",
+    "Ant",
+    "before_main_move",
+    true,
+    "ant_roll_d4_plus_one",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "apparition",
+    "main",
+    "Apparition",
+    "start_turn",
+    true,
+    "apparition_advance_per_racer",
+    {
+      trigger: "RACER_TURN_STARTED",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "archer",
+    "main",
+    "Archer",
+    "start_turn",
+    true,
+    "archer_destroy_three_ahead",
+    {
+      trigger: "RACER_TURN_STARTED",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "archer",
+    "stop",
+    "Archer",
+    "on_stop",
+    true,
+    "archer_destroy_three_ahead",
+    {
+      trigger: "RACER_STOPPED",
+    },
+  ),
+  custom(
+    "archivist",
+    "main",
+    "Archivist",
+    "before_main_move",
+    true,
+    "archivist_roll_d10",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "argus",
+    "main",
+    "Argus",
+    "start_turn",
+    false,
+    "argus_lose_crowded_turn",
+    {
+      trigger: "RACER_TURN_STARTED",
+      actorOnly: true,
+    },
+  ),
   custom("argus", "barrier", "Argus", "passive", false, "argus_block_passing"),
-  custom("aristocrat", "main", "Aristocrat", "before_race", false, "aristocrat_start_points", {
-    trigger: "BEFORE_RACE"
-  }),
-  custom("aristocrat", "share", "Aristocrat", "on_stop", false, "aristocrat_share_penalty", {
-    trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
-  }),
-  custom("armadillo", "main", "Armadillo", "passive", false, "armadillo_immune"),
-  custom("armadillo", "share", "Armadillo", "on_stop", false, "armadillo_share_advance", {
-    trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
-  }),
+  custom(
+    "aristocrat",
+    "main",
+    "Aristocrat",
+    "before_race",
+    false,
+    "aristocrat_start_points",
+    {
+      trigger: "BEFORE_RACE",
+    },
+  ),
+  custom(
+    "aristocrat",
+    "share",
+    "Aristocrat",
+    "on_stop",
+    false,
+    "aristocrat_share_penalty",
+    {
+      trigger: "RACERS_SHARE_SPACE",
+      participantOnly: true,
+    },
+  ),
+  custom(
+    "armadillo",
+    "main",
+    "Armadillo",
+    "passive",
+    false,
+    "armadillo_immune",
+  ),
+  custom(
+    "armadillo",
+    "share",
+    "Armadillo",
+    "on_stop",
+    false,
+    "armadillo_share_advance",
+    {
+      trigger: "RACERS_SHARE_SPACE",
+      participantOnly: true,
+    },
+  ),
   custom("assassin", "main", "Assassin", "before_race", true, "assassin_mark", {
-    trigger: "BEFORE_RACE"
+    trigger: "BEFORE_RACE",
   }),
-  custom("astronaut", "main", "Astronaut", "before_main_move", false, "astronaut_roll_3d20", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
+  custom(
+    "astronaut",
+    "main",
+    "Astronaut",
+    "before_main_move",
+    false,
+    "astronaut_roll_3d20",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
   custom("atlas", "start", "Atlas", "before_race", false, "atlas_start_at_22", {
-    trigger: "BEFORE_RACE"
+    trigger: "BEFORE_RACE",
   }),
-  custom("atlas", "move", "Atlas", "before_main_move", false, "atlas_advance_one", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
+  custom(
+    "atlas",
+    "move",
+    "Atlas",
+    "before_main_move",
+    false,
+    "atlas_advance_one",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
   custom("atlas", "floor", "Atlas", "passive", false, "atlas_floor"),
   custom("baker", "main", "Baker", "before_race", false, "baker_place_food", {
-    trigger: "BEFORE_RACE"
+    trigger: "BEFORE_RACE",
   }),
   custom("baker", "share", "Baker", "on_stop", false, "baker_share_food", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
-  custom("baker", "marked", "Baker", "on_stop", false, "baker_marked_give_food", {
-    trigger: "MARKED_SPACE",
-    actorOnly: true
-  }),
-  custom("banshee", "main", "Banshee", "start_turn", true, "banshee_move_behind", {
-    trigger: "RACER_TURN_STARTED",
-    actorOnly: true
-  }),
+  custom(
+    "baker",
+    "marked",
+    "Baker",
+    "on_stop",
+    false,
+    "baker_marked_give_food",
+    {
+      trigger: "MARKED_SPACE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "banshee",
+    "main",
+    "Banshee",
+    "start_turn",
+    true,
+    "banshee_move_behind",
+    {
+      trigger: "RACER_TURN_STARTED",
+      actorOnly: true,
+    },
+  ),
   custom("bard", "main", "Bard", "on_roll", true, "bard_move_on_six", {
-    trigger: "MAIN_MOVE_ROLLED"
+    trigger: "MAIN_MOVE_ROLLED",
   }),
   custom("baron", "main", "Baron", "on_stop", false, "baron_marked_gain", {
     trigger: "MARKED_SPACE",
-    actorOnly: true
+    actorOnly: true,
   }),
   custom("baron", "share", "Baron", "on_stop", false, "baron_share_penalty", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
-  custom("baronet", "main", "Baronet", "on_stop", false, "baronet_marked_penalty", {
-    trigger: "MARKED_SPACE",
-    actorOnly: true
-  }),
-  custom("baronet", "share", "Baronet", "on_stop", false, "baronet_share_gain", {
-    trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
-  }),
-  custom("basilisk", "main", "Basilisk", "on_stop", true, "basilisk_destroy_sharers", {
-    trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
-  }),
-  custom("bear", "place", "Food Counters", "before_race", false, "bear_place_food", {
-    trigger: "BEFORE_RACE"
-  }),
-  custom("bear", "pickup", "Food Counters", "on_stop", false, "bear_food_pickup", {
-    trigger: "RACER_STOPPED"
-  }),
+  custom(
+    "baronet",
+    "main",
+    "Baronet",
+    "on_stop",
+    false,
+    "baronet_marked_penalty",
+    {
+      trigger: "MARKED_SPACE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "baronet",
+    "share",
+    "Baronet",
+    "on_stop",
+    false,
+    "baronet_share_gain",
+    {
+      trigger: "RACERS_SHARE_SPACE",
+      participantOnly: true,
+    },
+  ),
+  custom(
+    "basilisk",
+    "main",
+    "Basilisk",
+    "on_stop",
+    true,
+    "basilisk_destroy_sharers",
+    {
+      trigger: "RACERS_SHARE_SPACE",
+      participantOnly: true,
+    },
+  ),
+  custom(
+    "bear",
+    "place",
+    "Food Counters",
+    "before_race",
+    false,
+    "bear_place_food",
+    {
+      trigger: "BEFORE_RACE",
+    },
+  ),
+  custom(
+    "bear",
+    "pickup",
+    "Food Counters",
+    "on_stop",
+    false,
+    "bear_food_pickup",
+    {
+      trigger: "RACER_STOPPED",
+    },
+  ),
   custom("beetle", "main", "Beetle", "on_stop", true, "beetle_roll_d4", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
-  custom("behemoth", "main", "Behemoth", "before_main_move", false, "behemoth_roll_d10_minus_one", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("beipiaosaurus", "main", "Beipiaosaurus", "on_move", false, "beipiaosaurus_follow_two", {
-    trigger: "RACER_MOVED"
-  }),
-  custom("bigfoot", "start", "Bigfoot", "before_race", false, "bigfoot_displace_start", {
-    trigger: "BEFORE_RACE"
-  }),
-  custom("bigfoot", "roll_bonus", "Bigfoot", "passive", false, "flat_roll_bonus_six", {
-    trigger: "MAIN_MOVE_MODIFIER"
-  }),
-  custom("birds_of_paradise", "main", "Birds of Paradise", "before_race", false, "birds_start_on_d12", {
-    trigger: "BEFORE_RACE"
-  }),
+  custom(
+    "behemoth",
+    "main",
+    "Behemoth",
+    "before_main_move",
+    false,
+    "behemoth_roll_d10_minus_one",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "beipiaosaurus",
+    "main",
+    "Beipiaosaurus",
+    "on_move",
+    false,
+    "beipiaosaurus_follow_two",
+    {
+      trigger: "RACER_MOVED",
+    },
+  ),
+  custom(
+    "bigfoot",
+    "start",
+    "Bigfoot",
+    "before_race",
+    false,
+    "bigfoot_displace_start",
+    {
+      trigger: "BEFORE_RACE",
+    },
+  ),
+  custom(
+    "bigfoot",
+    "roll_bonus",
+    "Bigfoot",
+    "passive",
+    false,
+    "flat_roll_bonus_six",
+    {
+      trigger: "MAIN_MOVE_MODIFIER",
+    },
+  ),
+  custom(
+    "birds_of_paradise",
+    "main",
+    "Birds of Paradise",
+    "before_race",
+    false,
+    "birds_start_on_d12",
+    {
+      trigger: "BEFORE_RACE",
+    },
+  ),
   custom("blob", "main", "Blob", "on_stop", false, "blob_place_counter", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
-  custom("bouncer", "main", "Bouncer", "on_stop", false, "bouncer_push_or_roll", {
-    trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
-  }),
-  custom("bounty_hunter", "main", "Bounty Hunter", "before_race", false, "bounty_hunter_choose", {
-    trigger: "BEFORE_RACE"
-  }),
-  custom("bounty_hunter", "share", "Bounty Hunter", "on_stop", false, "bounty_hunter_claim", {
-    trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
-  }),
+  custom(
+    "bouncer",
+    "main",
+    "Bouncer",
+    "on_stop",
+    false,
+    "bouncer_push_or_roll",
+    {
+      trigger: "RACERS_SHARE_SPACE",
+      participantOnly: true,
+    },
+  ),
+  custom(
+    "bounty_hunter",
+    "main",
+    "Bounty Hunter",
+    "before_race",
+    false,
+    "bounty_hunter_choose",
+    {
+      trigger: "BEFORE_RACE",
+    },
+  ),
+  custom(
+    "bounty_hunter",
+    "share",
+    "Bounty Hunter",
+    "on_stop",
+    false,
+    "bounty_hunter_claim",
+    {
+      trigger: "RACERS_SHARE_SPACE",
+      participantOnly: true,
+    },
+  ),
   custom("bride", "main", "Bride", "on_stop", false, "bride_share_space", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
-  custom("brownie", "main", "Brownie", "before_main_move", false, "brownie_step_to_eight", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("bunny", "main", "Bunny", "before_main_move", true, "advance_three_instead", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("bunyip", "main", "Bunyip", "on_stop", true, "bunyip_push_back_three", {
-    trigger: "MARKED_SPACE",
-    actorOnly: true
-  }),
-  custom("burning_man", "start", "Burning Man", "before_race", false, "burning_man_start_at_eight", {
-    trigger: "BEFORE_RACE"
-  }),
-  custom("burning_man", "passed", "Burning Man", "on_pass", false, "burning_man_lose_race", {
-    trigger: "RACER_PASSED"
-  }),
-  custom("butcher", "main", "Butcher", "on_stop", false, "butcher_share_space", {
-    trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
-  }),
-  custom("butterfly", "main", "Butterfly", "before_main_move", true, "butterfly_roll_d4_plus_three", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
+  custom(
+    "brownie",
+    "main",
+    "Brownie",
+    "before_main_move",
+    false,
+    "brownie_step_to_eight",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "bunny",
+    "main",
+    "Bunny",
+    "before_main_move",
+    true,
+    "advance_three_instead",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "bunyip",
+    "main",
+    "Bunyip",
+    "on_stop",
+    true,
+    "bunyip_push_back_three",
+    {
+      trigger: "MARKED_SPACE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "burning_man",
+    "start",
+    "Burning Man",
+    "before_race",
+    false,
+    "burning_man_start_at_eight",
+    {
+      trigger: "BEFORE_RACE",
+    },
+  ),
+  custom(
+    "burning_man",
+    "passed",
+    "Burning Man",
+    "on_pass",
+    false,
+    "burning_man_lose_race",
+    {
+      trigger: "RACER_PASSED",
+    },
+  ),
+  custom(
+    "butcher",
+    "main",
+    "Butcher",
+    "on_stop",
+    false,
+    "butcher_share_space",
+    {
+      trigger: "RACERS_SHARE_SPACE",
+      participantOnly: true,
+    },
+  ),
+  custom(
+    "butterfly",
+    "main",
+    "Butterfly",
+    "before_main_move",
+    true,
+    "butterfly_roll_d4_plus_three",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
   custom("canary", "main", "Canary", "passive", false, "copy_lead_ability"),
-  custom("caterpillar", "main", "Caterpillar", "before_main_move", true, "caterpillar_conditional", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
+  custom(
+    "caterpillar",
+    "main",
+    "Caterpillar",
+    "before_main_move",
+    true,
+    "caterpillar_conditional",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
   custom("cecaelia", "main", "Cecaelia", "on_roll", false, "cecaelia_shift", {
-    trigger: "MAIN_MOVE_ROLLED"
+    trigger: "MAIN_MOVE_ROLLED",
   }),
-  custom("centipede", "main", "Centipede", "before_main_move", false, "centipede_d20", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("chameleon", "main", "Chameleon", "before_race", false, "chameleon_copy", {
-    trigger: "BEFORE_RACE"
-  }),
+  custom(
+    "centipede",
+    "main",
+    "Centipede",
+    "before_main_move",
+    false,
+    "centipede_d20",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "chameleon",
+    "main",
+    "Chameleon",
+    "before_race",
+    false,
+    "chameleon_copy",
+    {
+      trigger: "BEFORE_RACE",
+    },
+  ),
   custom("chaos", "main", "Chaos", "on_stop", true, "chaos_rotate", {
     trigger: "MARKED_SPACE",
-    actorOnly: true
+    actorOnly: true,
   }),
   custom("chef", "place", "Chef", "before_race", false, "chef_place_food", {
-    trigger: "BEFORE_RACE"
+    trigger: "BEFORE_RACE",
   }),
   custom("chef", "share", "Chef", "on_stop", false, "chef_share_food", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
   custom("chef", "marked", "Chef", "on_stop", false, "chef_marked_food", {
     trigger: "MARKED_SPACE",
-    actorOnly: true
+    actorOnly: true,
   }),
   custom("chief", "main", "Chief", "on_roll", true, "chief_reroll_two", {
     trigger: "MAIN_MOVE_ROLLED",
-    actorOnly: true
+    actorOnly: true,
   }),
-  custom("chicken", "main", "Chicken", "before_main_move", false, "chicken_roll_d8", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("chicken", "share", "Chicken", "on_stop", false, "chicken_share_back", {
-    trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
-  }),
-  custom("chihuahua", "place", "Chihuahua", "before_race", false, "chihuahua_ankles", {
-    trigger: "BEFORE_RACE"
-  }),
-  custom("chihuahua", "share", "Chihuahua", "on_stop", false, "chihuahua_share", {
-    trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
-  }),
+  custom(
+    "chicken",
+    "main",
+    "Chicken",
+    "before_main_move",
+    false,
+    "chicken_roll_d8",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "chicken",
+    "share",
+    "Chicken",
+    "on_stop",
+    false,
+    "chicken_share_back",
+    {
+      trigger: "RACERS_SHARE_SPACE",
+      participantOnly: true,
+    },
+  ),
+  custom(
+    "chihuahua",
+    "place",
+    "Chihuahua",
+    "before_race",
+    false,
+    "chihuahua_ankles",
+    {
+      trigger: "BEFORE_RACE",
+    },
+  ),
+  custom(
+    "chihuahua",
+    "share",
+    "Chihuahua",
+    "on_stop",
+    false,
+    "chihuahua_share",
+    {
+      trigger: "RACERS_SHARE_SPACE",
+      participantOnly: true,
+    },
+  ),
   custom("chimera", "main", "Chimera", "on_stop", false, "chimera_battle", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
-  custom("chinese_dragon", "main", "Chinese Dragon", "before_main_move", true, "chinese_dragon_move", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("chupacabra", "main", "Chupacabra", "start_turn", true, "chupacabra_start", {
-    trigger: "RACER_TURN_STARTED",
-    actorOnly: true
-  }),
-  custom("chupacabra", "share", "Chupacabra", "on_stop", false, "chupacabra_share", {
-    trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
-  }),
-  custom("cicada", "main", "Cicada", "before_main_move", true, "cicada_advance", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
+  custom(
+    "chinese_dragon",
+    "main",
+    "Chinese Dragon",
+    "before_main_move",
+    true,
+    "chinese_dragon_move",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "chupacabra",
+    "main",
+    "Chupacabra",
+    "start_turn",
+    true,
+    "chupacabra_start",
+    {
+      trigger: "RACER_TURN_STARTED",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "chupacabra",
+    "share",
+    "Chupacabra",
+    "on_stop",
+    false,
+    "chupacabra_share",
+    {
+      trigger: "RACERS_SHARE_SPACE",
+      participantOnly: true,
+    },
+  ),
+  custom(
+    "cicada",
+    "main",
+    "Cicada",
+    "before_main_move",
+    true,
+    "cicada_advance",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
   custom("cicada", "skip", "Cicada", "start_turn", false, "cicada_skip", {
     trigger: "RACER_TURN_STARTED",
-    actorOnly: true
+    actorOnly: true,
   }),
   custom("cleric", "main", "Cleric", "on_stop", true, "cleric_share", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
   custom("clone", "place", "Clone", "before_race", false, "clone_place", {
-    trigger: "BEFORE_RACE"
+    trigger: "BEFORE_RACE",
   }),
   custom("clone", "roll", "Clone", "start_turn", false, "clone_roll", {
     trigger: "RACER_TURN_STARTED",
-    actorOnly: true
+    actorOnly: true,
   }),
   custom("clown", "main", "Clown", "on_turn_end", false, "clown_switch", {
     trigger: "RACER_TURN_ENDED",
-    actorOnly: true
+    actorOnly: true,
   }),
-  custom("clownfish", "main", "Clownfish", "on_turn_end", false, "clownfish_switch", {
-    trigger: "RACER_TURN_ENDED",
-    actorOnly: true
-  }),
-  custom("cobra", "main", "Cobra", "on_move", false, "cobra_destroy_two_ahead", {
-    trigger: "RACER_STOPPED",
-    actorOnly: false
-  }),
+  custom(
+    "clownfish",
+    "main",
+    "Clownfish",
+    "on_turn_end",
+    false,
+    "clownfish_switch",
+    {
+      trigger: "RACER_TURN_ENDED",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "cobra",
+    "main",
+    "Cobra",
+    "on_move",
+    false,
+    "cobra_destroy_two_ahead",
+    {
+      trigger: "RACER_STOPPED",
+      actorOnly: false,
+    },
+  ),
   custom("cockroach", "main", "Cockroach", "on_stop", true, "cockroach_roll", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
-  custom("cockroach", "skip", "Cockroach", "start_turn", false, "cockroach_skip", {
-    trigger: "RACER_TURN_STARTED",
-    actorOnly: true
-  }),
+  custom(
+    "cockroach",
+    "skip",
+    "Cockroach",
+    "start_turn",
+    false,
+    "cockroach_skip",
+    {
+      trigger: "RACER_TURN_STARTED",
+      actorOnly: true,
+    },
+  ),
   custom("cocoon", "start", "Cocoon", "before_race", false, "cocoon_start", {
-    trigger: "BEFORE_RACE"
+    trigger: "BEFORE_RACE",
   }),
   custom("cocoon", "hold", "Cocoon", "before_main_move", false, "cocoon_hold", {
     trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
+    actorOnly: true,
   }),
   custom("cocoon", "passed", "Cocoon", "on_pass", false, "cocoon_passed", {
-    trigger: "RACER_PASSED"
+    trigger: "RACER_PASSED",
   }),
   custom("conch", "main", "Conch", "before_race", false, "conch_start", {
-    trigger: "BEFORE_RACE"
+    trigger: "BEFORE_RACE",
   }),
   custom("conjurer", "main", "Conjurer", "on_roll", true, "conjurer_reroll", {
     trigger: "MAIN_MOVE_ROLLED",
-    actorOnly: true
+    actorOnly: true,
   }),
-  custom("conjurer", "reset", "Conjurer", "start_turn", false, "conjurer_reset", {
-    trigger: "RACER_TURN_STARTED",
-    actorOnly: true
-  }),
+  custom(
+    "conjurer",
+    "reset",
+    "Conjurer",
+    "start_turn",
+    false,
+    "conjurer_reset",
+    {
+      trigger: "RACER_TURN_STARTED",
+      actorOnly: true,
+    },
+  ),
   custom("cop", "main", "Cop", "on_pass", false, "cop_ticket", {
-    trigger: "RACER_PASSED"
+    trigger: "RACER_PASSED",
   }),
   custom("cop", "penalty", "Cop", "passive", false, "cop_ticket_penalty", {
-    trigger: "MAIN_MOVE_MODIFIER"
+    trigger: "MAIN_MOVE_MODIFIER",
   }),
   custom("cowgirl", "main", "Cowgirl", "on_roll", true, "cowgirl_advance", {
-    trigger: "MAIN_MOVE_ROLLED"
+    trigger: "MAIN_MOVE_ROLLED",
   }),
   custom("coyote", "share", "Coyote", "on_stop", false, "coyote_share", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
   custom("coyote", "marked", "Coyote", "on_stop", false, "coyote_marked", {
     trigger: "MARKED_SPACE",
-    actorOnly: true
+    actorOnly: true,
   }),
-  custom("cricket", "main", "Cricket", "before_main_move", true, "cricket_d4_plus_two", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
+  custom(
+    "cricket",
+    "main",
+    "Cricket",
+    "before_main_move",
+    true,
+    "cricket_d4_plus_two",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
   custom("crocodile", "main", "Crocodile", "on_stop", true, "crocodile_chomp", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
   custom("crusader", "main", "Crusader", "on_stop", false, "crusader_battle", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
-  custom("cthulhu", "extra_finish", "Cthulhu", "on_stop", false, "cthulhu_extra_finish", {
-    trigger: "RACER_STOPPED"
-  }),
+  custom(
+    "cthulhu",
+    "extra_finish",
+    "Cthulhu",
+    "on_stop",
+    false,
+    "cthulhu_extra_finish",
+    {
+      trigger: "RACER_STOPPED",
+    },
+  ),
   custom("cthulhu", "awaken", "Cthulhu", "on_move", false, "cthulhu_awaken", {
-    trigger: "RACER_FINISHED"
+    trigger: "RACER_FINISHED",
   }),
-  custom("cthulhu", "advance", "Cthulhu", "before_main_move", true, "cthulhu_advance", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("cultist", "main", "Cultist", "passive", false, "cultist_exact_finish"),
+  custom(
+    "cthulhu",
+    "advance",
+    "Cthulhu",
+    "before_main_move",
+    true,
+    "cthulhu_advance",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "cultist",
+    "main",
+    "Cultist",
+    "passive",
+    false,
+    "cultist_exact_finish",
+  ),
   custom("cupid", "main", "Cupid", "on_stop", true, "cupid_share", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
-  custom("cyborg", "main", "Cyborg", "before_main_move", false, "cyborg_alternate", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
+  custom(
+    "cyborg",
+    "main",
+    "Cyborg",
+    "before_main_move",
+    false,
+    "cyborg_alternate",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
   custom("cyclops", "main", "Cyclops", "on_roll", false, "cyclops_ones", {
-    trigger: "MAIN_MOVE_ROLLED"
+    trigger: "MAIN_MOVE_ROLLED",
   }),
-  custom("dalmatian", "main", "Dalmatian", "before_main_move", false, "dalmatian_total", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
+  custom(
+    "dalmatian",
+    "main",
+    "Dalmatian",
+    "before_main_move",
+    false,
+    "dalmatian_total",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
   custom("dame", "main", "Dame", "on_stop", false, "dame_share", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
-  custom("dancing_hut", "main", "Dancing Hut", "on_stop", false, "dancing_hut_guess", {
+  custom(
+    "dancing_hut",
+    "main",
+    "Dancing Hut",
+    "on_stop",
+    false,
+    "dancing_hut_guess",
+    {
+      trigger: "RACERS_SHARE_SPACE",
+      participantOnly: true,
+    },
+  ),
+  custom(
+    "daredevil",
+    "main",
+    "Daredevil",
+    "before_main_move",
+    false,
+    "daredevil_d4",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "daredevil",
+    "bonus",
+    "Daredevil",
+    "on_move",
+    false,
+    "daredevil_bonus",
+    {
+      trigger: "RACER_FINISHED",
+    },
+  ),
+  custom(
+    "dark_elf",
+    "main",
+    "Dark Elf",
+    "before_main_move",
+    false,
+    "dark_elf_d12",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "dealer",
+    "main",
+    "Dealer",
+    "before_main_move",
+    false,
+    "dealer_discard",
+    {
+      trigger: "BEFORE_MAIN_MOVE",
+      actorOnly: true,
+    },
+  ),
+  custom(
+    "death_worm",
+    "main",
+    "Death Worm",
+    "on_stop",
+    false,
+    "death_worm_battle",
+    {
+      trigger: "RACERS_SHARE_SPACE",
+      participantOnly: true,
+    },
+  ),
+  // Fan cards from pages 11-20
+  custom(
+    "delivery_woman",
+    "main",
+    "Marked Space",
+    "on_stop",
+    false,
+    "delivery_woman_marked",
+    { trigger: "MARKED_SPACE", actorOnly: true },
+  ),
+  custom("demon", "main", "Start Of Turn", "start_turn", true, "demon_choose", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom("demon", "apply", "Start Of Turn", "passive", false, "demon_apply", {
+    trigger: "RACER_TURN_STARTED",
+  }),
+  custom(
+    "detective",
+    "place",
+    "Race Start",
+    "before_race",
+    false,
+    "detective_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "detective",
+    "move",
+    "Race Start",
+    "before_main_move",
+    true,
+    "detective_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "detective",
+    "clue",
+    "Race Start",
+    "on_stop",
+    false,
+    "detective_clue",
+    { trigger: "RACER_STOPPED", actorOnly: true },
+  ),
+  custom("devil", "main", "Start Of Turn", "start_turn", true, "devil_choose", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom("devil", "apply", "Start Of Turn", "passive", false, "devil_apply", {
+    trigger: "RACER_TURN_STARTED",
+  }),
+  custom("djinn", "place", "Race Start", "before_race", false, "djinn_place", {
+    trigger: "BEFORE_RACE",
+  }),
+  custom("djinn", "spend", "Race Start", "start_turn", false, "djinn_spend", {
+    trigger: "RACER_TURN_STARTED",
+  }),
+  custom("djinn", "finish", "Race Start", "on_move", false, "djinn_finish", {
+    trigger: "RACER_FINISHED",
+    actorOnly: true,
+  }),
+  custom("doctor", "main", "Passive", "passive", false, "doctor_protect"),
+  custom("doctor", "share", "Passive", "on_stop", false, "doctor_share", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
+    participantOnly: true,
   }),
-  custom("daredevil", "main", "Daredevil", "before_main_move", false, "daredevil_d4", {
+  custom(
+    "doomsayer",
+    "main",
+    "Start Of Turn",
+    "start_turn",
+    true,
+    "doomsayer_choose",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom(
+    "doomsayer",
+    "check",
+    "Start Of Turn",
+    "on_roll",
+    false,
+    "doomsayer_check",
+    { trigger: "MAIN_MOVE_ROLLED" },
+  ),
+  custom(
+    "doppleganger",
+    "main",
+    "Mandatory",
+    "start_turn",
+    false,
+    "doppleganger_copy",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom(
+    "dragon",
+    "main",
+    "Start Of Turn",
+    "start_turn",
+    true,
+    "dragon_push_leader",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom(
+    "dr_jeckyll",
+    "main",
+    "Passive",
+    "before_main_move",
+    true,
+    "dr_jeckyll_advance",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("druid", "main", "Passive", "passive", false, "druid_advance", {
+    trigger: "ABILITY_ACTIVATED",
+  }),
+  custom(
+    "duchess",
+    "start",
+    "Race Start",
+    "before_race",
+    false,
+    "duchess_start",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "duchess",
+    "marked",
+    "Race Start",
+    "on_stop",
+    false,
+    "duchess_marked",
+    { trigger: "MARKED_SPACE" },
+  ),
+  custom(
+    "duchess",
+    "finish",
+    "Race Start",
+    "on_move",
+    false,
+    "duchess_finish",
+    { trigger: "RACER_FINISHED", actorOnly: true },
+  ),
+  custom("dude", "main", "Passive", "on_roll", true, "dude_advance", {
+    trigger: "MAIN_MOVE_ROLLED",
+  }),
+  custom("dudette", "main", "Passive", "on_roll", true, "dudette_advance", {
+    trigger: "MAIN_MOVE_ROLLED",
+  }),
+  custom("duke", "place", "Race Start", "before_race", false, "duke_place", {
+    trigger: "BEFORE_RACE",
+  }),
+  custom("duke", "collect", "Race Start", "on_stop", false, "duke_collect", {
+    trigger: "RACER_STOPPED",
+  }),
+  custom(
+    "eagle",
+    "main",
+    "Mandatory",
+    "before_main_move",
+    false,
+    "eagle_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "earth_elemental",
+    "place",
+    "Race Start",
+    "before_race",
+    false,
+    "earth_elemental_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "earth_elemental",
+    "finish",
+    "Race Start",
+    "on_stop",
+    false,
+    "earth_elemental_finish",
+    { trigger: "RACER_STOPPED", actorOnly: true },
+  ),
+  custom(
+    "easter_bunny",
+    "place",
+    "Race Start",
+    "before_race",
+    false,
+    "easter_bunny_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "easter_bunny",
+    "find",
+    "Race Start",
+    "on_stop",
+    false,
+    "easter_bunny_find",
+    { trigger: "RACER_STOPPED" },
+  ),
+  custom("echo", "main", "Mandatory", "on_move", false, "echo_copy", {
+    trigger: "RACER_MOVED",
+  }),
+  custom("elf", "main", "Mandatory", "before_main_move", false, "elf_move", {
     trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
+    actorOnly: true,
   }),
-  custom("daredevil", "bonus", "Daredevil", "on_move", false, "daredevil_bonus", {
-    trigger: "RACER_FINISHED"
-  }),
-  custom("dark_elf", "main", "Dark Elf", "before_main_move", false, "dark_elf_d12", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("dealer", "main", "Dealer", "before_main_move", false, "dealer_discard", {
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true
-  }),
-  custom("death_worm", "main", "Death Worm", "on_stop", false, "death_worm_battle", {
+  custom(
+    "elpis",
+    "main",
+    "Start Of Turn",
+    "start_turn",
+    true,
+    "elpis_advance",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom("emperor", "main", "Battle", "on_stop", false, "emperor_battle", {
     trigger: "RACERS_SHARE_SPACE",
-    participantOnly: true
-  })
+    participantOnly: true,
+  }),
+  custom(
+    "ettin",
+    "main",
+    "Mandatory",
+    "before_main_move",
+    false,
+    "ettin_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "executioner",
+    "share",
+    "Mandatory",
+    "on_stop",
+    false,
+    "executioner_share",
+    { trigger: "RACERS_SHARE_SPACE", participantOnly: true },
+  ),
+  custom(
+    "executioner",
+    "reset",
+    "Mandatory",
+    "start_turn",
+    false,
+    "executioner_reset",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom("fairy", "main", "Share Space", "on_stop", true, "fairy_advance", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("familiar", "main", "Passive", "passive", false, "familiar_passive"),
+  custom("famine", "main", "Race Start", "before_race", false, "famine_start", {
+    trigger: "BEFORE_RACE",
+  }),
+  custom("bed_bug", "share", "Passive", "on_stop", false, "bed_bug_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("bed_bug", "trigger", "Passive", "on_stop", false, "bed_bug_trigger", {
+    trigger: "RACER_STOPPED",
+  }),
+  custom("bee", "main", "Share Space", "on_stop", false, "bee_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom(
+    "farmer",
+    "place",
+    "Race Start",
+    "before_race",
+    false,
+    "farmer_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom("farmer", "find", "Race Start", "on_stop", false, "farmer_find", {
+    trigger: "RACER_STOPPED",
+  }),
+  custom(
+    "farm_girl",
+    "place",
+    "Race Start",
+    "before_race",
+    false,
+    "farm_girl_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "farm_girl",
+    "find",
+    "Race Start",
+    "on_stop",
+    false,
+    "farm_girl_find",
+    { trigger: "RACER_STOPPED" },
+  ),
+  custom(
+    "father_time",
+    "main",
+    "Mandatory",
+    "start_turn",
+    false,
+    "father_time_count",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom("faun", "main", "Passive", "on_pass", true, "faun_push", {
+    trigger: "RACER_PASSED",
+  }),
+  custom(
+    "fire_elemental",
+    "place",
+    "Passive",
+    "before_race",
+    false,
+    "fire_elemental_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "fire_elemental",
+    "trap",
+    "Passive",
+    "on_stop",
+    false,
+    "fire_elemental_trap",
+    { trigger: "RACER_STOPPED" },
+  ),
+  custom("flea", "main", "Mandatory", "before_main_move", false, "flea_move", {
+    trigger: "BEFORE_MAIN_MOVE",
+    actorOnly: true,
+  }),
+  custom("flea", "marked", "Marked Space", "on_stop", false, "flea_marked", {
+    trigger: "MARKED_SPACE",
+    actorOnly: true,
+  }),
+  custom("fly", "main", "Mandatory", "before_main_move", false, "fly_move", {
+    trigger: "BEFORE_MAIN_MOVE",
+    actorOnly: true,
+  }),
+  custom(
+    "frankenstein",
+    "start",
+    "Mandatory",
+    "before_race",
+    false,
+    "frankenstein_start",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "frankenstein",
+    "move",
+    "Mandatory",
+    "before_main_move",
+    false,
+    "frankenstein_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "frankenstein",
+    "passed",
+    "Mandatory",
+    "on_pass",
+    false,
+    "frankenstein_passed",
+    { trigger: "RACER_PASSED" },
+  ),
+  custom(
+    "franklin",
+    "start",
+    "Mandatory",
+    "before_race",
+    false,
+    "franklin_start",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "franklin",
+    "move",
+    "Mandatory",
+    "start_turn",
+    false,
+    "franklin_move",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom("frog", "main", "Mandatory", "before_main_move", false, "frog_move", {
+    trigger: "BEFORE_MAIN_MOVE",
+    actorOnly: true,
+  }),
+  custom(
+    "frost_giant",
+    "main",
+    "Mandatory",
+    "passive",
+    false,
+    "frost_giant_modifier",
+    { trigger: "MAIN_MOVE_MODIFIER" },
+  ),
+  custom(
+    "gaia",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "gaia_warp",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "gangster",
+    "main",
+    "Passive",
+    "before_main_move",
+    true,
+    "gangster_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "gargoyle",
+    "lead",
+    "Start Of Turn",
+    "start_turn",
+    false,
+    "gargoyle_lead",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom(
+    "gargoyle",
+    "move",
+    "Start Of Turn",
+    "before_main_move",
+    true,
+    "gargoyle_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("geek", "main", "Mandatory", "before_main_move", false, "geek_move", {
+    trigger: "BEFORE_MAIN_MOVE",
+    actorOnly: true,
+  }),
+  custom("geek", "points", "Mandatory", "on_move", false, "geek_points", {
+    trigger: "RACER_FINISHED",
+    actorOnly: true,
+  }),
+  custom("geisha", "main", "Mandatory", "on_pass", false, "geisha_block", {
+    trigger: "RACER_PASSED",
+  }),
+  custom("general", "main", "Passive", "before_race", false, "general_start", {
+    trigger: "BEFORE_RACE",
+  }),
+  custom(
+    "genghis_khan",
+    "main",
+    "Passive",
+    "before_main_move",
+    true,
+    "genghis_khan_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("genie", "place", "Race Start", "before_race", false, "genie_place", {
+    trigger: "BEFORE_RACE",
+  }),
+  custom("genie", "spend", "Race Start", "start_turn", false, "genie_spend", {
+    trigger: "RACER_TURN_STARTED",
+  }),
+  custom("genie", "finish", "Race Start", "on_move", false, "genie_finish", {
+    trigger: "RACER_FINISHED",
+    actorOnly: true,
+  }),
+  custom("ghost", "main", "Passive", "start_turn", true, "ghost_move", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom("ghoul", "main", "Passive", "on_roll", true, "ghoul_advance", {
+    trigger: "MAIN_MOVE_ROLLED",
+  }),
+  custom(
+    "giant",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "giant_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "giant",
+    "skip",
+    "Instead Of Turn",
+    "start_turn",
+    false,
+    "giant_skip",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom(
+    "gilgamesh",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "gilgamesh_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("gladiator", "main", "Battle", "on_stop", false, "gladiator_battle", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("gnome", "main", "Mandatory", "on_roll", false, "gnome_modifier", {
+    trigger: "MAIN_MOVE_ROLLED",
+    actorOnly: true,
+  }),
+  custom("gnome", "share", "Share Space", "on_stop", false, "gnome_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("goblin", "main", "Passive", "on_stop", false, "goblin_battle", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom(
+    "golem",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "golem_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "gorilla",
+    "main",
+    "Mandatory",
+    "before_main_move",
+    false,
+    "gorilla_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "grandma",
+    "place",
+    "Race Start",
+    "before_race",
+    false,
+    "grandma_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom("grandma", "spend", "Race Start", "on_roll", false, "grandma_spend", {
+    trigger: "MAIN_MOVE_ROLLED",
+  }),
+  custom("grandpa", "main", "Passive", "start_turn", false, "grandpa_debuff", {
+    trigger: "RACER_TURN_STARTED",
+  }),
+  custom(
+    "grasshopper",
+    "main",
+    "Share Space",
+    "on_stop",
+    false,
+    "grasshopper_share",
+    { trigger: "RACERS_SHARE_SPACE", participantOnly: true },
+  ),
+  custom("greek", "pick", "Race Start", "before_race", false, "greek_pick", {
+    trigger: "BEFORE_RACE",
+  }),
+  custom("greek", "check", "Race Start", "on_move", false, "greek_check", {
+    trigger: "RACER_FINISHED",
+  }),
+  custom("gremlin", "main", "Passive", "on_move", false, "gremlin_finish", {
+    trigger: "RACER_FINISHED",
+  }),
+  custom("grenadier", "main", "Passive", "start_turn", true, "grenadier_bomb", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom("griffin", "main", "Passive", "on_move", false, "griffin_finish", {
+    trigger: "RACER_FINISHED",
+  }),
+  custom("groom", "main", "Share Space", "on_stop", false, "groom_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom(
+    "gunslinger",
+    "main",
+    "Mandatory",
+    "on_stop",
+    false,
+    "gunslinger_battle",
+    { trigger: "RACERS_SHARE_SPACE", participantOnly: true },
+  ),
+  custom(
+    "gymnast",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "gymnast_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "haetae",
+    "main",
+    "Start Of Turn",
+    "start_turn",
+    true,
+    "haetae_choose",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom("haetae", "check", "Start Of Turn", "on_roll", false, "haetae_check", {
+    trigger: "MAIN_MOVE_ROLLED",
+  }),
+  custom("harpy", "main", "Mandatory", "on_stop", false, "harpy_push", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom(
+    "headless_horseman",
+    "main",
+    "Passive",
+    "before_main_move",
+    true,
+    "headless_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "helen_of_troy",
+    "pick",
+    "Mandatory",
+    "before_race",
+    false,
+    "helen_pick",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "helen_of_troy",
+    "share",
+    "Mandatory",
+    "on_stop",
+    false,
+    "helen_share",
+    { trigger: "RACERS_SHARE_SPACE" },
+  ),
+  custom(
+    "hercules",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "hercules_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "hercules",
+    "skip",
+    "Instead Of Turn",
+    "start_turn",
+    false,
+    "hercules_skip",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom("hermes", "main", "Start Of Turn", "start_turn", true, "hermes_move", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom(
+    "hippie",
+    "place",
+    "Race Start",
+    "before_race",
+    false,
+    "hippie_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "hippie",
+    "trigger",
+    "Race Start",
+    "on_stop",
+    false,
+    "hippie_trigger",
+    { trigger: "RACER_STOPPED" },
+  ),
+  custom(
+    "historian",
+    "main",
+    "Race Start",
+    "passive",
+    false,
+    "historian_passive",
+  ),
+  custom(
+    "honey_badger",
+    "main",
+    "Passive",
+    "passive",
+    false,
+    "honey_badger_immune",
+  ),
+  custom(
+    "horse",
+    "main",
+    "Mandatory",
+    "before_main_move",
+    false,
+    "horse_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "horsefly",
+    "main",
+    "Mandatory",
+    "before_main_move",
+    false,
+    "horsefly_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("hydra", "main", "Mandatory", "on_stop", false, "hydra_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("imp", "main", "Passive", "start_turn", true, "imp_copy", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom(
+    "invisible_man",
+    "main",
+    "Mandatory",
+    "start_turn",
+    false,
+    "invisible_man_count",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom(
+    "it_guy",
+    "start",
+    "Race Start",
+    "before_race",
+    false,
+    "it_guy_start",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom("it_guy", "toggle", "Race Start", "on_stop", false, "it_guy_toggle", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("it_guy", "finish", "Race Start", "on_move", false, "it_guy_finish", {
+    trigger: "RACER_FINISHED",
+    actorOnly: true,
+  }),
+  custom(
+    "jabberwock",
+    "main",
+    "Passive",
+    "on_roll",
+    false,
+    "jabberwock_finish",
+    { trigger: "MAIN_MOVE_ROLLED" },
+  ),
+  custom(
+    "jack_frost",
+    "main",
+    "Mandatory",
+    "passive",
+    false,
+    "jack_frost_modifier",
+    { trigger: "MAIN_MOVE_MODIFIER" },
+  ),
+  custom(
+    "jester",
+    "main",
+    "Mandatory",
+    "before_main_move",
+    false,
+    "jester_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "joker",
+    "main",
+    "Mandatory",
+    "before_main_move",
+    false,
+    "joker_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "juggernaut",
+    "main",
+    "Passive",
+    "before_main_move",
+    true,
+    "juggernaut_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  // Fan cards from pages 21–30
+  custom("kappa", "main", "Mandatory", "passive", false, "kappa_noop"),
+  custom(
+    "king",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    false,
+    "king_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("king", "roll", "Roll 1 Or 2", "on_roll", false, "king_roll", {
+    trigger: "MAIN_MOVE_ROLLED",
+  }),
+  custom(
+    "king_henry",
+    "main",
+    "Share Space",
+    "on_stop",
+    false,
+    "king_henry_share",
+    { trigger: "RACERS_SHARE_SPACE", participantOnly: true },
+  ),
+  custom("knight", "main", "Battles", "on_stop", false, "knight_battle", {
+    trigger: "RACERS_SHARE_SPACE",
+  }),
+  custom(
+    "kobold",
+    "move",
+    "Instead Of Turn",
+    "before_main_move",
+    false,
+    "kobold_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("kobold", "battle", "Battle", "on_stop", false, "kobold_battle", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("kraken_2", "main", "Pull Racers", "passive", true, "kraken_pull", {
+    trigger: "RACER_MOVED",
+  }),
+  custom("lady", "main", "Passive", "on_pass", false, "lady_pass", {
+    trigger: "RACER_PASSED",
+  }),
+  custom("ladybug", "main", "Share Space", "on_stop", true, "ladybug_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("lamia", "start", "Race Start", "before_race", false, "lamia_start", {
+    trigger: "BEFORE_RACE",
+  }),
+  custom("lamia", "share", "Share Space", "on_stop", false, "lamia_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom(
+    "leech",
+    "choose",
+    "Choose Player",
+    "before_race",
+    false,
+    "leech_choose",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom("leech", "skip", "Leech Movement", "start_turn", false, "leech_skip", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom(
+    "leech",
+    "follow",
+    "Leech Movement",
+    "on_move",
+    false,
+    "leech_follow",
+    { trigger: "RACER_MOVED" },
+  ),
+  custom(
+    "leprechaun",
+    "start",
+    "Pot Of Gold",
+    "before_race",
+    false,
+    "leprechaun_start",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "leprechaun",
+    "share",
+    "Give Pot Of Gold",
+    "on_stop",
+    true,
+    "leprechaun_share",
+    { trigger: "RACERS_SHARE_SPACE", participantOnly: true },
+  ),
+  custom(
+    "leprechaun",
+    "marked",
+    "Take Pot Of Gold",
+    "on_stop",
+    true,
+    "leprechaun_marked",
+    { trigger: "MARKED_SPACE", actorOnly: true },
+  ),
+  custom(
+    "leprechaun",
+    "finish",
+    "Trade Pot Of Gold",
+    "on_move",
+    false,
+    "leprechaun_finish",
+    { trigger: "RACER_FINISHED" },
+  ),
+  custom(
+    "leviathan",
+    "main",
+    "Start Of Turn",
+    "start_turn",
+    true,
+    "leviathan_gather",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom("lich", "mark", "Half Speed", "start_turn", false, "lich_mark", {
+    trigger: "RACER_TURN_STARTED",
+  }),
+  custom("lich", "clear", "Half Speed", "on_turn_end", false, "lich_clear", {
+    trigger: "RACER_TURN_ENDED",
+  }),
+  custom(
+    "lincoln",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    false,
+    "lincoln_roll",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("lion", "place", "Food Counters", "before_race", false, "lion_place", {
+    trigger: "BEFORE_RACE",
+  }),
+  custom("lion", "share", "Food Counters", "on_stop", false, "lion_stop", {
+    trigger: "RACER_STOPPED",
+  }),
+  custom("loki", "main", "Battle", "on_stop", true, "loki_battle", {
+    trigger: "RACERS_SHARE_SPACE",
+  }),
+  custom(
+    "mad_scientist",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    false,
+    "mad_scientist_roll",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("maggot", "main", "Race Start", "passive", false, "maggot_noop"),
+  custom(
+    "mammoth",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    false,
+    "mammoth_roll",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "mammoth",
+    "finish",
+    "Two Finishes",
+    "on_stop",
+    false,
+    "mammoth_double_finish",
+    { trigger: "RACER_STOPPED", actorOnly: true },
+  ),
+  custom(
+    "man_eating_plant",
+    "main",
+    "Devour",
+    "on_stop",
+    false,
+    "man_eating_plant_devour",
+    { trigger: "RACER_STOPPED" },
+  ),
+  custom("mania", "main", "Passive", "on_pass", false, "mania_pass", {
+    trigger: "RACER_PASSED",
+  }),
+  custom("manticore", "main", "Battle", "on_stop", false, "manticore_battle", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom(
+    "martial_artist",
+    "main",
+    "Passive",
+    "passive",
+    false,
+    "skip_occupied_spaces",
+  ),
+  custom(
+    "martian",
+    "main",
+    "Marked Space",
+    "on_stop",
+    false,
+    "martian_marked",
+    { trigger: "MARKED_SPACE", actorOnly: true },
+  ),
+  custom(
+    "mathematician",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    false,
+    "mathematician_roll",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "maverick",
+    "predict",
+    "Predict",
+    "start_turn",
+    true,
+    "maverick_predict",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom(
+    "maverick",
+    "apply",
+    "Prediction",
+    "on_roll",
+    false,
+    "maverick_apply",
+    { trigger: "MAIN_MOVE_ROLLED" },
+  ),
+  custom(
+    "mecha",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    false,
+    "mecha_roll",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("medic", "protect", "Medic", "passive", false, "medic_protect"),
+  custom("medic", "share", "Share Space", "on_stop", false, "medic_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("medusa", "main", "Share Space", "on_stop", false, "medusa_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom(
+    "merchant",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "merchant_swap",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "mermaid",
+    "main",
+    "Start Of Turn",
+    "start_turn",
+    true,
+    "mermaid_move",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom("midas", "share", "Gold Counters", "on_stop", false, "midas_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("midas", "bonus", "Gold Counters", "passive", false, "midas_bonus", {
+    trigger: "MAIN_MOVE_MODIFIER",
+  }),
+  custom(
+    "mindflayer",
+    "main",
+    "Battle",
+    "on_stop",
+    false,
+    "mindflayer_battle",
+    { trigger: "RACERS_SHARE_SPACE", participantOnly: true },
+  ),
+  custom(
+    "miner",
+    "place",
+    "Gold Nuggets",
+    "before_race",
+    false,
+    "miner_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "miner",
+    "collect",
+    "Gold Nuggets",
+    "on_stop",
+    false,
+    "miner_collect",
+    { trigger: "RACER_STOPPED" },
+  ),
+  custom(
+    "monk",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    false,
+    "monk_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("monk", "immune", "Monk", "passive", false, "monk_immune"),
+  custom("monkey", "skip", "Skip Turn", "start_turn", false, "monkey_skip", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom("monkey", "roll", "Low Rolls", "on_roll", false, "monkey_roll", {
+    trigger: "MAIN_MOVE_ROLLED",
+  }),
+  custom("monster", "main", "Share Space", "on_stop", false, "monster_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("montezuma", "main", "Battle", "on_stop", false, "montezuma_battle", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("mora", "main", "Share Space", "on_stop", false, "mora_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom(
+    "morpheus",
+    "start",
+    "Choose Numbers",
+    "start_turn",
+    false,
+    "morpheus_start",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom(
+    "morpheus",
+    "track",
+    "Choose Numbers",
+    "on_roll",
+    false,
+    "morpheus_track",
+    { trigger: "MAIN_MOVE_ROLLED" },
+  ),
+  custom(
+    "mother_nature",
+    "main",
+    "Start Of Turn",
+    "start_turn",
+    true,
+    "mother_nature_move",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom("mothman", "main", "Share Space", "passive", true, "mothman_move", {
+    trigger: "RACERS_SHARE_SPACE",
+  }),
+  custom(
+    "mummy",
+    "start",
+    "Curse Counters",
+    "before_race",
+    false,
+    "mummy_start",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom("mummy", "share", "Curse Counters", "on_stop", false, "mummy_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom(
+    "mummy",
+    "finish",
+    "Curse Counters",
+    "on_move",
+    false,
+    "mummy_finish",
+    { trigger: "RACER_FINISHED" },
+  ),
+  custom(
+    "muse",
+    "choose",
+    "Choose Player",
+    "before_race",
+    false,
+    "muse_choose",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "muse",
+    "check",
+    "Follow The Leader",
+    "start_turn",
+    false,
+    "muse_check",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom("napoleon", "main", "Passive", "on_pass", true, "napoleon_destroy", {
+    trigger: "RACER_PASSED",
+    actorOnly: true,
+  }),
+  custom(
+    "necromancer",
+    "main",
+    "Race Start",
+    "passive",
+    false,
+    "necromancer_noop",
+  ),
+  custom(
+    "necromancer_2",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "necromancer2_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "nightmare",
+    "move",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "nightmare_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "nightmare",
+    "share",
+    "Crowded Space",
+    "on_stop",
+    false,
+    "nightmare_share",
+    { trigger: "RACERS_SHARE_SPACE", participantOnly: true },
+  ),
+  custom(
+    "nike",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "nike_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("ninja", "main", "Passive", "passive", false, "skip_occupied_spaces"),
+  custom("ninja_2", "start", "Shadow", "start_turn", true, "ninja2_start", {
+    trigger: "RACER_TURN_STARTED",
+  }),
+  custom("ninja_2", "follow", "Shadow", "on_move", false, "ninja2_follow", {
+    trigger: "RACER_MOVED",
+  }),
+  custom(
+    "noble",
+    "start",
+    "Noble Points",
+    "before_race",
+    false,
+    "noble_start",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "noble",
+    "spend",
+    "Noble Points",
+    "before_main_move",
+    true,
+    "noble_spend",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("noble", "finish", "Noble Points", "on_move", false, "noble_finish", {
+    trigger: "RACER_FINISHED",
+  }),
+  custom(
+    "nostradamus",
+    "choose",
+    "Choose Player",
+    "before_race",
+    false,
+    "nostradamus_choose",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "nostradamus",
+    "check",
+    "Shadow Placement",
+    "on_move",
+    false,
+    "nostradamus_check",
+    { trigger: "RACER_FINISHED" },
+  ),
+  custom(
+    "nuckelavee",
+    "main",
+    "Share Space",
+    "on_stop",
+    false,
+    "nuckelavee_share",
+    { trigger: "RACERS_SHARE_SPACE", participantOnly: true },
+  ),
+  custom("nun", "main", "Share Space", "on_stop", false, "nun_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("nymph", "main", "Start Of Turn", "start_turn", true, "nymph_move", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom("nyx", "start", "Pass Everyone", "start_turn", false, "nyx_start", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom("nyx", "pass", "Pass Everyone", "on_pass", false, "nyx_pass", {
+    trigger: "RACER_PASSED",
+    actorOnly: true,
+  }),
+  custom(
+    "odin",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "odin_roll",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "odysseus",
+    "place",
+    "Trojan Horse",
+    "before_race",
+    false,
+    "odysseus_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "odysseus",
+    "move",
+    "Trojan Horse",
+    "start_turn",
+    false,
+    "odysseus_move",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom("ogre", "main", "Battle", "before_main_move", true, "ogre_battle", {
+    trigger: "BEFORE_MAIN_MOVE",
+    actorOnly: true,
+  }),
+  custom("oni", "main", "Battle", "before_main_move", true, "oni_battle", {
+    trigger: "BEFORE_MAIN_MOVE",
+    actorOnly: true,
+  }),
+  custom(
+    "oracle",
+    "guess",
+    "Guess A Roll",
+    "start_turn",
+    true,
+    "oracle_guess",
+    { trigger: "RACER_TURN_STARTED" },
+  ),
+  custom("oracle", "check", "Guess A Roll", "on_roll", false, "oracle_check", {
+    trigger: "MAIN_MOVE_ROLLED",
+  }),
+  custom(
+    "orangutan",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    false,
+    "orangutan_roll",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("orc", "main", "Battle", "on_stop", false, "orc_battle", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("orcus", "main", "Double Points", "on_move", false, "orcus_finish", {
+    trigger: "RACER_FINISHED",
+    actorOnly: true,
+  }),
+  custom(
+    "outlaw",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    false,
+    "outlaw_roll",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "pandora",
+    "place",
+    "Box Counter",
+    "before_race",
+    true,
+    "pandora_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom("pandora", "trap", "Box Counter", "on_stop", false, "pandora_trap", {
+    trigger: "RACER_STOPPED",
+  }),
+  custom(
+    "paratrooper",
+    "main",
+    "Race Start",
+    "before_race",
+    false,
+    "paratrooper_start",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "pestilence",
+    "main",
+    "Race Start",
+    "before_race",
+    false,
+    "pestilence_start",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "phantom",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "phantom_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom("pharaoh", "main", "Marked Space", "on_stop", true, "pharaoh_marked", {
+    trigger: "MARKED_SPACE",
+    actorOnly: true,
+  }),
+  custom(
+    "philosopher",
+    "main",
+    "Cancel Ability",
+    "on_ability",
+    false,
+    "philosopher_cancel",
+    { trigger: "ABILITY_ACTIVATED" },
+  ),
+  custom("pilgrim", "main", "Reroll Ones", "on_roll", true, "pilgrim_reroll", {
+    trigger: "MAIN_MOVE_ROLLED",
+  }),
+  custom("pilot", "place", "Airplane", "before_race", false, "pilot_place", {
+    trigger: "BEFORE_RACE",
+  }),
+  custom("pilot", "move", "Airplane", "start_turn", false, "pilot_move", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom("pilot", "share", "Airplane", "on_stop", false, "pilot_share", {
+    trigger: "RACER_STOPPED",
+    actorOnly: true,
+  }),
+  custom("piranha", "main", "Share Space", "on_stop", false, "piranha_share", {
+    trigger: "RACERS_SHARE_SPACE",
+    participantOnly: true,
+  }),
+  custom("pirate", "main", "Start Of Turn", "start_turn", true, "pirate_move", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom(
+    "plumber",
+    "place",
+    "Waste Counters",
+    "before_race",
+    false,
+    "plumber_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "plumber",
+    "trap",
+    "Waste Counters",
+    "on_stop",
+    false,
+    "plumber_trap",
+    { trigger: "RACER_STOPPED" },
+  ),
+  custom(
+    "pollution",
+    "place",
+    "Pollution Counters",
+    "before_race",
+    false,
+    "pollution_place",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "pollution",
+    "trap",
+    "Pollution Counters",
+    "on_stop",
+    false,
+    "pollution_trap",
+    { trigger: "RACER_STOPPED" },
+  ),
+  custom(
+    "poltergeist",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "poltergeist_move",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "porcupine",
+    "main",
+    "Share Space",
+    "on_stop",
+    false,
+    "porcupine_share",
+    { trigger: "RACERS_SHARE_SPACE", participantOnly: true },
+  ),
+  custom(
+    "poseidon",
+    "place",
+    "Water Counters",
+    "start_turn",
+    false,
+    "poseidon_place",
+    { trigger: "RACER_TURN_STARTED", actorOnly: true },
+  ),
+  custom(
+    "poseidon",
+    "slow",
+    "Water Counters",
+    "on_stop",
+    false,
+    "poseidon_slow",
+    { trigger: "RACER_STOPPED" },
+  ),
+  custom(
+    "postman",
+    "share",
+    "Mail Counters",
+    "on_stop",
+    false,
+    "postman_share",
+    { trigger: "RACERS_SHARE_SPACE", participantOnly: true },
+  ),
+  custom(
+    "postman",
+    "finish",
+    "Mail Counters",
+    "on_move",
+    false,
+    "postman_finish",
+    { trigger: "RACER_FINISHED" },
+  ),
+  custom("priest", "main", "Start Of Turn", "start_turn", true, "priest_move", {
+    trigger: "RACER_TURN_STARTED",
+    actorOnly: true,
+  }),
+  custom("prince", "main", "Passive", "on_roll", true, "prince_roll", {
+    trigger: "MAIN_MOVE_ROLLED",
+  }),
+  custom("princess", "main", "Passive", "on_roll", true, "princess_roll", {
+    trigger: "MAIN_MOVE_ROLLED",
+  }),
+  custom(
+    "prisoner",
+    "main",
+    "Race Start",
+    "before_race",
+    true,
+    "prisoner_choose",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "professor",
+    "main",
+    "Instead Of Turn",
+    "before_main_move",
+    true,
+    "professor_roll",
+    { trigger: "BEFORE_MAIN_MOVE", actorOnly: true },
+  ),
+  custom(
+    "prometheus",
+    "move",
+    "Follow One",
+    "on_move",
+    false,
+    "prometheus_follow",
+    { trigger: "RACER_MOVED" },
+  ),
+  custom(
+    "prometheus",
+    "warp",
+    "Follow One",
+    "on_move",
+    false,
+    "prometheus_follow",
+    { trigger: "RACER_WARPED" },
+  ),
+  custom(
+    "prophet",
+    "choose",
+    "Predict Winner",
+    "before_race",
+    false,
+    "prophet_choose",
+    { trigger: "BEFORE_RACE" },
+  ),
+  custom(
+    "prophet",
+    "check",
+    "Predict Winner",
+    "on_move",
+    false,
+    "prophet_check",
+    { trigger: "RACER_FINISHED" },
+  ),
+  custom(
+    "pteranodon",
+    "move",
+    "Follow Six",
+    "on_move",
+    false,
+    "pteranodon_follow",
+    { trigger: "RACER_MOVED" },
+  ),
+  custom(
+    "pteranodon",
+    "warp",
+    "Follow Six",
+    "on_move",
+    false,
+    "pteranodon_follow",
+    { trigger: "RACER_WARPED" },
+  ),
 ] satisfies AbilityDefinition[];

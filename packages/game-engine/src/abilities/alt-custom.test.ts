@@ -5,12 +5,12 @@ import {
   ALT_CUSTOM_RACERS,
   ALT_CUSTOM_RACER_IDS,
   altCustomAbilityId,
-  getAltDraftRacerIds
+  getAltDraftRacerIds,
 } from "@magical-athlete/game-data";
 import type {
   AbilityTrigger,
   GameState,
-  RacerState
+  RacerState,
 } from "@magical-athlete/shared";
 import { createInitialGameState } from "../state/create-game";
 import { SeededRandomSource } from "../rng/random";
@@ -22,8 +22,7 @@ import * as handlers from "./handlers/alt-custom";
 
 const spaces: TrackSpace[] = Array.from({ length: 33 }, (_, index) => ({
   index,
-  type:
-    index === 0 ? "START" : index === 32 ? "FINISH" : "NORMAL"
+  type: index === 0 ? "START" : index === 32 ? "FINISH" : "NORMAL",
 }));
 
 const testTrack: TrackDefinition = {
@@ -35,11 +34,11 @@ const testTrack: TrackDefinition = {
   layout: {
     coordinateSystem: "SVG_VIEWBOX",
     viewBox: "0 0 100 100",
-    spaceCoordinates: []
+    spaceCoordinates: [],
   },
   verificationStatus: "VERIFIED",
   enabled: true,
-  sourceNotes: ["Synthetic test track."]
+  sourceNotes: ["Synthetic test track."],
 };
 
 function makeRacer(
@@ -47,7 +46,7 @@ function makeRacer(
   racerId: string,
   position: number,
   ownerId = "player-a",
-  extra: Partial<RacerState> = {}
+  extra: Partial<RacerState> = {},
 ): RacerState {
   return {
     instanceId,
@@ -60,7 +59,7 @@ function makeRacer(
     activeAbilities: [],
     temporaryModifiers: [],
     temporaryData: {},
-    ...extra
+    ...extra,
   };
 }
 
@@ -74,14 +73,14 @@ function makeState(racers: RacerState[]): GameState {
       scoringTable: [5, 3, 2, 1],
       allowBots: true,
       privateRoom: true,
-      expansionSet: "original"
+      expansionSet: "original",
     },
     players: [
       { id: "player-a", name: "Alice", type: "HUMAN" },
       { id: "player-b", name: "Bob", type: "HUMAN" },
-      { id: "player-c", name: "Carol", type: "HUMAN" }
+      { id: "player-c", name: "Carol", type: "HUMAN" },
     ],
-    seed: "alt-custom-test"
+    seed: "alt-custom-test",
   });
   return {
     ...base,
@@ -98,29 +97,29 @@ function makeState(racers: RacerState[]): GameState {
       abilityQueue: [],
       movementHistory: [],
       boardCounters: [],
-      startingPlayerId: "player-a"
-    }
+      startingPlayerId: "player-a",
+    },
   };
 }
 
 function event(
   type: string,
   data: Record<string, unknown>,
-  actorRacerId?: string
+  actorRacerId?: string,
 ): AbilityEvent {
   return {
     id: `event-${type}`,
     type,
     data,
     ...(actorRacerId === undefined ? {} : { actorRacerId }),
-    resolutionChainId: "chain-1"
+    resolutionChainId: "chain-1",
   };
 }
 
 function trigger(
   racerId: string,
   abilityId: string,
-  parameters: Record<string, unknown> = {}
+  parameters: Record<string, unknown> = {},
 ): AbilityTrigger {
   return {
     id: `trigger-${abilityId}`,
@@ -130,7 +129,7 @@ function trigger(
     priority: 0,
     optional: false,
     parameters,
-    resolutionChainId: "chain-1"
+    resolutionChainId: "chain-1",
   };
 }
 
@@ -142,10 +141,10 @@ function context(
   options: {
     parameters?: Record<string, unknown>;
     faces?: number[];
-  } = {}
+  } = {},
 ): AbilityContext {
   const owner = state.currentRace!.racers.find(
-    (racer) => racer.instanceId === racerId
+    (racer) => racer.instanceId === racerId,
   )!;
   let faceIndex = 0;
   const faces = options.faces ?? [1];
@@ -156,20 +155,20 @@ function context(
     event: inputEvent,
     owner,
     random: {
-      rollDie: () => faces[Math.min(faceIndex++, faces.length - 1)]!
-    }
+      rollDie: () => faces[Math.min(faceIndex++, faces.length - 1)]!,
+    },
   };
 }
 
 function positionOf(state: GameState, instanceId: string): number | undefined {
   return state.currentRace?.racers.find(
-    (racer) => racer.instanceId === instanceId
+    (racer) => racer.instanceId === instanceId,
   )?.position;
 }
 
 function racerOf(state: GameState, instanceId: string) {
   return state.currentRace!.racers.find(
-    (racer) => racer.instanceId === instanceId
+    (racer) => racer.instanceId === instanceId,
   )!;
 }
 
@@ -179,7 +178,7 @@ describe("alt custom registry", () => {
   it("registers every alt handler and covers every implemented card", () => {
     const registry = createDefaultAbilityRegistry();
     const missing = ALT_CUSTOM_ABILITY_DEFINITIONS.filter(
-      (definition) => registry.getHandler(definition.handler) === undefined
+      (definition) => registry.getHandler(definition.handler) === undefined,
     );
     expect(missing).toEqual([]);
     expect(new Set(ALT_CUSTOM_RACER_IDS).size).toBe(27);
@@ -187,11 +186,11 @@ describe("alt custom registry", () => {
       if (racer.implementationStatus === "IMPLEMENTED") {
         expect(
           ALT_CUSTOM_ABILITY_DEFINITIONS.some(
-            (definition) => definition.racerId === racer.id
-          )
+            (definition) => definition.racerId === racer.id,
+          ),
         ).toBe(true);
         expect(racer.abilityId).toBe(
-          altCustomAbilityId(racer.id as (typeof ALT_CUSTOM_RACER_IDS)[number])
+          altCustomAbilityId(racer.id as (typeof ALT_CUSTOM_RACER_IDS)[number]),
         );
       }
     }
@@ -202,7 +201,7 @@ describe("alt custom registry", () => {
     expect(draftable).toHaveLength(24);
     expect(draftable).not.toContain("agent_f");
     expect(draftable).not.toContain("dust_bunnies");
-    expect(draftable).not.toContain("princess");
+    expect(draftable).not.toContain("princess_alt");
   });
 });
 
@@ -211,7 +210,7 @@ describe("alt custom abilities", () => {
     const state = makeState([
       makeRacer("cupid", "cupid_alt", 6),
       makeRacer("a", "nobody", 4, "player-b"),
-      makeRacer("b", "nobody", 8, "player-c")
+      makeRacer("b", "nobody", 8, "player-c"),
     ]);
     const effects = handlers.altCupidLoveTriangle(
       context(
@@ -219,12 +218,12 @@ describe("alt custom abilities", () => {
         "cupid",
         "alt_custom_cupid_alt_main",
         event("BEFORE_MAIN_MOVE", { racerId: "cupid" }, "cupid"),
-        { parameters: { targetRacerId: "a" } }
-      )
+        { parameters: { targetRacerId: "a" } },
+      ),
     );
     expect(effects.some((effect) => effect.type === "WARP_RACER")).toBe(true);
     expect(
-      effects.filter((effect) => effect.type === "SET_TEMPORARY_DATA")
+      effects.filter((effect) => effect.type === "SET_TEMPORARY_DATA"),
     ).toHaveLength(2);
 
     const linked = {
@@ -236,9 +235,9 @@ describe("alt custom abilities", () => {
             ? { ...racer, temporaryData: { loveTrianglePartner: "b" } }
             : racer.instanceId === "b"
               ? { ...racer, temporaryData: { loveTrianglePartner: "a" } }
-              : racer
-        )
-      }
+              : racer,
+        ),
+      },
     };
     const blocked = moveRacer(
       linked,
@@ -249,9 +248,9 @@ describe("alt custom abilities", () => {
         countsAsMove: true,
         countsForPassing: true,
         triggersOnStop: false,
-        resolutionChainId: "chain"
+        resolutionChainId: "chain",
       },
-      testTrack
+      testTrack,
     );
     expect(positionOf(blocked.state, "a")).toBe(4);
   });
@@ -260,7 +259,7 @@ describe("alt custom abilities", () => {
     const state = makeState([
       makeRacer("cupid", "cupid_alt", 6),
       makeRacer("a", "nobody", 4, "player-b"),
-      makeRacer("b", "nobody", 8, "player-c")
+      makeRacer("b", "nobody", 8, "player-c"),
     ]);
     const result = engine.processEvent(
       state,
@@ -269,13 +268,13 @@ describe("alt custom abilities", () => {
         track: testTrack,
         random: new SeededRandomSource("cupid"),
         decide: () => true,
-        suspendOnDecision: false
-      }
+        suspendOnDecision: false,
+      },
     );
     expect(result.state.pendingActions).toHaveLength(1);
-    expect(
-      result.state.pendingActions[0]!.parameters.parameterName
-    ).toBe("targetRacerId");
+    expect(result.state.pendingActions[0]!.parameters.parameterName).toBe(
+      "targetRacerId",
+    );
   });
 
   it("Deep Dive skips the roll and ignores stop effects", () => {
@@ -285,46 +284,50 @@ describe("alt custom abilities", () => {
         state,
         "dive",
         "alt_custom_deep_dive_main",
-        event("BEFORE_MAIN_MOVE", { racerId: "dive" }, "dive")
-      )
+        event("BEFORE_MAIN_MOVE", { racerId: "dive" }, "dive"),
+      ),
     );
     expect(effects).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           type: "SET_MAIN_MOVE_AMOUNT",
-          amount: 3
+          amount: 3,
         }),
-        expect.objectContaining({ type: "SKIP_ROLL" })
-      ])
+        expect.objectContaining({ type: "SKIP_ROLL" }),
+      ]),
     );
   });
 
   it("Dr. Acula steals a space from a passed racer", () => {
     const state = makeState([
       makeRacer("acula", "dr_acula", 10),
-      makeRacer("prey", "nobody", 8, "player-b")
+      makeRacer("prey", "nobody", 8, "player-b"),
     ]);
     const effects = handlers.altDrAculaBite(
       context(
         state,
         "acula",
         "alt_custom_dr_acula_main",
-        event("RACER_PASSED", { racerId: "acula", passedRacerId: "prey" }, "acula")
-      )
+        event(
+          "RACER_PASSED",
+          { racerId: "acula", passedRacerId: "prey" },
+          "acula",
+        ),
+      ),
     );
     expect(effects).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           type: "MOVE_RACER",
           racerInstanceId: "prey",
-          amount: -1
+          amount: -1,
         }),
         expect.objectContaining({
           type: "MOVE_RACER",
           racerInstanceId: "acula",
-          amount: 1
-        })
-      ])
+          amount: 1,
+        }),
+      ]),
     );
   });
 
@@ -332,15 +335,15 @@ describe("alt custom abilities", () => {
     const state = makeState([
       makeRacer("ooze", "ooze", 7),
       makeRacer("a", "nobody", 2, "player-b"),
-      makeRacer("b", "nobody", 12, "player-c")
+      makeRacer("b", "nobody", 12, "player-c"),
     ]);
     const effects = handlers.altOozeSticky(
       context(
         state,
         "ooze",
         "alt_custom_ooze_main",
-        event("MAIN_MOVE_ROLLED", { rollerRacerId: "ooze", roll: 1 }, "ooze")
-      )
+        event("MAIN_MOVE_ROLLED", { rollerRacerId: "ooze", roll: 1 }, "ooze"),
+      ),
     );
     expect(effects).toHaveLength(2);
     for (const effect of effects) {
@@ -352,7 +355,7 @@ describe("alt custom abilities", () => {
     const state = makeState([
       makeRacer("bride", "bride_alt", 8),
       makeRacer("behind", "nobody", 4, "player-b"),
-      makeRacer("ahead", "nobody", 10, "player-c")
+      makeRacer("ahead", "nobody", 10, "player-c"),
     ]);
     const effects = handlers.altBrideBouquet(
       context(
@@ -360,23 +363,23 @@ describe("alt custom abilities", () => {
         "bride",
         "alt_custom_bride_alt_main",
         event("BEFORE_MAIN_MOVE", { racerId: "bride" }, "bride"),
-        { parameters: { targetRacerId: "behind" } }
-      )
+        { parameters: { targetRacerId: "behind" } },
+      ),
     );
     expect(effects).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           type: "WARP_RACER",
           racerInstanceId: "behind",
-          toPosition: 10
+          toPosition: 10,
         }),
         expect.objectContaining({
           type: "MOVE_RACER",
           racerInstanceId: "bride",
-          amount: 6
+          amount: 6,
         }),
-        expect.objectContaining({ type: "SKIP_MAIN_MOVE" })
-      ])
+        expect.objectContaining({ type: "SKIP_MAIN_MOVE" }),
+      ]),
     );
   });
 
@@ -387,14 +390,14 @@ describe("alt custom abilities", () => {
         state,
         "cat",
         "alt_custom_caterpillar_alt_main",
-        event("BEFORE_MAIN_MOVE", { racerId: "cat" }, "cat")
-      )
+        event("BEFORE_MAIN_MOVE", { racerId: "cat" }, "cat"),
+      ),
     );
     expect(first).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: "TRIP_RACER" }),
-        expect.objectContaining({ type: "SKIP_MAIN_MOVE" })
-      ])
+        expect.objectContaining({ type: "SKIP_MAIN_MOVE" }),
+      ]),
     );
 
     const armed = {
@@ -404,29 +407,29 @@ describe("alt custom abilities", () => {
         racers: state.currentRace!.racers.map((racer) =>
           racer.instanceId === "cat"
             ? { ...racer, temporaryData: { cocoonBonus: true } }
-            : racer
-        )
-      }
+            : racer,
+        ),
+      },
     };
     const second = handlers.altCaterpillarCocoon(
       context(
         armed,
         "cat",
         "alt_custom_caterpillar_alt_main",
-        event("BEFORE_MAIN_MOVE", { racerId: "cat" }, "cat")
-      )
+        event("BEFORE_MAIN_MOVE", { racerId: "cat" }, "cat"),
+      ),
     );
     expect(second).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ type: "MODIFY_MAIN_MOVE", amount: 4 })
-      ])
+        expect.objectContaining({ type: "MODIFY_MAIN_MOVE", amount: 4 }),
+      ]),
     );
   });
 
   it("Robert swaps his roll into the leader's movement", () => {
     const state = makeState([
       makeRacer("robert", "robert", 6),
-      makeRacer("leader", "nobody", 12, "player-b")
+      makeRacer("leader", "nobody", 12, "player-b"),
     ]);
     const marked = {
       ...state,
@@ -435,39 +438,43 @@ describe("alt custom abilities", () => {
         racers: state.currentRace!.racers.map((racer) =>
           racer.instanceId === "robert"
             ? { ...racer, temporaryData: { timeTravelTarget: "leader" } }
-            : racer
-        )
-      }
+            : racer,
+        ),
+      },
     };
     const effects = handlers.altRobertTimeTravelApply(
       context(
         marked,
         "robert",
         "alt_custom_robert_apply",
-        event("MAIN_MOVE_ROLLED", { rollerRacerId: "robert", roll: 3 }, "robert"),
-        {}
-      )
+        event(
+          "MAIN_MOVE_ROLLED",
+          { rollerRacerId: "robert", roll: 3 },
+          "robert",
+        ),
+        {},
+      ),
     );
     expect(effects).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           type: "MOVE_RACER",
           racerInstanceId: "leader",
-          amount: -3
+          amount: -3,
         }),
         expect.objectContaining({
           type: "MOVE_RACER",
           racerInstanceId: "robert",
-          amount: 3
+          amount: 3,
         }),
-        expect.objectContaining({ type: "SKIP_MAIN_MOVE" })
-      ])
+        expect.objectContaining({ type: "SKIP_MAIN_MOVE" }),
+      ]),
     );
   });
 
   it("The Scottish stands up on an even Freedom roll", () => {
     const state = makeState([
-      makeRacer("scot", "the_scottish", 4, "player-a", { tripped: true })
+      makeRacer("scot", "the_scottish", 4, "player-a", { tripped: true }),
     ]);
     const effects = handlers.altScottishFreedom(
       context(
@@ -475,42 +482,48 @@ describe("alt custom abilities", () => {
         "scot",
         "alt_custom_the_scottish_main",
         event("RACER_TRIPPED", { racerId: "scot" }, "scot"),
-        { faces: [4] }
-      )
+        { faces: [4] },
+      ),
     );
     expect(effects).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ type: "CLEAR_TRIP", racerInstanceId: "scot" }),
+        expect.objectContaining({
+          type: "CLEAR_TRIP",
+          racerInstanceId: "scot",
+        }),
         expect.objectContaining({
           type: "SET_TEMPORARY_DATA",
-          key: "freedomRolled"
-        })
-      ])
+          key: "freedomRolled",
+        }),
+      ]),
     );
   });
 
   it("Chibi Totoro stands a tripped racer up and advances", () => {
     const state = makeState([
       makeRacer("chibi", "chibi_totoro", 5),
-      makeRacer("sleepy", "nobody", 5, "player-b", { tripped: true })
+      makeRacer("sleepy", "nobody", 5, "player-b", { tripped: true }),
     ]);
     const effects = handlers.altChibiTotoroNeighbourly(
       context(
         state,
         "chibi",
         "alt_custom_chibi_totoro_main",
-        event("RACER_STOPPED", { racerId: "chibi", position: 5 }, "chibi")
-      )
+        event("RACER_STOPPED", { racerId: "chibi", position: 5 }, "chibi"),
+      ),
     );
     expect(effects).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ type: "CLEAR_TRIP", racerInstanceId: "sleepy" }),
+        expect.objectContaining({
+          type: "CLEAR_TRIP",
+          racerInstanceId: "sleepy",
+        }),
         expect.objectContaining({
           type: "MOVE_RACER",
           racerInstanceId: "chibi",
-          amount: 1
-        })
-      ])
+          amount: 1,
+        }),
+      ]),
     );
   });
 
@@ -518,42 +531,46 @@ describe("alt custom abilities", () => {
     const state = makeState([makeRacer("totoro", "totoro", 4)]);
     const withPrevious = {
       ...state,
-      currentRace: { ...state.currentRace!, previousRoll: 4 }
+      currentRace: { ...state.currentRace!, previousRoll: 4 },
     };
     const effects = handlers.altTotoroBusStop(
       context(
         withPrevious,
         "totoro",
         "alt_custom_totoro_main",
-        event("MAIN_MOVE_ROLLED", { rollerRacerId: "other", roll: 4 })
-      )
+        event("MAIN_MOVE_ROLLED", { rollerRacerId: "other", roll: 4 }),
+      ),
     );
     expect(effects).toEqual([
       expect.objectContaining({
         type: "MOVE_RACER",
         racerInstanceId: "totoro",
-        amount: 1
-      })
+        amount: 1,
+      }),
     ]);
   });
 
   it("Groom keeps the best of his rerolls", () => {
     const state = makeState([
-      makeRacer("groom", "groom", 4),
+      makeRacer("groom_alt", "groom_alt", 4),
       makeRacer("a", "nobody", 8, "player-b"),
-      makeRacer("b", "nobody", 12, "player-c")
+      makeRacer("b", "nobody", 12, "player-c"),
     ]);
     const effects = handlers.altGroomRerolls(
       context(
         state,
-        "groom",
+        "groom_alt",
         "alt_custom_groom_main",
-        event("MAIN_MOVE_ROLLED", { rollerRacerId: "groom", roll: 2 }, "groom"),
-        { faces: [3, 6] }
-      )
+        event(
+          "MAIN_MOVE_ROLLED",
+          { rollerRacerId: "groom_alt", roll: 2 },
+          "groom_alt",
+        ),
+        { faces: [3, 6] },
+      ),
     );
     expect(effects).toEqual([
-      expect.objectContaining({ type: "SET_MAIN_MOVE_AMOUNT", amount: 6 })
+      expect.objectContaining({ type: "SET_MAIN_MOVE_AMOUNT", amount: 6 }),
     ]);
   });
 
@@ -561,36 +578,36 @@ describe("alt custom abilities", () => {
     const state = makeState([
       makeRacer("zombie", "zombie_luchador", 4),
       makeRacer("a", "nobody", 8, "player-b"),
-      makeRacer("b", "nobody", 12, "player-c")
+      makeRacer("b", "nobody", 12, "player-c"),
     ]);
     const effects = handlers.altZombieLuchadorModifier(
       context(
         state,
         "zombie",
         "alt_custom_zombie_luchador_main",
-        event("MAIN_MOVE_MODIFIER", { targetRacerId: "zombie" })
-      )
+        event("MAIN_MOVE_MODIFIER", { targetRacerId: "zombie" }),
+      ),
     );
     expect(effects).toEqual([
-      expect.objectContaining({ type: "MODIFY_MAIN_MOVE", amount: 2 })
+      expect.objectContaining({ type: "MODIFY_MAIN_MOVE", amount: 2 }),
     ]);
   });
 
   it("Uncle Jester rotates racer ownership", () => {
     const state = makeState([
       makeRacer("jester", "uncle_jester", 4),
-      makeRacer("a", "nobody", 8, "player-b")
+      makeRacer("a", "nobody", 8, "player-b"),
     ]);
     const effects = handlers.altUncleJesterSwitcheroo(
       context(
         state,
         "jester",
         "alt_custom_uncle_jester_main",
-        event("RACER_TURN_ENDED", { racerId: "jester" }, "jester")
-      )
+        event("RACER_TURN_ENDED", { racerId: "jester" }, "jester"),
+      ),
     );
     expect(effects).toEqual([
-      expect.objectContaining({ type: "ROTATE_RACER_OWNERS" })
+      expect.objectContaining({ type: "ROTATE_RACER_OWNERS" }),
     ]);
   });
 
@@ -601,11 +618,15 @@ describe("alt custom abilities", () => {
         state,
         "mum",
         "alt_custom_my_mum_main",
-        event("RACER_TURN_ENDED", { racerId: "mum" }, "mum")
-      )
+        event("RACER_TURN_ENDED", { racerId: "mum" }, "mum"),
+      ),
     );
     expect(effects).toEqual([
-      expect.objectContaining({ type: "PLACE_COUNTER", kind: "curse", position: 7 })
+      expect.objectContaining({
+        type: "PLACE_COUNTER",
+        kind: "curse",
+        position: 7,
+      }),
     ]);
   });
 
@@ -616,11 +637,11 @@ describe("alt custom abilities", () => {
         state,
         "wolf",
         "alt_custom_werewolf_main",
-        event("MAIN_MOVE_ROLLED", { rollerRacerId: "wolf", roll: 3 }, "wolf")
-      )
+        event("MAIN_MOVE_ROLLED", { rollerRacerId: "wolf", roll: 3 }, "wolf"),
+      ),
     );
     expect(odd).toEqual([
-      expect.objectContaining({ type: "SET_MAIN_MOVE_AMOUNT", amount: 6 })
+      expect.objectContaining({ type: "SET_MAIN_MOVE_AMOUNT", amount: 6 }),
     ]);
 
     const even = handlers.altWerewolfFullMoon(
@@ -628,14 +649,14 @@ describe("alt custom abilities", () => {
         state,
         "wolf",
         "alt_custom_werewolf_main",
-        event("MAIN_MOVE_ROLLED", { rollerRacerId: "wolf", roll: 4 }, "wolf")
-      )
+        event("MAIN_MOVE_ROLLED", { rollerRacerId: "wolf", roll: 4 }, "wolf"),
+      ),
     );
     expect(even).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: "SET_MAIN_MOVE_AMOUNT", amount: 0 }),
-        expect.objectContaining({ type: "SET_TRIP_AFTER_MOVE" })
-      ])
+        expect.objectContaining({ type: "SET_TRIP_AFTER_MOVE" }),
+      ]),
     );
   });
 
@@ -651,25 +672,25 @@ describe("alt custom abilities", () => {
           racers: state.currentRace!.racers.map((racer) =>
             racer.instanceId === "caveman"
               ? { ...racer, temporaryData: data }
-              : racer
-          )
-        }
+              : racer,
+          ),
+        },
       };
       const effects = handlers.altCavemanEvolve(
         context(
           current,
           "caveman",
           "alt_custom_caveman_main",
-          event("BEFORE_MAIN_MOVE", { racerId: "caveman" }, "caveman")
-        )
+          event("BEFORE_MAIN_MOVE", { racerId: "caveman" }, "caveman"),
+        ),
       );
       const move = effects.find(
-        (effect) => effect.type === "SET_MAIN_MOVE_AMOUNT"
+        (effect) => effect.type === "SET_MAIN_MOVE_AMOUNT",
       ) as { amount: number };
       seen.push(move.amount);
       const next = effects.find(
         (effect) =>
-          effect.type === "SET_TEMPORARY_DATA" && effect.key === "cavemanDie"
+          effect.type === "SET_TEMPORARY_DATA" && effect.key === "cavemanDie",
       ) as { value: number };
       data = { cavemanDie: next.value };
     }
@@ -680,28 +701,28 @@ describe("alt custom abilities", () => {
     const state = makeState([makeRacer("elephant", "elephant", 4)]);
     const withPrevious = {
       ...state,
-      currentRace: { ...state.currentRace!, previousRoll: 5 }
+      currentRace: { ...state.currentRace!, previousRoll: 5 },
     };
     const effects = handlers.altElephantNeverForget(
       context(
         withPrevious,
         "elephant",
         "alt_custom_elephant_main",
-        event("BEFORE_MAIN_MOVE", { racerId: "elephant" }, "elephant")
-      )
+        event("BEFORE_MAIN_MOVE", { racerId: "elephant" }, "elephant"),
+      ),
     );
     expect(effects).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: "SET_MAIN_MOVE_AMOUNT", amount: 5 }),
-        expect.objectContaining({ type: "SKIP_ROLL" })
-      ])
+        expect.objectContaining({ type: "SKIP_ROLL" }),
+      ]),
     );
   });
 
   it("Tim Reaper's penalty can push a roll below zero", () => {
     const state = makeState([
       makeRacer("reaper", "tim_reaper", 4),
-      makeRacer("victim", "nobody", 8, "player-b")
+      makeRacer("victim", "nobody", 8, "player-b"),
     ]);
     const marked = {
       ...state,
@@ -710,31 +731,31 @@ describe("alt custom abilities", () => {
         racers: state.currentRace!.racers.map((racer) =>
           racer.instanceId === "victim"
             ? { ...racer, temporaryData: { timReaperPenalty: 2 } }
-            : racer
-        )
-      }
+            : racer,
+        ),
+      },
     };
     const effects = handlers.altTimReaperPenalty(
       context(
         marked,
         "reaper",
         "alt_custom_tim_reaper_penalty",
-        event("MAIN_MOVE_ROLLED", { rollerRacerId: "victim", roll: 1 })
-      )
+        event("MAIN_MOVE_ROLLED", { rollerRacerId: "victim", roll: 1 }),
+      ),
     );
     expect(effects).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           type: "SET_MAIN_MOVE_AMOUNT",
           racerInstanceId: "victim",
-          amount: 0
+          amount: 0,
         }),
         expect.objectContaining({
           type: "MOVE_RACER",
           racerInstanceId: "victim",
-          amount: -1
-        })
-      ])
+          amount: -1,
+        }),
+      ]),
     );
   });
 });
@@ -742,15 +763,14 @@ describe("alt custom abilities", () => {
 describe("alt custom engine integration", () => {
   it("Spaceman starts on the finish and races backward", () => {
     const state = makeState([makeRacer("spaceman", "spaceman", 0)]);
-    const setup = engine.processEvent(
-      state,
-      event("BEFORE_RACE", {}),
-      { track: testTrack, random: new SeededRandomSource("spaceman") }
-    );
+    const setup = engine.processEvent(state, event("BEFORE_RACE", {}), {
+      track: testTrack,
+      random: new SeededRandomSource("spaceman"),
+    });
     expect(positionOf(setup.state, "spaceman")).toBe(32);
-    expect(racerOf(setup.state, "spaceman").temporaryData.reverseDirection).toBe(
-      true
-    );
+    expect(
+      racerOf(setup.state, "spaceman").temporaryData.reverseDirection,
+    ).toBe(true);
 
     const moved = moveRacer(
       setup.state,
@@ -761,9 +781,9 @@ describe("alt custom engine integration", () => {
         countsAsMove: true,
         countsForPassing: true,
         triggersOnStop: false,
-        resolutionChainId: "chain"
+        resolutionChainId: "chain",
       },
-      testTrack
+      testTrack,
     );
     expect(positionOf(moved.state, "spaceman")).toBe(27);
 
@@ -776,9 +796,9 @@ describe("alt custom engine integration", () => {
         countsAsMove: true,
         countsForPassing: true,
         triggersOnStop: false,
-        resolutionChainId: "chain"
+        resolutionChainId: "chain",
       },
-      testTrack
+      testTrack,
     );
     expect(positionOf(finished.state, "spaceman")).toBe(0);
     expect(racerOf(finished.state, "spaceman").finished).toBe(true);
@@ -787,18 +807,18 @@ describe("alt custom engine integration", () => {
   it("Graboid ignores another player's forced move", () => {
     const state = makeState([
       makeRacer("graboid", "graboid", 8, "player-b", {
-        temporaryData: { immovable: true }
+        temporaryData: { immovable: true },
       }),
-      makeRacer("acula", "dr_acula", 10, "player-a")
+      makeRacer("acula", "dr_acula", 10, "player-a"),
     ]);
     const result = engine.processEvent(
       state,
       event(
         "RACER_PASSED",
         { racerId: "acula", passedRacerId: "graboid" },
-        "acula"
+        "acula",
       ),
-      { track: testTrack, random: new SeededRandomSource("graboid") }
+      { track: testTrack, random: new SeededRandomSource("graboid") },
     );
     expect(positionOf(result.state, "graboid")).toBe(8);
   });
@@ -806,13 +826,13 @@ describe("alt custom engine integration", () => {
   it("Hey There cannot be tripped", () => {
     const state = makeState([
       makeRacer("scary", "hey_there", 4, "player-a", {
-        temporaryData: { tripImmune: true }
-      })
+        temporaryData: { tripImmune: true },
+      }),
     ]);
     const result = engine.processEvent(
       state,
       event("RACER_TRIPPED", { racerId: "scary" }, "scary"),
-      { track: testTrack, random: new SeededRandomSource("scary") }
+      { track: testTrack, random: new SeededRandomSource("scary") },
     );
     expect(racerOf(result.state, "scary").tripped).toBe(false);
   });
@@ -820,7 +840,7 @@ describe("alt custom engine integration", () => {
   it("Curses push the landing racer back 2 per curse", () => {
     const base = makeState([
       makeRacer("mum", "my_mum", 4),
-      makeRacer("walker", "nobody", 4, "player-b")
+      makeRacer("walker", "nobody", 4, "player-b"),
     ]);
     const state = {
       ...base,
@@ -828,9 +848,9 @@ describe("alt custom engine integration", () => {
         ...base.currentRace!,
         boardCounters: [
           { id: "curse-8", kind: "curse", position: 8 },
-          { id: "curse-8b", kind: "curse", position: 8 }
-        ]
-      }
+          { id: "curse-8b", kind: "curse", position: 8 },
+        ],
+      },
     };
     const result = moveRacer(
       state,
@@ -841,9 +861,9 @@ describe("alt custom engine integration", () => {
         countsAsMove: true,
         countsForPassing: true,
         triggersOnStop: true,
-        resolutionChainId: "chain"
+        resolutionChainId: "chain",
       },
-      testTrack
+      testTrack,
     );
     expect(positionOf(result.state, "walker")).toBe(4);
   });

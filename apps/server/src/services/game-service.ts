@@ -5,18 +5,18 @@ import type {
   LegalAction as SharedLegalAction,
   PendingAction,
   PlayerState,
-  PlayerType
+  PlayerType,
 } from "@magical-athlete/shared";
 import type { TrackDefinition } from "@magical-athlete/game-data";
 import {
-  CUSTOM_RACER_IDS,
+  CUSTOM_IMPLEMENTED_RACER_IDS,
   PLAYER_COUNT_BY_MODE,
   RACER_IDS,
   getAltDraftRacerIds,
   SECOND_WIND_RACER_IDS,
   TRACKS,
   trackSequenceForExpansion,
-  type RacerId
+  type RacerId,
 } from "@magical-athlete/game-data";
 import type { TrackId } from "@magical-athlete/shared";
 import {
@@ -38,7 +38,7 @@ import {
   transitionPhase,
   isExtraRunner,
   type AbilityDecision,
-  type RandomSource
+  type RandomSource,
 } from "@magical-athlete/game-engine";
 
 export type GameActionType =
@@ -76,7 +76,7 @@ export interface ApplyResult {
 
 function isHost(state: GameState, playerId: string): boolean {
   return state.players.some(
-    (player) => player.id === playerId && player.isHost
+    (player) => player.id === playerId && player.isHost,
   );
 }
 
@@ -127,7 +127,7 @@ export class GameService {
   private pendingResolutions = new Map<string, PendingResolution>();
   private actionResults = new Map<string, Map<string, CachedActionResult>>();
   private readonly abilityEngine = new AbilityEngine(
-    createDefaultAbilityRegistry()
+    createDefaultAbilityRegistry(),
   );
 
   createGame(input: {
@@ -159,7 +159,7 @@ export class GameService {
       isReady: player.type === "BOT",
       ...(player.botDifficulty === undefined
         ? {}
-        : { botDifficulty: player.botDifficulty })
+        : { botDifficulty: player.botDifficulty }),
     }));
 
     let state = createInitialGameState({
@@ -172,10 +172,10 @@ export class GameService {
         allowBots: input.players.some((player) => player.type === "BOT"),
         privateRoom: true,
         expansionSet: input.expansionSet,
-        customRacersEnabled: input.customRacersEnabled === true
+        customRacersEnabled: input.customRacersEnabled === true,
       },
       players,
-      seed: input.seed
+      seed: input.seed,
     });
 
     // An all-bot game is ready immediately; mixed games wait for the humans.
@@ -195,7 +195,7 @@ export class GameService {
   addBot(
     gameId: string,
     requestingPlayerId: string,
-    input: { id: string; name: string; difficulty: BotDifficulty }
+    input: { id: string; name: string; difficulty: BotDifficulty },
   ): GameState {
     const state = this.games.get(gameId);
     if (!state) {
@@ -214,7 +214,7 @@ export class GameService {
     const limits = PLAYER_COUNT_BY_MODE[state.settings.mode];
     if (state.players.length >= limits.max) {
       throw new Error(
-        `${state.settings.mode} allows at most ${limits.max} players.`
+        `${state.settings.mode} allows at most ${limits.max} players.`,
       );
     }
 
@@ -230,7 +230,7 @@ export class GameService {
       connected: true,
       isHost: false,
       isReady: true,
-      botDifficulty: input.difficulty
+      botDifficulty: input.difficulty,
     };
 
     let next: GameState = {
@@ -239,8 +239,11 @@ export class GameService {
       settings: {
         ...state.settings,
         allowBots: true,
-        maxPlayers: Math.max(state.settings.maxPlayers, state.players.length + 1)
-      }
+        maxPlayers: Math.max(
+          state.settings.maxPlayers,
+          state.players.length + 1,
+        ),
+      },
     };
 
     if (next.players.every((candidate) => candidate.isReady)) {
@@ -267,7 +270,7 @@ export class GameService {
     if (!pending) return state;
     return {
       ...pending.displayState,
-      pendingActions: [pending.question]
+      pendingActions: [pending.question],
     };
   }
 
@@ -275,7 +278,7 @@ export class GameService {
     return Array.from(this.games.entries()).map(([id, state]) => ({
       id,
       phase: state.phase,
-      playerCount: state.players.length
+      playerCount: state.players.length,
     }));
   }
 
@@ -302,10 +305,10 @@ export class GameService {
           playerId,
           parameters: {
             ...pending.question.parameters,
-            abilityId: pending.question.abilityId
+            abilityId: pending.question.abilityId,
           },
-          available: true
-        }
+          available: true,
+        },
       ];
     }
 
@@ -314,7 +317,9 @@ export class GameService {
 
     switch (state.phase) {
       case "WAITING_FOR_PLAYERS": {
-        const player = state.players.find((candidate) => candidate.id === playerId);
+        const player = state.players.find(
+          (candidate) => candidate.id === playerId,
+        );
         if (player && !player.isReady && state.players.length >= 2) {
           actions.push({
             type: "GAME:READY_UP",
@@ -322,7 +327,7 @@ export class GameService {
             description: "Mark yourself as ready to start.",
             playerId,
             parameters: {},
-            available: true
+            available: true,
           });
         }
         break;
@@ -337,7 +342,7 @@ export class GameService {
             description: "Begin the racer draft.",
             playerId,
             parameters: {},
-            available: true
+            available: true,
           });
         }
         break;
@@ -345,7 +350,8 @@ export class GameService {
 
       case "DRAFTING": {
         if (!state.draft) break;
-        const expectedPlayer = state.draft.draftOrder[state.draft.currentPickIndex];
+        const expectedPlayer =
+          state.draft.draftOrder[state.draft.currentPickIndex];
         if (expectedPlayer === playerId && !state.draft.complete) {
           for (const racerId of state.draft.revealedRacerIds) {
             actions.push({
@@ -354,7 +360,7 @@ export class GameService {
               description: `Select ${racerId} in the draft.`,
               playerId,
               parameters: { racerId },
-              available: true
+              available: true,
             });
           }
         }
@@ -366,11 +372,10 @@ export class GameService {
         const player = state.players.find((p) => p.id === playerId);
         if (!player) break;
 
-        const required =
-          state.settings.mode === "STANDARD" ? 1 : 2;
+        const required = state.settings.mode === "STANDARD" ? 1 : 2;
         // Bonus runners (Time Imp, Burger & Pizza) do not count toward the quota.
         const alreadySelected = race.racers.filter(
-          (r) => r.ownerId === playerId && !isExtraRunner(r)
+          (r) => r.ownerId === playerId && !isExtraRunner(r),
         ).length;
 
         if (alreadySelected < required) {
@@ -378,7 +383,7 @@ export class GameService {
             if (player.usedRacerIds.includes(racerId)) continue;
             if (
               race.racers.some(
-                (r) => r.ownerId === playerId && r.racerId === racerId
+                (r) => r.ownerId === playerId && r.racerId === racerId,
               )
             )
               continue;
@@ -388,7 +393,7 @@ export class GameService {
               description: `Choose ${racerId} for race ${race.raceNumber}.`,
               playerId,
               parameters: { racerId },
-              available: true
+              available: true,
             });
           }
         }
@@ -405,7 +410,7 @@ export class GameService {
               candidate.ownerId === playerId &&
               !candidate.eliminated &&
               !candidate.finished &&
-              !activated.includes(candidate.instanceId)
+              !activated.includes(candidate.instanceId),
           );
 
           // Double-racer modes activate two racers per turn. Offer one roll per
@@ -419,9 +424,9 @@ export class GameService {
                 playerId,
                 parameters: {
                   racerId: candidate.racerId,
-                  racerInstanceId: candidate.instanceId
+                  racerInstanceId: candidate.instanceId,
                 },
-                available: true
+                available: true,
               });
             }
           } else {
@@ -434,10 +439,10 @@ export class GameService {
               parameters: candidate
                 ? {
                     racerId: candidate.racerId,
-                    racerInstanceId: candidate.instanceId
+                    racerInstanceId: candidate.instanceId,
                   }
                 : {},
-              available: true
+              available: true,
             });
           }
         } else if (race.turnStage === "AWAITING_MOVE") {
@@ -447,7 +452,7 @@ export class GameService {
             description: "Move your active racer by the rolled amount.",
             playerId,
             parameters: {},
-            available: true
+            available: true,
           });
         } else if (race.turnStage === "TURN_COMPLETE") {
           actions.push({
@@ -456,7 +461,7 @@ export class GameService {
             description: "End your turn.",
             playerId,
             parameters: {},
-            available: true
+            available: true,
           });
         }
         break;
@@ -470,7 +475,7 @@ export class GameService {
             description: "Award race points and continue the tournament.",
             playerId,
             parameters: {},
-            available: true
+            available: true,
           });
         }
         break;
@@ -481,10 +486,11 @@ export class GameService {
           actions.push({
             type: "GAME:NEXT_RACE",
             label: "Start Next Race",
-            description: "Prepare the next race on the tournament track sequence.",
+            description:
+              "Prepare the next race on the tournament track sequence.",
             playerId,
             parameters: {},
-            available: true
+            available: true,
           });
         }
         break;
@@ -498,7 +504,7 @@ export class GameService {
             description: "Declare the winner and complete the tournament.",
             playerId,
             parameters: {},
-            available: true
+            available: true,
           });
         }
         break;
@@ -524,16 +530,13 @@ export class GameService {
     }
 
     if (context.type === "GAME:ABILITY_DECISION") {
-      return this.finishAction(
-        context,
-        this.resolvePendingDecision(context)
-      );
+      return this.finishAction(context, this.resolvePendingDecision(context));
     }
 
     const pending = this.pendingResolutions.get(context.gameId);
     if (pending) {
       throw new Error(
-        `Resolve the pending ability decision first: ${pending.question.prompt}`
+        `Resolve the pending ability decision first: ${pending.question.prompt}`,
       );
     }
 
@@ -542,7 +545,7 @@ export class GameService {
       context.expectedVersion !== state.version
     ) {
       throw new Error(
-        `Stale action: expected version ${context.expectedVersion}, current version ${state.version}.`
+        `Stale action: expected version ${context.expectedVersion}, current version ${state.version}.`,
       );
     }
 
@@ -561,16 +564,16 @@ export class GameService {
           action: {
             type: context.type,
             playerId: context.playerId,
-            payload: context.payload
+            payload: context.payload,
           },
           baseState: base,
           displayState,
           answers: [],
-          question: error.pending
+          question: error.pending,
         });
         return this.finishAction(
           context,
-          this.pendingState(displayState, error.pending)
+          this.pendingState(displayState, error.pending),
         );
       }
       throw error;
@@ -579,7 +582,9 @@ export class GameService {
     return this.finishAction(context, this.commit(context.gameId, nextState));
   }
 
-  private cachedActionResult(context: GameActionContext): GameState | undefined {
+  private cachedActionResult(
+    context: GameActionContext,
+  ): GameState | undefined {
     if (!context.actionId) return undefined;
     const cached = this.actionResults
       .get(context.gameId)
@@ -591,7 +596,7 @@ export class GameService {
       cached.payload !== JSON.stringify(context.payload)
     ) {
       throw new Error(
-        "That action ID was already used for a different action."
+        "That action ID was already used for a different action.",
       );
     }
     return cached.state;
@@ -599,7 +604,7 @@ export class GameService {
 
   private finishAction(
     context: GameActionContext,
-    state: GameState
+    state: GameState,
   ): ApplyResult {
     if (!context.actionId) {
       return { state };
@@ -616,7 +621,7 @@ export class GameService {
     entries.set(key, {
       type: context.type,
       payload: JSON.stringify(context.payload),
-      state
+      state,
     });
 
     while (entries.size > MAX_CACHED_ACTION_RESULTS) {
@@ -635,16 +640,16 @@ export class GameService {
   private runAction(
     state: GameState,
     context: GameActionContext | PendingResolution["action"],
-    answers: DecisionAnswer[]
+    answers: DecisionAnswer[],
   ): GameState {
     const decide = (trigger: AbilityTrigger): AbilityDecision | undefined => {
       const answer = answers.find(
-        (candidate) => candidate.triggerId === trigger.id
+        (candidate) => candidate.triggerId === trigger.id,
       );
       if (!answer) return undefined;
       return {
         activate: answer.activate,
-        parameters: answer.parameters
+        parameters: answer.parameters,
       };
     };
 
@@ -658,7 +663,12 @@ export class GameService {
       case "GAME:DRAFT_PICK":
         return this.draftPick(state, context.playerId, context.payload);
       case "GAME:SELECT_RACER":
-        return this.selectRacer(state, context.playerId, context.payload, decide);
+        return this.selectRacer(
+          state,
+          context.playerId,
+          context.payload,
+          decide,
+        );
       case "GAME:ROLL_DIE":
         return this.rollDie(state, context.playerId, decide, context.payload);
       case "GAME:MOVE_RACER":
@@ -711,7 +721,7 @@ export class GameService {
     }
 
     const legal = this.getLegalActions(context.gameId, context.playerId).some(
-      (action) => action.type === context.type && action.available
+      (action) => action.type === context.type && action.available,
     );
     if (!legal) {
       throw new Error(`Action is not legal right now: ${context.type}`);
@@ -728,28 +738,32 @@ export class GameService {
     }
 
     const expectedTriggerId = String(
-      pending.question.parameters.triggerId ?? ""
+      pending.question.parameters.triggerId ?? "",
     );
-    const triggerId = String(
-      context.payload.triggerId ?? expectedTriggerId
-    );
+    const triggerId = String(context.payload.triggerId ?? expectedTriggerId);
     if (!triggerId || triggerId !== expectedTriggerId) {
-      throw new Error("The supplied trigger does not match the pending decision.");
+      throw new Error(
+        "The supplied trigger does not match the pending decision.",
+      );
     }
 
     if (pending.answers.length >= MAX_DECISION_CHAIN) {
       this.pendingResolutions.delete(context.gameId);
       throw new Error(
-        "Ability resolution exceeded the decision limit; a possible ability loop was stopped."
+        "Ability resolution exceeded the decision limit; a possible ability loop was stopped.",
       );
     }
 
-    const answer = this.createAnswer(pending.question, context.payload, triggerId);
+    const answer = this.createAnswer(
+      pending.question,
+      context.payload,
+      triggerId,
+    );
     const answers = [
       ...pending.answers.filter(
-        (candidate) => candidate.triggerId !== triggerId
+        (candidate) => candidate.triggerId !== triggerId,
       ),
-      answer
+      answer,
     ];
 
     let nextState: GameState;
@@ -762,7 +776,7 @@ export class GameService {
           ...pending,
           displayState,
           answers,
-          question: error.pending
+          question: error.pending,
         };
         this.pendingResolutions.set(context.gameId, resumed);
         return this.pendingState(displayState, error.pending);
@@ -777,7 +791,7 @@ export class GameService {
   private createAnswer(
     question: PendingAction,
     payload: Record<string, unknown>,
-    triggerId: string
+    triggerId: string,
   ): DecisionAnswer {
     if (question.parameters.kind === "ABILITY_CHOICE") {
       const options = question.parameters.options;
@@ -814,25 +828,27 @@ export class GameService {
       return {
         triggerId,
         activate: true,
-        parameters: { [parameterName]: value }
+        parameters: { [parameterName]: value },
       };
     }
 
     if (typeof payload.activate !== "boolean") {
-      throw new Error("activate must be true or false for an ability decision.");
+      throw new Error(
+        "activate must be true or false for an ability decision.",
+      );
     }
 
     return {
       triggerId,
       activate: payload.activate,
-      parameters: this.record(payload.parameters)
+      parameters: this.record(payload.parameters),
     };
   }
 
   private pendingState(state: GameState, question: PendingAction): GameState {
     return {
       ...state,
-      pendingActions: [question]
+      pendingActions: [question],
     };
   }
 
@@ -840,7 +856,7 @@ export class GameService {
     const committed: GameState = {
       ...state,
       version: state.version + 1,
-      pendingActions: []
+      pendingActions: [],
     };
     this.games.set(gameId, committed);
     return committed;
@@ -855,14 +871,14 @@ export class GameService {
   private turnAbility(
     state: GameState,
     random: RandomSource,
-    decide: (trigger: AbilityTrigger) => AbilityDecision | undefined
+    decide: (trigger: AbilityTrigger) => AbilityDecision | undefined,
   ) {
     return {
       engine: this.abilityEngine,
       track: this.currentTrack(state),
       random,
       decide,
-      suspendOnDecision: true
+      suspendOnDecision: true,
     };
   }
 
@@ -879,15 +895,15 @@ export class GameService {
       ...state,
       random: {
         ...state.random,
-        state: random.serialize()
-      }
+        state: random.serialize(),
+      },
     };
   }
 
   private joinGame(
     state: GameState,
     playerId: string,
-    payload: Record<string, unknown>
+    payload: Record<string, unknown>,
   ): GameState {
     if (state.phase !== "WAITING_FOR_PLAYERS") {
       throw new Error("Players can only join before the draft starts.");
@@ -907,12 +923,12 @@ export class GameService {
       draftOrder: state.players.length,
       connected: true,
       isHost: false,
-      isReady: true
+      isReady: true,
     };
 
     return {
       ...state,
-      players: [...state.players, player]
+      players: [...state.players, player],
     };
   }
 
@@ -926,8 +942,8 @@ export class GameService {
     const updated = {
       ...state,
       players: state.players.map((p) =>
-        p.id === playerId ? { ...p, isReady: true } : p
-      )
+        p.id === playerId ? { ...p, isReady: true } : p,
+      ),
     };
 
     // If all players are ready, transition to LOBBY_READY
@@ -937,11 +953,17 @@ export class GameService {
     return updated;
   }
 
-  private startDraft(state: GameState, requestingPlayerId: string, payload: Record<string, unknown>): GameState {
+  private startDraft(
+    state: GameState,
+    requestingPlayerId: string,
+    payload: Record<string, unknown>,
+  ): GameState {
     if (state.phase !== "LOBBY_READY") {
       throw new Error("Draft can only start when all players are ready.");
     }
-    const startingPlayerId = String(payload.startingPlayerId ?? state.players[0]!.id);
+    const startingPlayerId = String(
+      payload.startingPlayerId ?? state.players[0]!.id,
+    );
     const host = state.players.find((p) => p.isHost);
     if (!host || requestingPlayerId !== host.id) {
       throw new Error("Only the host can start the draft.");
@@ -955,7 +977,10 @@ export class GameService {
     switch (expansionSet) {
       case "original":
         racerPool = RACER_IDS.filter(
-          (id) => !SECOND_WIND_RACER_IDS.includes(id as typeof SECOND_WIND_RACER_IDS[number])
+          (id) =>
+            !SECOND_WIND_RACER_IDS.includes(
+              id as (typeof SECOND_WIND_RACER_IDS)[number],
+            ),
         );
         break;
       case "second_wind":
@@ -968,8 +993,8 @@ export class GameService {
     if (state.settings.customRacersEnabled === true) {
       racerPool = [
         ...racerPool,
-        ...CUSTOM_RACER_IDS,
-        ...getAltDraftRacerIds()
+        ...CUSTOM_IMPLEMENTED_RACER_IDS,
+        ...getAltDraftRacerIds(),
       ];
     }
 
@@ -977,14 +1002,14 @@ export class GameService {
       state,
       random,
       startingPlayerId,
-      Array.from(new Set(racerPool))
+      Array.from(new Set(racerPool)),
     );
   }
 
   private draftPick(
     state: GameState,
     playerId: string,
-    payload: Record<string, unknown>
+    payload: Record<string, unknown>,
   ): GameState {
     const racerId = String(payload.racerId);
     const nextState = selectDraftRacer(state, playerId, racerId);
@@ -1005,7 +1030,7 @@ export class GameService {
     state: GameState,
     playerId: string,
     payload: Record<string, unknown>,
-    decide: (trigger: AbilityTrigger) => AbilityDecision | undefined
+    decide: (trigger: AbilityTrigger) => AbilityDecision | undefined,
   ): GameState {
     const racerId = String(payload.racerId);
     const random = SeededRandomSource.fromSerialized(state.random.state);
@@ -1014,7 +1039,7 @@ export class GameService {
       track: this.currentTrack(state),
       random,
       decide,
-      suspendOnDecision: true
+      suspendOnDecision: true,
     });
     return this.withRandom(nextState, random);
   }
@@ -1023,7 +1048,7 @@ export class GameService {
     state: GameState,
     playerId: string,
     decide: (trigger: AbilityTrigger) => AbilityDecision | undefined,
-    payload: Record<string, unknown>
+    payload: Record<string, unknown>,
   ): GameState {
     const random = SeededRandomSource.fromSerialized(state.random.state);
     const ability = this.turnAbility(state, random, decide);
@@ -1038,7 +1063,7 @@ export class GameService {
   private moveRacer(
     state: GameState,
     playerId: string,
-    decide: (trigger: AbilityTrigger) => AbilityDecision | undefined
+    decide: (trigger: AbilityTrigger) => AbilityDecision | undefined,
   ): GameState {
     const random = SeededRandomSource.fromSerialized(state.random.state);
     const ability = this.turnAbility(state, random, decide);
@@ -1046,7 +1071,7 @@ export class GameService {
       state,
       this.currentTrack(state),
       undefined,
-      ability
+      ability,
     );
     return this.withRandom(result.state, random);
   }
@@ -1055,9 +1080,7 @@ export class GameService {
     return endTurn(state);
   }
 
-  private nextRace(
-    state: GameState
-  ): GameState {
+  private nextRace(state: GameState): GameState {
     const random = SeededRandomSource.fromSerialized(state.random.state);
     const result = advanceToNextRace(state, random);
     return this.withRandom(result, random);
@@ -1069,8 +1092,8 @@ export class GameService {
       ...finalized,
       tournament: {
         ...finalized.tournament,
-        winnerIds
-      }
+        winnerIds,
+      },
     };
   }
 }

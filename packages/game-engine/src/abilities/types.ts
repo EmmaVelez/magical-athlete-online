@@ -187,6 +187,8 @@ export interface AbilityContext {
   random: {
     rollDie(sides?: number): number;
   };
+  /** Ability definition ids owned by a racer, used by copy-style abilities. */
+  abilitiesForRacer?: (racerId: string) => string[];
 }
 
 export type AbilityHandler = (

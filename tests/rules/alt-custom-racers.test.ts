@@ -4,15 +4,19 @@ import {
   ALT_CUSTOM_RACERS,
   getAltDraftRacerIds,
   getAnyRacer,
-  getDraftRacerIds
+  getDraftRacerIds,
 } from "@magical-athlete/game-data";
 import {
   endTurn,
   moveActiveRacer,
   rollMainMove,
-  SeededRandomSource
+  SeededRandomSource,
 } from "@magical-athlete/game-engine";
-import { makeTestGame, makeTestTrack, prepareRace } from "../helpers/game-state";
+import {
+  makeTestGame,
+  makeTestTrack,
+  prepareRace,
+} from "../helpers/game-state";
 
 describe("third custom racer batch", () => {
   it("catalogues all 27 cards and exposes names/abilities", () => {
@@ -34,7 +38,7 @@ describe("third custom racer batch", () => {
     expect(draftable).toContain("deep_dive");
     expect(draftable).not.toContain("agent_f");
     expect(draftable).not.toContain("dust_bunnies");
-    expect(draftable).not.toContain("princess");
+    expect(draftable).not.toContain("princess_alt");
 
     const pool = getDraftRacerIds(true);
     for (const id of draftable) expect(pool).toContain(id);
@@ -45,30 +49,30 @@ describe("third custom racer batch", () => {
       racersByPlayer: {
         "player-a": ["burger_and_pizza"],
         "player-b": ["achilles"],
-        "player-c": ["acrobat"]
-      }
+        "player-c": ["acrobat"],
+      },
     });
     let state = prepareRace(initial, 1, "player-a", {
       "player-a": ["burger_and_pizza"],
       "player-b": ["achilles"],
-      "player-c": ["acrobat"]
+      "player-c": ["acrobat"],
     });
 
     const burgers = state.currentRace!.racers.filter(
-      (racer) => racer.ownerId === "player-a"
+      (racer) => racer.ownerId === "player-a",
     );
     expect(burgers).toHaveLength(2);
-    expect(burgers.some((racer) => racer.temporaryData.burgerTwin === true)).toBe(
-      true
-    );
+    expect(
+      burgers.some((racer) => racer.temporaryData.burgerTwin === true),
+    ).toBe(true);
 
     const track = makeTestTrack("mild_mile", 30);
     const random = new SeededRandomSource("burger");
     const first = burgers.find(
-      (racer) => racer.temporaryData.burgerTwin !== true
+      (racer) => racer.temporaryData.burgerTwin !== true,
     )!;
     const second = burgers.find(
-      (racer) => racer.temporaryData.burgerTwin === true
+      (racer) => racer.temporaryData.burgerTwin === true,
     )!;
 
     let rolled = rollMainMove(state, random, first.instanceId).state;

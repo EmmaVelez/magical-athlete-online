@@ -4,15 +4,12 @@ import type {
   EffectLogEntry,
   GameState,
   PendingAction,
-  RacerState
+  RacerState,
 } from "@magical-athlete/shared";
 import { rollDie } from "../dice/dice";
 import { SeededRandomSource, type RandomSource } from "../rng/random";
 import { CentralMovementEngine } from "../movement/central-movement-engine";
-import type {
-  MovementEngine,
-  MovementResult
-} from "../movement/types";
+import type { MovementEngine, MovementResult } from "../movement/types";
 import { eliminateRacer } from "../state/elimination";
 import { applyTrip } from "../state/trip";
 import type {
@@ -21,12 +18,11 @@ import type {
   AbilityEvent,
   AbilityHandler,
   AbilityRegistry,
-  AbilityResolution
+  AbilityResolution,
 } from "./types";
 
 export type AbilityDecision =
-  | boolean
-  | { activate: boolean; parameters?: Record<string, unknown> };
+  boolean | { activate: boolean; parameters?: Record<string, unknown> };
 
 export interface AbilityProcessOptions {
   track: TrackDefinition;
@@ -34,7 +30,7 @@ export interface AbilityProcessOptions {
   autoActivateOptional?: boolean;
   decide?: (
     trigger: AbilityTrigger,
-    state: GameState
+    state: GameState,
   ) => AbilityDecision | undefined;
   /**
    * When true, an unanswered player decision interrupts resolution by throwing
@@ -58,7 +54,7 @@ export class AbilityDecisionRequiredError extends Error {
      * display so the player can see a roll or board change before deciding,
      * while still replaying the action from their own checkpoint.
      */
-    readonly state?: GameState
+    readonly state?: GameState,
   ) {
     super(pending.prompt);
     this.name = "AbilityDecisionRequiredError";
@@ -70,7 +66,7 @@ export class AbilityEngine {
 
   constructor(
     private readonly registry: AbilityRegistry,
-    movementEngine: MovementEngine = new CentralMovementEngine()
+    movementEngine: MovementEngine = new CentralMovementEngine(),
   ) {
     this.movementEngine = movementEngine;
   }
@@ -78,7 +74,7 @@ export class AbilityEngine {
   processEvent(
     initialState: GameState,
     initialEvent: AbilityEvent,
-    options: AbilityProcessOptions
+    options: AbilityProcessOptions,
   ): AbilityResolution {
     let state = initialState;
     const events: AbilityEvent[] = [initialEvent];
@@ -94,9 +90,79 @@ export class AbilityEngine {
     const activationCounts = new Map<string, number>();
     const maxActivationsPerAbility = 16;
 
-    const queue: QueuedTrigger[] = this.collectTriggers(state, initialEvent).map(
-      (trigger) => ({ trigger, event: initialEvent })
-    );
+    // Copy-style abilities (Doppleganger, Imp) borrow another racer's ability
+    // until the borrower's next turn starts. Clearing it before the new turn's
+    // triggers are collected restores the racer's printed ability in time for
+    // it to choose a new target.
+    if (initialEvent.type === "RACER_TURN_STARTED") {
+      const startedRacerId =
+        typeof initialEvent.data.racerId === "string"
+          ? initialEvent.data.racerId
+          : initialEvent.actorRacerId;
+      const startedRacer = state.currentRace?.racers.find(
+        (racer) => racer.instanceId === startedRacerId,
+      );
+      if (
+        startedRacer &&
+        startedRacer.temporaryData.copyAbilitiesUntilTurnStart === true
+      ) {
+        state = {
+          ...state,
+          currentRace: {
+            ...state.currentRace!,
+            racers: state.currentRace!.racers.map((racer) =>
+              racer.instanceId === startedRacerId
+                ? {
+                    ...racer,
+                    activeAbilities: [],
+                    temporaryData: {
+                      ...racer.temporaryData,
+                      copyAbilitiesUntilTurnStart: false,
+                    },
+                  }
+                : racer,
+            ),
+          },
+        };
+      }
+
+      // Medusa and Nike can make a racer lose its next turn. Resolve that
+      // before any start-of-turn abilities so the skipped turn does not prompt
+      // the player for unrelated choices.
+      if (startedRacer?.temporaryData.skipNextTurn === true) {
+        state = {
+          ...state,
+          currentRace: {
+            ...state.currentRace!,
+            turnStage: "TURN_COMPLETE",
+            lastRoll: null,
+            racers: state.currentRace!.racers.map((racer) =>
+              racer.instanceId === startedRacerId
+                ? {
+                    ...racer,
+                    temporaryData: {
+                      ...racer.temporaryData,
+                      skipNextTurn: false,
+                    },
+                  }
+                : racer,
+            ),
+          },
+        };
+        return {
+          state,
+          events: [initialEvent],
+          pendingActions: [],
+          triggers: [],
+          loopDetected: false,
+        };
+      }
+    }
+
+    const queue: QueuedTrigger[] = this.collectTriggers(
+      state,
+      initialEvent,
+    ).map((trigger) => ({ trigger, event: initialEvent }));
 
     while (queue.length > 0) {
       if (++resolutions > maxResolutions) {
@@ -105,10 +171,15 @@ export class AbilityEngine {
       }
       queue.sort(
         (left, right) =>
-          this.priority(state, left.trigger) - this.priority(state, right.trigger)
+          this.priority(state, left.trigger) -
+          this.priority(state, right.trigger),
       );
       const current = queue.shift()!;
-      const fingerprint = this.fingerprint(state, current.trigger, current.event);
+      const fingerprint = this.fingerprint(
+        state,
+        current.trigger,
+        current.event,
+      );
       if (seenFingerprints.has(fingerprint)) {
         loopDetected = true;
         continue;
@@ -121,7 +192,7 @@ export class AbilityEngine {
       if (!handler) continue;
 
       const owner = state.currentRace?.racers.find(
-        (racer) => racer.instanceId === current.trigger.ownerRacerId
+        (racer) => racer.instanceId === current.trigger.ownerRacerId,
       );
       if (!owner) continue;
 
@@ -137,7 +208,7 @@ export class AbilityEngine {
             current.event,
             owner,
             handler,
-            options
+            options,
           )
         ) {
           continue;
@@ -150,9 +221,9 @@ export class AbilityEngine {
               state,
               trigger,
               definition.name,
-              current.event
+              current.event,
             ),
-            state
+            state,
           );
         }
         if (
@@ -164,19 +235,19 @@ export class AbilityEngine {
             state,
             trigger,
             definition.name,
-            current.event
+            current.event,
           );
           pendingActions.push(pending);
           state = {
             ...state,
-            pendingActions: [...state.pendingActions, pending]
+            pendingActions: [...state.pendingActions, pending],
           };
           continue;
         }
         if (typeof decision === "object" && decision.parameters) {
           trigger = {
             ...trigger,
-            parameters: { ...trigger.parameters, ...decision.parameters }
+            parameters: { ...trigger.parameters, ...decision.parameters },
           };
         }
       }
@@ -193,7 +264,7 @@ export class AbilityEngine {
         ) {
           trigger = {
             ...trigger,
-            parameters: { ...trigger.parameters, ...decision.parameters }
+            parameters: { ...trigger.parameters, ...decision.parameters },
           };
         }
       }
@@ -217,8 +288,10 @@ export class AbilityEngine {
           rollDie: (sides = 6) => {
             rolls += 1;
             return rollDie(options.random, sides).result;
-          }
-        }
+          },
+        },
+        abilitiesForRacer: (racerId) =>
+          this.registry.listByRacer(racerId).map((definition) => definition.id),
       };
       const effects = handler(context);
       if (rolls > 0) {
@@ -227,8 +300,8 @@ export class AbilityEngine {
           random: {
             ...state.random,
             state: options.random.serialize(),
-            rollCount: state.random.rollCount + rolls
-          }
+            rollCount: state.random.rollCount + rolls,
+          },
         };
       }
 
@@ -243,7 +316,7 @@ export class AbilityEngine {
           effect,
           current.event,
           current.trigger,
-          options
+          options,
         );
         state = applied.state;
         for (const emitted of applied.events) {
@@ -251,28 +324,36 @@ export class AbilityEngine {
           queue.push(
             ...this.collectTriggers(state, emitted).map((next) => ({
               trigger: next,
-              event: emitted
-            }))
+              event: emitted,
+            })),
           );
         }
       }
 
-      const activated = effects.length > 0
-        ? this.emitEvent(state, "ABILITY_ACTIVATED", current.event, {
-            abilityId: definition.id,
-            ownerRacerId: owner.instanceId,
-            sourceAbilityId: definition.id,
-            activations: 1
-          }, owner)
-        : null;
+      const activated =
+        effects.length > 0
+          ? this.emitEvent(
+              state,
+              "ABILITY_ACTIVATED",
+              current.event,
+              {
+                abilityId: definition.id,
+                ownerRacerId: owner.instanceId,
+                sourceAbilityId: definition.id,
+                optional: definition.optional,
+                activations: 1,
+              },
+              owner,
+            )
+          : null;
       if (activated) {
         state = activated.state;
         events.push(activated.event);
         queue.push(
           ...this.collectTriggers(state, activated.event).map((next) => ({
             trigger: next,
-            event: activated.event
-          }))
+            event: activated.event,
+          })),
         );
       }
     }
@@ -284,21 +365,21 @@ export class AbilityEngine {
     initialState: GameState,
     result: MovementResult,
     parentEvent: AbilityEvent,
-    options: AbilityProcessOptions
+    options: AbilityProcessOptions,
   ): AbilityResolution {
     const movementEvents: AbilityEvent[] = [];
     let state = this.emitMovementEvents(
       initialState,
       result,
       parentEvent,
-      movementEvents
+      movementEvents,
     );
     const resolution: AbilityResolution = {
       state,
       events: [...movementEvents],
       pendingActions: [],
       triggers: [],
-      loopDetected: false
+      loopDetected: false,
     };
 
     for (const event of movementEvents) {
@@ -317,20 +398,27 @@ export class AbilityEngine {
   getMainMoveModifier(
     state: GameState,
     racerInstanceId: string,
-    options: AbilityProcessOptions
+    options: AbilityProcessOptions,
   ): number {
     const race = state.currentRace;
     const target = race?.racers.find(
-      (racer) => racer.instanceId === racerInstanceId
+      (racer) => racer.instanceId === racerInstanceId,
     );
     if (!race || !target) return 0;
+    if (
+      this.hasAbilityHandler(state, racerInstanceId, "honey_badger_immune") ||
+      this.hasAbilityHandler(state, racerInstanceId, "monk_immune")
+    ) {
+      return 0;
+    }
 
     let total = 0;
     for (const racer of race.racers) {
       if (racer.eliminated || racer.finished) continue;
       for (const abilityId of this.getActiveAbilityIds(state, racer)) {
         const definition = this.registry.get(abilityId);
-        if (!definition || definition.trigger !== "MAIN_MOVE_MODIFIER") continue;
+        if (!definition || definition.trigger !== "MAIN_MOVE_MODIFIER")
+          continue;
         const handler = this.registry.getHandler(definition.handler);
         if (!handler) continue;
 
@@ -338,7 +426,7 @@ export class AbilityEngine {
           id: `${state.id}:modifier-query:${racerInstanceId}`,
           type: "MAIN_MOVE_MODIFIER",
           data: { targetRacerId: racerInstanceId },
-          resolutionChainId: `${state.id}:modifier-query`
+          resolutionChainId: `${state.id}:modifier-query`,
         };
         const trigger: AbilityTrigger = {
           id: `${event.id}:${definition.id}`,
@@ -348,7 +436,7 @@ export class AbilityEngine {
           priority: 0,
           optional: false,
           parameters: { targetRacerId: racerInstanceId },
-          resolutionChainId: event.resolutionChainId
+          resolutionChainId: event.resolutionChainId,
         };
         const effects = handler({
           state,
@@ -357,8 +445,12 @@ export class AbilityEngine {
           event,
           owner: racer,
           random: {
-            rollDie: (sides = 6) => rollDie(options.random, sides).result
-          }
+            rollDie: (sides = 6) => rollDie(options.random, sides).result,
+          },
+          abilitiesForRacer: (racerId) =>
+            this.registry
+              .listByRacer(racerId)
+              .map((definition) => definition.id),
         });
         for (const effect of effects) {
           if (
@@ -385,21 +477,28 @@ export class AbilityEngine {
     state: GameState,
     racerInstanceId: string,
     baseRoll: number,
-    options: AbilityProcessOptions
+    options: AbilityProcessOptions,
   ): number {
-    return Math.max(
+    const amount = Math.max(
       0,
-      baseRoll + this.getMainMoveModifier(state, racerInstanceId, options)
+      baseRoll + this.getMainMoveModifier(state, racerInstanceId, options),
     );
+    const racer = state.currentRace?.racers.find(
+      (candidate) => candidate.instanceId === racerInstanceId,
+    );
+    // Lich makes racers that begin their turn on its space move at half rate.
+    return racer?.temporaryData.lichHalfTurn === true
+      ? Math.ceil(amount / 2)
+      : amount;
   }
 
   getFinishRequirement(
     state: GameState,
-    racerInstanceId: string
+    racerInstanceId: string,
   ): "NORMAL" | "EXACT" | "BOUNCE" {
     const race = state.currentRace;
     const movingRacer = race?.racers.find(
-      (racer) => racer.instanceId === racerInstanceId
+      (racer) => racer.instanceId === racerInstanceId,
     );
     if (!race || !movingRacer) return "NORMAL";
 
@@ -422,25 +521,25 @@ export class AbilityEngine {
   hasAbilityHandler(
     state: GameState,
     racerInstanceId: string,
-    handlerId: string
+    handlerId: string,
   ): boolean {
     const racer = state.currentRace?.racers.find(
-      (candidate) => candidate.instanceId === racerInstanceId
+      (candidate) => candidate.instanceId === racerInstanceId,
     );
     if (!racer) return false;
     return this.getActiveAbilityIds(state, racer).some(
-      (abilityId) => this.registry.get(abilityId)?.handler === handlerId
+      (abilityId) => this.registry.get(abilityId)?.handler === handlerId,
     );
   }
 
   /** Nearest forward Argus-like barrier that the racer has not reached yet. */
   getMovementBarrier(
     state: GameState,
-    racerInstanceId: string
+    racerInstanceId: string,
   ): number | undefined {
     const race = state.currentRace;
     const mover = race?.racers.find(
-      (racer) => racer.instanceId === racerInstanceId
+      (racer) => racer.instanceId === racerInstanceId,
     );
     if (!race || !mover) return undefined;
     const positions = race.racers
@@ -450,7 +549,11 @@ export class AbilityEngine {
           !racer.eliminated &&
           !racer.finished &&
           racer.position > mover.position &&
-          this.hasAbilityHandler(state, racer.instanceId, "argus_block_passing")
+          this.hasAbilityHandler(
+            state,
+            racer.instanceId,
+            "argus_block_passing",
+          ),
       )
       .map((racer) => racer.position);
     return positions.length === 0 ? undefined : Math.min(...positions);
@@ -459,10 +562,10 @@ export class AbilityEngine {
   /** Lowest position a racer may occupy, such as Atlas's starting space. */
   getMinimumPosition(
     state: GameState,
-    racerInstanceId: string
+    racerInstanceId: string,
   ): number | undefined {
     const racer = state.currentRace?.racers.find(
-      (candidate) => candidate.instanceId === racerInstanceId
+      (candidate) => candidate.instanceId === racerInstanceId,
     );
     if (!racer) return undefined;
     return this.hasAbilityHandler(state, racer.instanceId, "atlas_floor")
@@ -470,15 +573,18 @@ export class AbilityEngine {
       : undefined;
   }
 
-  shouldStopBeforeFinish(
-    state: GameState,
-    racerInstanceId: string
-  ): boolean {
+  shouldStopBeforeFinish(state: GameState, racerInstanceId: string): boolean {
     const racer = state.currentRace?.racers.find(
-      (candidate) => candidate.instanceId === racerInstanceId
+      (candidate) => candidate.instanceId === racerInstanceId,
     );
     if (!racer) return false;
     if (racer.temporaryData.astronautNoPlace === true) return true;
+    if (
+      racer.temporaryData.mammothFirstFinish !== true &&
+      this.hasAbilityHandler(state, racerInstanceId, "mammoth_double_finish")
+    ) {
+      return true;
+    }
     return (
       racer.temporaryData.cthulhuExtraFinishDone !== true &&
       this.hasAbilityHandler(state, racerInstanceId, "cthulhu_extra_finish")
@@ -487,12 +593,12 @@ export class AbilityEngine {
 
   private isImmuneToElimination(
     state: GameState,
-    racerInstanceId: string
+    racerInstanceId: string,
   ): boolean {
-    return this.hasAbilityHandler(
-      state,
-      racerInstanceId,
-      "armadillo_immune"
+    return (
+      this.hasAbilityHandler(state, racerInstanceId, "armadillo_immune") ||
+      this.hasAbilityHandler(state, racerInstanceId, "honey_badger_immune") ||
+      this.hasAbilityHandler(state, racerInstanceId, "monk_immune")
     );
   }
 
@@ -500,30 +606,63 @@ export class AbilityEngine {
   private isImmuneToForcedMovement(
     state: GameState,
     targetRacerInstanceId: string,
-    trigger: AbilityTrigger
+    trigger: AbilityTrigger,
   ): boolean {
     const race = state.currentRace;
     const target = race?.racers.find(
-      (racer) => racer.instanceId === targetRacerInstanceId
+      (racer) => racer.instanceId === targetRacerInstanceId,
     );
     if (!target || target.temporaryData.immovable !== true) return false;
     if (target.instanceId === trigger.ownerRacerId) return false;
     const actor = race?.racers.find(
-      (racer) => racer.instanceId === trigger.ownerRacerId
+      (racer) => racer.instanceId === trigger.ownerRacerId,
     );
     return actor !== undefined && actor.ownerId !== target.ownerId;
   }
 
+  private skipsOccupiedSpaces(
+    state: GameState,
+    racerInstanceId: string,
+  ): boolean {
+    return (
+      this.hasAbilityHandler(state, racerInstanceId, "leaptoad_jumpfrog") ||
+      this.hasAbilityHandler(state, racerInstanceId, "skip_occupied_spaces")
+    );
+  }
+
+  /** A racer whose controller prevents other racers from being destroyed. */
+  private findProtector(
+    state: GameState,
+  ): { racer: RacerState; advance: number } | undefined {
+    const race = state.currentRace;
+    if (!race) return undefined;
+    for (const racer of race.racers) {
+      if (racer.eliminated || racer.finished) continue;
+      for (const abilityId of this.getActiveAbilityIds(state, racer)) {
+        const handler = this.registry.get(abilityId)?.handler;
+        if (handler === "doctor_protect") return { racer, advance: 7 };
+        if (handler === "medic_protect") return { racer, advance: 5 };
+      }
+    }
+    return undefined;
+  }
+
   private collectTriggers(
     state: GameState,
-    event: AbilityEvent
+    event: AbilityEvent,
   ): AbilityTrigger[] {
     const race = state.currentRace;
     if (!race) return [];
 
     const triggers: AbilityTrigger[] = [];
     for (const racer of race.racers) {
-      if (racer.eliminated || racer.finished) continue;
+      if (racer.eliminated) continue;
+      // A racer is marked finished before RACER_FINISHED is emitted, so that
+      // event must still reach the racer's own "when you finish" abilities.
+      const isOwnFinish =
+        event.type === "RACER_FINISHED" &&
+        event.data.racerId === racer.instanceId;
+      if (racer.finished && !isOwnFinish) continue;
       for (const abilityId of this.getActiveAbilityIds(state, racer)) {
         const definition = this.registry.get(abilityId);
         if (!definition || definition.trigger !== event.type) continue;
@@ -549,7 +688,7 @@ export class AbilityEngine {
           optional: definition.optional,
           parameters: { ...definition.parameters },
           resolutionChainId: event.resolutionChainId,
-          sourceEventId: event.id
+          sourceEventId: event.id,
         });
       }
     }
@@ -564,6 +703,9 @@ export class AbilityEngine {
   }
 
   private getActiveAbilityIds(state: GameState, racer: RacerState): string[] {
+    if (racer.temporaryData.abilitiesDisabled === true) {
+      return [];
+    }
     if (racer.activeAbilities.length > 0) {
       return racer.activeAbilities;
     }
@@ -583,13 +725,13 @@ export class AbilityEngine {
         racer.instanceId !== copycat.instanceId &&
         racer.racerId !== "atlas" &&
         !racer.eliminated &&
-        !racer.finished
+        !racer.finished,
     );
     if (candidates.length === 0) return [];
 
     const leadPosition = Math.max(...candidates.map((racer) => racer.position));
     const leaders = candidates.filter(
-      (racer) => racer.position === leadPosition
+      (racer) => racer.position === leadPosition,
     );
     const chosenId =
       typeof copycat.temporaryData.copycatLeaderInstanceId === "string"
@@ -606,7 +748,7 @@ export class AbilityEngine {
       .filter(
         (definition) =>
           definition.handler !== "copy_lead_ability" &&
-          definition.timing !== "before_race"
+          definition.timing !== "before_race",
       )
       .map((definition) => definition.id);
   }
@@ -615,7 +757,7 @@ export class AbilityEngine {
     if (trigger.parameters.source === "TRACK") return 0;
     const race = state.currentRace;
     const owner = race?.racers.find(
-      (racer) => racer.instanceId === trigger.ownerRacerId
+      (racer) => racer.instanceId === trigger.ownerRacerId,
     );
     if (!race || !owner) return 99;
     if (owner.ownerId === state.currentTurnPlayerId) return 1;
@@ -632,14 +774,14 @@ export class AbilityEngine {
   private fingerprint(
     state: GameState,
     trigger: AbilityTrigger,
-    event: AbilityEvent
+    event: AbilityEvent,
   ): string {
     const racers = state.currentRace?.racers
       .map(
         (racer) =>
           `${racer.instanceId}@${racer.position}:${racer.tripped ? 1 : 0}${
             racer.eliminated ? 1 : 0
-          }${racer.finished ? 1 : 0}`
+          }${racer.finished ? 1 : 0}`,
       )
       .join("|");
     const scores = state.players
@@ -652,7 +794,7 @@ export class AbilityEngine {
       event.actorRacerId ?? "",
       JSON.stringify(event.data),
       racers,
-      scores
+      scores,
     ].join("::");
   }
 
@@ -661,7 +803,7 @@ export class AbilityEngine {
     effect: AbilityEffect,
     parentEvent: AbilityEvent,
     trigger: AbilityTrigger,
-    options: AbilityProcessOptions
+    options: AbilityProcessOptions,
   ): { state: GameState; events: AbilityEvent[] } {
     const events: AbilityEvent[] = [];
     let nextState = state;
@@ -672,14 +814,14 @@ export class AbilityEngine {
           this.isImmuneToForcedMovement(
             nextState,
             effect.racerInstanceId,
-            trigger
+            trigger,
           )
         ) {
           break;
         }
         const minimumPosition = this.getMinimumPosition(
           nextState,
-          effect.racerInstanceId
+          effect.racerInstanceId,
         );
         const result = this.movementEngine.move(
           nextState,
@@ -694,12 +836,11 @@ export class AbilityEngine {
             resolutionChainId: parentEvent.resolutionChainId,
             finishRequirement: this.getFinishRequirement(
               nextState,
-              effect.racerInstanceId
+              effect.racerInstanceId,
             ),
-            skipOccupiedSpaces: this.hasAbilityHandler(
+            skipOccupiedSpaces: this.skipsOccupiedSpaces(
               nextState,
               effect.racerInstanceId,
-              "leaptoad_jumpfrog"
             ),
             ...(effect.barrierPosition === undefined
               ? {}
@@ -707,16 +848,16 @@ export class AbilityEngine {
             ...(minimumPosition === undefined ? {} : { minimumPosition }),
             ...(this.shouldStopBeforeFinish(nextState, effect.racerInstanceId)
               ? { stopBeforeFinish: true }
-              : {})
+              : {}),
           },
-          { track: options.track }
+          { track: options.track },
         );
         nextState = result.state;
         nextState = this.emitMovementEvents(
           nextState,
           result,
           parentEvent,
-          events
+          events,
         );
         break;
       }
@@ -725,14 +866,14 @@ export class AbilityEngine {
           this.isImmuneToForcedMovement(
             nextState,
             effect.racerInstanceId,
-            trigger
+            trigger,
           )
         ) {
           break;
         }
         const minimumPosition = this.getMinimumPosition(
           nextState,
-          effect.racerInstanceId
+          effect.racerInstanceId,
         );
         const result = this.movementEngine.warp(
           nextState,
@@ -742,16 +883,16 @@ export class AbilityEngine {
             sourceAbilityId: effect.sourceAbilityId,
             resolutionChainId: parentEvent.resolutionChainId,
             triggersOnStop: effect.triggersOnStop ?? true,
-            ...(minimumPosition === undefined ? {} : { minimumPosition })
+            ...(minimumPosition === undefined ? {} : { minimumPosition }),
           },
-          { track: options.track }
+          { track: options.track },
         );
         nextState = result.state;
         nextState = this.emitMovementEvents(
           nextState,
           result,
           parentEvent,
-          events
+          events,
         );
         break;
       }
@@ -760,12 +901,12 @@ export class AbilityEngine {
           this.isImmuneToForcedMovement(
             nextState,
             effect.firstRacerInstanceId,
-            trigger
+            trigger,
           ) ||
           this.isImmuneToForcedMovement(
             nextState,
             effect.secondRacerInstanceId,
-            trigger
+            trigger,
           )
         ) {
           break;
@@ -776,24 +917,30 @@ export class AbilityEngine {
             firstRacerInstanceId: effect.firstRacerInstanceId,
             secondRacerInstanceId: effect.secondRacerInstanceId,
             sourceAbilityId: effect.sourceAbilityId,
-            resolutionChainId: parentEvent.resolutionChainId
+            resolutionChainId: parentEvent.resolutionChainId,
           },
-          { track: options.track }
+          { track: options.track },
         );
         nextState = result.state;
         nextState = this.emitMovementEvents(
           nextState,
           result,
           parentEvent,
-          events
+          events,
         );
         break;
       }
       case "TRIP_RACER": {
         const race = nextState.currentRace;
         const racer = race?.racers.find(
-          (candidate) => candidate.instanceId === effect.racerInstanceId
+          (candidate) => candidate.instanceId === effect.racerInstanceId,
         );
+        if (
+          racer &&
+          this.hasAbilityHandler(nextState, racer.instanceId, "monk_immune")
+        ) {
+          break;
+        }
         if (race && racer) {
           const tripped = applyTrip(racer);
           if (tripped === racer) break;
@@ -802,9 +949,11 @@ export class AbilityEngine {
             currentRace: {
               ...race,
               racers: race.racers.map((candidate) =>
-                candidate.instanceId === tripped.instanceId ? tripped : candidate
-              )
-            }
+                candidate.instanceId === tripped.instanceId
+                  ? tripped
+                  : candidate,
+              ),
+            },
           };
           const emitted = this.emitEvent(
             nextState,
@@ -813,9 +962,9 @@ export class AbilityEngine {
             {
               racerId: tripped.instanceId,
               sourceAbilityId: effect.sourceAbilityId,
-              sourceRacerId: trigger.ownerRacerId
+              sourceRacerId: trigger.ownerRacerId,
             },
-            tripped
+            tripped,
           );
           nextState = emitted.state;
           events.push(emitted.event);
@@ -825,7 +974,7 @@ export class AbilityEngine {
       case "CLEAR_TRIP": {
         const race = nextState.currentRace;
         const racer = race?.racers.find(
-          (candidate) => candidate.instanceId === effect.racerInstanceId
+          (candidate) => candidate.instanceId === effect.racerInstanceId,
         );
         if (race && racer && racer.tripped) {
           nextState = {
@@ -835,9 +984,9 @@ export class AbilityEngine {
               racers: race.racers.map((candidate) =>
                 candidate.instanceId === racer.instanceId
                   ? { ...candidate, tripped: false }
-                  : candidate
-              )
-            }
+                  : candidate,
+              ),
+            },
           };
         }
         break;
@@ -845,9 +994,38 @@ export class AbilityEngine {
       case "ELIMINATE_RACER": {
         const race = nextState.currentRace;
         const racer = race?.racers.find(
-          (candidate) => candidate.instanceId === effect.racerInstanceId
+          (candidate) => candidate.instanceId === effect.racerInstanceId,
         );
-        if (race && racer && !this.isImmuneToElimination(nextState, racer.instanceId)) {
+        const selfProtected =
+          racer !== undefined &&
+          this.isImmuneToElimination(nextState, racer.instanceId);
+        const protector = selfProtected
+          ? undefined
+          : this.findProtector(nextState);
+        if (racer && protector) {
+          /* Doctor advances 7 and Medic advances 5 when preventing destruction. */
+          const prevented: AbilityEffect = {
+            type: "MOVE_RACER",
+            racerInstanceId: protector.racer.instanceId,
+            amount: protector.advance,
+            movementType: "POWER_MOVE",
+            sourceAbilityId: effect.sourceAbilityId,
+            countsAsMove: true,
+            countsForPassing: true,
+            triggersOnStop: true,
+          };
+          const applied = this.applyEffect(
+            nextState,
+            prevented,
+            parentEvent,
+            trigger,
+            options,
+          );
+          nextState = applied.state;
+          events.push(...applied.events);
+          break;
+        }
+        if (race && racer && !selfProtected) {
           const eliminated = eliminateRacer(racer);
           nextState = {
             ...nextState,
@@ -856,13 +1034,13 @@ export class AbilityEngine {
               racers: race.racers.map((candidate) =>
                 candidate.instanceId === eliminated.instanceId
                   ? eliminated
-                  : candidate
+                  : candidate,
               ),
               eliminationOrder: [
                 ...(race.eliminationOrder ?? []),
-                eliminated.instanceId
-              ]
-            }
+                eliminated.instanceId,
+              ],
+            },
           };
           const emitted = this.emitEvent(
             nextState,
@@ -871,9 +1049,9 @@ export class AbilityEngine {
             {
               racerId: eliminated.instanceId,
               sourceAbilityId: effect.sourceAbilityId,
-              sourceRacerId: trigger.ownerRacerId
+              sourceRacerId: trigger.ownerRacerId,
             },
-            eliminated
+            eliminated,
           );
           nextState = emitted.state;
           events.push(emitted.event);
@@ -892,17 +1070,17 @@ export class AbilityEngine {
                   score:
                     direction === 1
                       ? player.score + effect.points
-                      : Math.max(0, player.score - effect.points)
+                      : Math.max(0, player.score - effect.points),
                 }
-              : player
-          )
+              : player,
+          ),
         };
         break;
       }
       case "MODIFY_MAIN_MOVE": {
         const race = nextState.currentRace;
         const racer = race?.racers.find(
-          (candidate) => candidate.instanceId === effect.racerInstanceId
+          (candidate) => candidate.instanceId === effect.racerInstanceId,
         );
         if (race && racer) {
           const modifier = {
@@ -917,8 +1095,8 @@ export class AbilityEngine {
                   expiresAt:
                     effect.duration === "TURN"
                       ? ("END_OF_TURN" as const)
-                      : ("END_OF_RACE" as const)
-                })
+                      : ("END_OF_RACE" as const),
+                }),
           };
           nextState = {
             ...nextState,
@@ -930,12 +1108,12 @@ export class AbilityEngine {
                       ...candidate,
                       temporaryModifiers: [
                         ...candidate.temporaryModifiers,
-                        modifier
-                      ]
+                        modifier,
+                      ],
                     }
-                  : candidate
-              )
-            }
+                  : candidate,
+              ),
+            },
           };
         }
         break;
@@ -946,8 +1124,8 @@ export class AbilityEngine {
             ...nextState,
             currentRace: {
               ...nextState.currentRace,
-              mainMoveOverride: effect.amount
-            }
+              mainMoveOverride: effect.amount,
+            },
           };
         }
         break;
@@ -958,8 +1136,8 @@ export class AbilityEngine {
             ...nextState,
             currentRace: {
               ...nextState.currentRace,
-              turnStage: "TURN_COMPLETE"
-            }
+              turnStage: "TURN_COMPLETE",
+            },
           };
         }
         break;
@@ -968,7 +1146,7 @@ export class AbilityEngine {
         if (nextState.currentRace) {
           nextState = {
             ...nextState,
-            currentRace: { ...nextState.currentRace, skipRoll: true }
+            currentRace: { ...nextState.currentRace, skipRoll: true },
           };
         }
         break;
@@ -977,7 +1155,7 @@ export class AbilityEngine {
         if (nextState.currentRace) {
           nextState = {
             ...nextState,
-            currentRace: { ...nextState.currentRace, tripAfterMove: true }
+            currentRace: { ...nextState.currentRace, tripAfterMove: true },
           };
         }
         break;
@@ -995,12 +1173,12 @@ export class AbilityEngine {
                       ...racer,
                       temporaryData: {
                         ...racer.temporaryData,
-                        [effect.key]: effect.value
-                      }
+                        [effect.key]: effect.value,
+                      },
                     }
-                  : racer
-              )
-            }
+                  : racer,
+              ),
+            },
           };
         }
         break;
@@ -1024,15 +1202,15 @@ export class AbilityEngine {
             ...(typeof roll === "number" ? { roll } : {}),
             ...(parameterName === undefined
               ? {}
-              : { parameterName, valueType: valueType ?? "string" })
-          }
+              : { parameterName, valueType: valueType ?? "string" }),
+          },
         };
         if (options.suspendOnDecision) {
           throw new AbilityDecisionRequiredError(pending, nextState);
         }
         nextState = {
           ...nextState,
-          pendingActions: [...nextState.pendingActions, pending]
+          pendingActions: [...nextState.pendingActions, pending],
         };
         break;
       }
@@ -1044,18 +1222,20 @@ export class AbilityEngine {
             id: `${race.raceNumber}:${effect.kind}:${nextState.eventSequence}:${counters.length}`,
             kind: effect.kind,
             position: effect.position,
-            ...(effect.ownerId === undefined ? {} : { ownerId: effect.ownerId }),
+            ...(effect.ownerId === undefined
+              ? {}
+              : { ownerId: effect.ownerId }),
             ...(effect.ownerRacerId === undefined
               ? {}
               : { ownerRacerId: effect.ownerRacerId }),
-            ...(effect.data === undefined ? {} : { data: effect.data })
+            ...(effect.data === undefined ? {} : { data: effect.data }),
           };
           nextState = {
             ...nextState,
             currentRace: {
               ...race,
-              boardCounters: [...counters, counter]
-            }
+              boardCounters: [...counters, counter],
+            },
           };
         }
         break;
@@ -1071,7 +1251,7 @@ export class AbilityEngine {
               (effect.kind !== undefined &&
                 counter.kind === effect.kind &&
                 (effect.position === undefined ||
-                  counter.position === effect.position))
+                  counter.position === effect.position)),
           );
           if (index >= 0) {
             nextState = {
@@ -1079,9 +1259,9 @@ export class AbilityEngine {
               currentRace: {
                 ...race,
                 boardCounters: counters.filter(
-                  (_, counterIndex) => counterIndex !== index
-                )
-              }
+                  (_, counterIndex) => counterIndex !== index,
+                ),
+              },
             };
           }
         }
@@ -1098,11 +1278,11 @@ export class AbilityEngine {
                 counter.id === effect.counterId
                   ? {
                       ...counter,
-                      position: Math.max(0, counter.position + effect.amount)
+                      position: Math.max(0, counter.position + effect.amount),
                     }
-                  : counter
-              )
-            }
+                  : counter,
+              ),
+            },
           };
         }
         break;
@@ -1114,8 +1294,8 @@ export class AbilityEngine {
           const nextOwner = new Map(
             order.map((playerId, index) => [
               playerId,
-              order[(index + 1) % order.length]!
-            ])
+              order[(index + 1) % order.length]!,
+            ]),
           );
           nextState = {
             ...nextState,
@@ -1123,9 +1303,9 @@ export class AbilityEngine {
               ...race,
               racers: race.racers.map((racer) => ({
                 ...racer,
-                ownerId: nextOwner.get(racer.ownerId) ?? racer.ownerId
-              }))
-            }
+                ownerId: nextOwner.get(racer.ownerId) ?? racer.ownerId,
+              })),
+            },
           };
         }
         break;
@@ -1133,10 +1313,10 @@ export class AbilityEngine {
       case "SWAP_RACER_OWNERS": {
         const race = nextState.currentRace;
         const first = race?.racers.find(
-          (racer) => racer.instanceId === effect.firstRacerInstanceId
+          (racer) => racer.instanceId === effect.firstRacerInstanceId,
         );
         const second = race?.racers.find(
-          (racer) => racer.instanceId === effect.secondRacerInstanceId
+          (racer) => racer.instanceId === effect.secondRacerInstanceId,
         );
         if (race && first && second) {
           nextState = {
@@ -1151,8 +1331,8 @@ export class AbilityEngine {
                   return { ...racer, ownerId: first.ownerId };
                 }
                 return racer;
-              })
-            }
+              }),
+            },
           };
         }
         break;
@@ -1168,12 +1348,12 @@ export class AbilityEngine {
                     ...(player.counters ?? {}),
                     [effect.key]: Math.max(
                       0,
-                      (player.counters?.[effect.key] ?? 0) + effect.amount
-                    )
-                  }
+                      (player.counters?.[effect.key] ?? 0) + effect.amount,
+                    ),
+                  },
                 }
-              : player
-          )
+              : player,
+          ),
         };
         break;
       }
@@ -1187,9 +1367,9 @@ export class AbilityEngine {
               racers: race.racers.map((racer) =>
                 racer.instanceId === effect.racerInstanceId
                   ? { ...racer, activeAbilities: [...effect.abilityIds] }
-                  : racer
-              )
-            }
+                  : racer,
+              ),
+            },
           };
         }
         break;
@@ -1200,8 +1380,8 @@ export class AbilityEngine {
             ...nextState,
             currentRace: {
               ...nextState.currentRace,
-              extraTurnPlayerId: effect.playerId
-            }
+              extraTurnPlayerId: effect.playerId,
+            },
           };
         }
         break;
@@ -1212,8 +1392,8 @@ export class AbilityEngine {
             ...nextState,
             currentRace: {
               ...nextState.currentRace,
-              nextPlayerIdOverride: effect.playerId
-            }
+              nextPlayerIdOverride: effect.playerId,
+            },
           };
         }
         break;
@@ -1229,7 +1409,7 @@ export class AbilityEngine {
         let racers = [...race.racers];
         const place = (racerInstanceId: string) => {
           const racer = racers.find(
-            (candidate) => candidate.instanceId === racerInstanceId
+            (candidate) => candidate.instanceId === racerInstanceId,
           );
           if (!racer) return;
           const position = placements.length + 1;
@@ -1239,14 +1419,13 @@ export class AbilityEngine {
               racerInstanceId,
               playerId: racer.ownerId,
               position,
-              pointsAwarded:
-                nextState.settings.scoringTable[position - 1] ?? 0
-            }
+              pointsAwarded: nextState.settings.scoringTable[position - 1] ?? 0,
+            },
           ];
           racers = racers.map((candidate) =>
             candidate.instanceId === racerInstanceId
               ? { ...candidate, finished: true, finishPosition: position }
-              : candidate
+              : candidate,
           );
         };
 
@@ -1266,7 +1445,7 @@ export class AbilityEngine {
         nextState = {
           ...nextState,
           phase: "RACE_COMPLETE",
-          currentRace: { ...race, placements, racers }
+          currentRace: { ...race, placements, racers },
         };
         break;
       }
@@ -1279,10 +1458,13 @@ export class AbilityEngine {
     state: GameState,
     result: MovementResult,
     parentEvent: AbilityEvent,
-    events: AbilityEvent[]
+    events: AbilityEvent[],
   ): GameState {
     for (const movement of result.movements) {
-      if (movement.movementType === "WARP" || movement.movementType === "SWAP") {
+      if (
+        movement.movementType === "WARP" ||
+        movement.movementType === "SWAP"
+      ) {
         const warped = this.emitEvent(
           state,
           "RACER_WARPED",
@@ -1291,11 +1473,11 @@ export class AbilityEngine {
             racerId: movement.racerInstanceId,
             fromPosition: movement.fromPosition,
             toPosition: movement.toPosition,
-            movementType: movement.movementType
+            movementType: movement.movementType,
           },
           state.currentRace?.racers.find(
-            (racer) => racer.instanceId === movement.racerInstanceId
-          )
+            (racer) => racer.instanceId === movement.racerInstanceId,
+          ),
         );
         state = warped.state;
         events.push(warped.event);
@@ -1310,11 +1492,11 @@ export class AbilityEngine {
             toPosition: movement.toPosition,
             movementType: movement.movementType,
             countsAsMove: movement.countsAsMove,
-            sourceAbilityId: movement.sourceAbilityId
+            sourceAbilityId: movement.sourceAbilityId,
           },
           state.currentRace?.racers.find(
-            (racer) => racer.instanceId === movement.racerInstanceId
-          )
+            (racer) => racer.instanceId === movement.racerInstanceId,
+          ),
         );
         state = moved.state;
         events.push(moved.event);
@@ -1328,8 +1510,8 @@ export class AbilityEngine {
             parentEvent,
             { racerId: movement.racerInstanceId, passedRacerId },
             state.currentRace?.racers.find(
-              (racer) => racer.instanceId === movement.racerInstanceId
-            )
+              (racer) => racer.instanceId === movement.racerInstanceId,
+            ),
           );
           state = passed.state;
           events.push(passed.event);
@@ -1339,7 +1521,7 @@ export class AbilityEngine {
 
     const movedRacerId = result.movements[0]?.racerInstanceId;
     const movedRacer = state.currentRace?.racers.find(
-      (racer) => racer.instanceId === movedRacerId
+      (racer) => racer.instanceId === movedRacerId,
     );
     if (movedRacer && result.skippedRacerIds.length > 0) {
       const jumped = this.getActiveAbilityIds(state, movedRacer)
@@ -1355,9 +1537,9 @@ export class AbilityEngine {
               abilityId: jumped.id,
               ownerRacerId: movedRacer.instanceId,
               skippedRacerId,
-              activations: 1
+              activations: 1,
             },
-            movedRacer
+            movedRacer,
           );
           state = emitted.state;
           events.push(emitted.event);
@@ -1368,7 +1550,7 @@ export class AbilityEngine {
     const seenStops = new Set<string>();
     for (const stoppedRacerId of result.stoppedRacerIds) {
       const stoppedRacer = state.currentRace?.racers.find(
-        (racer) => racer.instanceId === stoppedRacerId
+        (racer) => racer.instanceId === stoppedRacerId,
       );
       if (!stoppedRacer) continue;
       // Chained movements (for example a main move onto an arrow) can report
@@ -1386,9 +1568,9 @@ export class AbilityEngine {
         {
           racerId: stoppedRacerId,
           position: stoppedRacer.position,
-          sharedWithRacerIds
+          sharedWithRacerIds,
         },
-        stoppedRacer
+        stoppedRacer,
       );
       state = stopped.state;
       events.push(stopped.event);
@@ -1400,18 +1582,15 @@ export class AbilityEngine {
           parentEvent,
           {
             racerIds: [stoppedRacerId, ...sharedWithRacerIds],
-            position: stoppedRacer.position
+            position: stoppedRacer.position,
           },
-          stoppedRacer
+          stoppedRacer,
         );
         state = shared.state;
         events.push(shared.event);
       }
 
-      if (
-        stoppedRacer.position > 0 &&
-        stoppedRacer.position % 5 === 0
-      ) {
+      if (stoppedRacer.position > 0 && stoppedRacer.position % 5 === 0) {
         const marked = this.emitEvent(
           state,
           "MARKED_SPACE",
@@ -1419,9 +1598,9 @@ export class AbilityEngine {
           {
             racerId: stoppedRacerId,
             position: stoppedRacer.position,
-            sharedWithRacerIds
+            sharedWithRacerIds,
           },
-          stoppedRacer
+          stoppedRacer,
         );
         state = marked.state;
         events.push(marked.event);
@@ -1435,8 +1614,8 @@ export class AbilityEngine {
         parentEvent,
         { racerId: finishedRacerId },
         state.currentRace?.racers.find(
-          (racer) => racer.instanceId === finishedRacerId
-        )
+          (racer) => racer.instanceId === finishedRacerId,
+        ),
       );
       state = finished.state;
       events.push(finished.event);
@@ -1448,16 +1627,28 @@ export class AbilityEngine {
   private sharingRacers(state: GameState, racerInstanceId: string): string[] {
     const race = state.currentRace;
     const racer = race?.racers.find(
-      (candidate) => candidate.instanceId === racerInstanceId
+      (candidate) => candidate.instanceId === racerInstanceId,
     );
     if (!race || !racer) return [];
+    if (
+      this.hasAbilityHandler(state, racerInstanceId, "honey_badger_immune") ||
+      this.hasAbilityHandler(state, racerInstanceId, "monk_immune")
+    ) {
+      return [];
+    }
     return race.racers
       .filter(
         (candidate) =>
           candidate.instanceId !== racerInstanceId &&
           !candidate.eliminated &&
           !candidate.finished &&
-          candidate.position === racer.position
+          candidate.position === racer.position &&
+          !this.hasAbilityHandler(
+            state,
+            candidate.instanceId,
+            "honey_badger_immune",
+          ) &&
+          !this.hasAbilityHandler(state, candidate.instanceId, "monk_immune"),
       )
       .map((candidate) => candidate.instanceId);
   }
@@ -1474,10 +1665,10 @@ export class AbilityEngine {
     event: AbilityEvent,
     owner: RacerState,
     handler: AbilityHandler,
-    options: AbilityProcessOptions
+    options: AbilityProcessOptions,
   ): boolean {
     const probeRandom = SeededRandomSource.fromSerialized(
-      options.random.serialize()
+      options.random.serialize(),
     );
     const effects = handler({
       state,
@@ -1486,8 +1677,10 @@ export class AbilityEngine {
       event,
       owner,
       random: {
-        rollDie: (sides = 6) => rollDie(probeRandom, sides).result
-      }
+        rollDie: (sides = 6) => rollDie(probeRandom, sides).result,
+      },
+      abilitiesForRacer: (racerId) =>
+        this.registry.listByRacer(racerId).map((definition) => definition.id),
     });
     return effects.length > 0;
   }
@@ -1496,7 +1689,7 @@ export class AbilityEngine {
     state: GameState,
     trigger: AbilityTrigger,
     abilityName: string,
-    event?: AbilityEvent
+    event?: AbilityEvent,
   ): PendingAction {
     const roll = event?.data.roll;
     return {
@@ -1504,7 +1697,7 @@ export class AbilityEngine {
       type: "ABILITY_DECISION",
       playerId:
         state.currentRace?.racers.find(
-          (racer) => racer.instanceId === trigger.ownerRacerId
+          (racer) => racer.instanceId === trigger.ownerRacerId,
         )?.ownerId ?? "",
       optional: true,
       abilityId: trigger.abilityId,
@@ -1512,8 +1705,8 @@ export class AbilityEngine {
       parameters: {
         triggerId: trigger.id,
         kind: "ABILITY_ACTIVATION",
-        ...(typeof roll === "number" ? { roll } : {})
-      }
+        ...(typeof roll === "number" ? { roll } : {}),
+      },
     };
   }
 
@@ -1522,7 +1715,7 @@ export class AbilityEngine {
     type: string,
     parentEvent: AbilityEvent,
     data: Record<string, unknown>,
-    actor?: RacerState
+    actor?: RacerState,
   ): { state: GameState; event: AbilityEvent } {
     const sequence = state.eventSequence + 1;
     const event: AbilityEvent = {
@@ -1532,7 +1725,7 @@ export class AbilityEngine {
       resolutionChainId: parentEvent.resolutionChainId,
       ...(actor === undefined
         ? {}
-        : { actorRacerId: actor.instanceId, actorPlayerId: actor.ownerId })
+        : { actorRacerId: actor.instanceId, actorPlayerId: actor.ownerId }),
     };
     const race = state.currentRace;
     const entry: EffectLogEntry = {
@@ -1541,7 +1734,7 @@ export class AbilityEngine {
       data,
       ...(actor === undefined
         ? {}
-        : { actorRacerId: actor.instanceId, actorPlayerId: actor.ownerId })
+        : { actorRacerId: actor.instanceId, actorPlayerId: actor.ownerId }),
     };
     return {
       state: {
@@ -1551,12 +1744,12 @@ export class AbilityEngine {
           ? {
               currentRace: {
                 ...race,
-                effectLog: appendEffectLog(race.effectLog, entry)
-              }
+                effectLog: appendEffectLog(race.effectLog, entry),
+              },
             }
-          : {})
+          : {}),
       },
-      event
+      event,
     };
   }
 }
@@ -1566,7 +1759,7 @@ const MAX_EFFECT_LOG_ENTRIES = 150;
 
 function appendEffectLog(
   existing: EffectLogEntry[] | undefined,
-  entry: EffectLogEntry
+  entry: EffectLogEntry,
 ): EffectLogEntry[] {
   const next = [...(existing ?? []), entry];
   return next.length > MAX_EFFECT_LOG_ENTRIES
@@ -1575,7 +1768,7 @@ function appendEffectLog(
 }
 
 function decisionParameter(
-  continuation: string | undefined
+  continuation: string | undefined,
 ): Record<string, unknown> | undefined {
   switch (continuation) {
     case "HYPNOTIST_TARGET":

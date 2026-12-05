@@ -7,13 +7,13 @@ function createTestGame(service: GameService) {
     players: [
       { id: "player-a", name: "Alice" },
       { id: "player-b", name: "Bob" },
-      { id: "player-c", name: "Carol" }
+      { id: "player-c", name: "Carol" },
     ],
     mode: "STANDARD",
     trackSequence: ["mild_mile", "wild_wilds", "mild_mile", "wild_wilds"],
     scoringTable: [5, 3, 2, 1],
     seed: "test-seed",
-    expansionSet: "original"
+    expansionSet: "original",
   });
 }
 
@@ -23,7 +23,7 @@ function readyUpAll(service: GameService, gameId: string) {
       type: "GAME:READY_UP",
       playerId,
       gameId,
-      payload: {}
+      payload: {},
     });
   }
 }
@@ -39,7 +39,7 @@ function completeDraft(service: GameService, gameId: string) {
       type: "GAME:DRAFT_PICK",
       playerId: picker,
       gameId,
-      payload: { racerId: racer }
+      payload: { racerId: racer },
     });
   }
 }
@@ -83,35 +83,35 @@ describe("GameService multiplayer actions", () => {
       players: [
         { id: "player-a", name: "Alice" },
         { id: "player-b", name: "Bob" },
-        { id: "player-c", name: "Carol" }
+        { id: "player-c", name: "Carol" },
       ],
       mode: "STANDARD",
       trackSequence: ["mild_mile", "wild_wilds"],
       scoringTable: [5, 3, 2, 1],
       seed: "custom-batch",
       expansionSet: "combined",
-      customRacersEnabled: true
+      customRacersEnabled: true,
     });
     for (const playerId of ["player-a", "player-b", "player-c"]) {
       service.applyAction({
         type: "GAME:READY_UP",
         playerId,
         gameId: "game-custom",
-        payload: {}
+        payload: {},
       });
     }
     const state = service.applyAction({
       type: "GAME:START_DRAFT",
       playerId: "player-a",
       gameId: "game-custom",
-      payload: {}
+      payload: {},
     }).state;
     const all = [
       ...state.draft!.revealedRacerIds,
-      ...state.draft!.remainingRacerIds
+      ...state.draft!.remainingRacerIds,
     ];
-    // 72 official + 85 base fan cards + 24 third-batch draftable cards.
-    expect(all).toHaveLength(181);
+    // 72 official + 262 base fan cards + 24 third-batch draftable cards.
+    expect(all).toHaveLength(358);
     expect(all).toContain("deep_dive");
     expect(all).not.toContain("agent_f");
   });
@@ -125,7 +125,7 @@ describe("GameService multiplayer actions", () => {
       type: "GAME:START_DRAFT",
       playerId: "player-a",
       gameId: "game-test",
-      payload: {}
+      payload: {},
     });
 
     expect(state.state.phase).toBe("DRAFTING");
@@ -143,8 +143,8 @@ describe("GameService multiplayer actions", () => {
         type: "GAME:START_DRAFT",
         playerId: "player-b",
         gameId: "game-test",
-        payload: {}
-      })
+        payload: {},
+      }),
     ).toThrow();
   });
 
@@ -157,7 +157,7 @@ describe("GameService multiplayer actions", () => {
       type: "GAME:START_DRAFT",
       playerId: "player-a",
       gameId: "game-test",
-      payload: {}
+      payload: {},
     });
 
     const state = service.getGame("game-test")!;
@@ -168,7 +168,7 @@ describe("GameService multiplayer actions", () => {
       type: "GAME:DRAFT_PICK",
       playerId: firstPicker,
       gameId: "game-test",
-      payload: { racerId: firstRacer }
+      payload: { racerId: firstRacer },
     });
 
     const player = result.state.players.find((p) => p.id === firstPicker);
@@ -184,7 +184,7 @@ describe("GameService multiplayer actions", () => {
       type: "GAME:START_DRAFT",
       playerId: "player-a",
       gameId: "game-test",
-      payload: {}
+      payload: {},
     });
 
     const state = service.getGame("game-test")!;
@@ -196,7 +196,7 @@ describe("GameService multiplayer actions", () => {
       type: "GAME:DRAFT_PICK",
       playerId: firstPicker,
       gameId: "game-test",
-      payload: { racerId: firstRacer }
+      payload: { racerId: firstRacer },
     });
 
     expect(() =>
@@ -204,8 +204,8 @@ describe("GameService multiplayer actions", () => {
         type: "GAME:DRAFT_PICK",
         playerId: secondPicker,
         gameId: "game-test",
-        payload: { racerId: firstRacer }
-      })
+        payload: { racerId: firstRacer },
+      }),
     ).toThrow(/not available/);
   });
 
@@ -218,7 +218,7 @@ describe("GameService multiplayer actions", () => {
       type: "GAME:START_DRAFT",
       playerId: "player-a",
       gameId: "game-test",
-      payload: {}
+      payload: {},
     });
 
     completeDraft(service, "game-test");
@@ -235,7 +235,7 @@ describe("GameService multiplayer actions", () => {
       type: "GAME:START_DRAFT",
       playerId: "player-a",
       gameId: "game-test",
-      payload: {}
+      payload: {},
     });
 
     completeDraft(service, "game-test");
@@ -253,10 +253,12 @@ describe("GameService multiplayer actions", () => {
       type: "GAME:SELECT_RACER",
       playerId: "player-a",
       gameId: "game-test",
-      payload: { racerId }
+      payload: { racerId },
     });
 
-    expect(result.state.currentRace?.racers.some((r) => r.ownerId === "player-a")).toBe(true);
+    expect(
+      result.state.currentRace?.racers.some((r) => r.ownerId === "player-a"),
+    ).toBe(true);
   });
 
   it("returns legal actions for each phase", () => {
@@ -286,7 +288,7 @@ describe("GameService multiplayer actions", () => {
       type: "GAME:START_DRAFT",
       playerId: "player-a",
       gameId: "game-test",
-      payload: {}
+      payload: {},
     });
 
     // DRAFTING - current picker can draft
@@ -308,14 +310,14 @@ describe("GameService multiplayer actions", () => {
       players: [
         { id: "player-a", name: "Alice" },
         { id: "player-b", name: "Bob" },
-        { id: "player-c", name: "Carol" }
+        { id: "player-c", name: "Carol" },
       ],
       mode: "STANDARD",
       trackSequence: ["mild_mile", "wild_wilds"],
       scoringTable: [5, 3, 2, 1],
       seed: "custom-card-seed",
       expansionSet: "original",
-      customRacersEnabled: true
+      customRacersEnabled: true,
     });
 
     expect(state.settings.customRacersEnabled).toBe(true);
@@ -328,8 +330,8 @@ describe("GameService multiplayer actions", () => {
         type: "GAME:START_DRAFT",
         playerId: "player-a",
         gameId: "nonexistent",
-        payload: {}
-      })
+        payload: {},
+      }),
     ).toThrow(/Game not found/);
   });
 });

@@ -4,29 +4,31 @@ import {
   getDraftOrder,
   SeededRandomSource,
   selectDraftRacer,
-  startDraft
+  startDraft,
 } from "@magical-athlete/game-engine";
 import type { GameState } from "@magical-athlete/shared";
 import { makeTestGame } from "../helpers/game-state";
 
-function lobby(mode: "STANDARD" | "TWO_PLAYER" | "THREE_PLAYER_DOUBLE"): GameState {
+function lobby(
+  mode: "STANDARD" | "TWO_PLAYER" | "THREE_PLAYER_DOUBLE",
+): GameState {
   return { ...makeTestGame({ mode }), phase: "LOBBY_READY" };
 }
 
 function customLobby(
-  mode: "STANDARD" | "TWO_PLAYER" | "THREE_PLAYER_DOUBLE"
+  mode: "STANDARD" | "TWO_PLAYER" | "THREE_PLAYER_DOUBLE",
 ): GameState {
   const base = lobby(mode);
   return {
     ...base,
-    settings: { ...base.settings, customRacersEnabled: true }
+    settings: { ...base.settings, customRacersEnabled: true },
   };
 }
 
 function draftPool(state: GameState): string[] {
   return [
     ...(state.draft?.revealedRacerIds ?? []),
-    ...(state.draft?.remainingRacerIds ?? [])
+    ...(state.draft?.remainingRacerIds ?? []),
   ];
 }
 
@@ -56,7 +58,7 @@ describe("draft engine", () => {
       "player-c",
       "player-c",
       "player-b",
-      "player-a"
+      "player-a",
     ]);
 
     let state = started;
@@ -65,7 +67,7 @@ describe("draft engine", () => {
       state = selectDraftRacer(
         state,
         draft.draftOrder[draft.currentPickIndex]!,
-        draft.revealedRacerIds[0]!
+        draft.revealedRacerIds[0]!,
       );
     }
 
@@ -76,14 +78,18 @@ describe("draft engine", () => {
       "player-a",
       "player-a",
       "player-c",
-      "player-b"
+      "player-b",
     ]);
 
     state = draftAll(state);
     expect(state.draft?.complete).toBe(true);
     expect(state.phase).toBe("RACE_PREPARATION");
-    expect(state.players.map((player) => player.racers.length)).toEqual([4, 4, 4]);
-    expect(new Set(state.players.flatMap((player) => player.racers)).size).toBe(12);
+    expect(state.players.map((player) => player.racers.length)).toEqual([
+      4, 4, 4,
+    ]);
+    expect(new Set(state.players.flatMap((player) => player.racers)).size).toBe(
+      12,
+    );
 
     const race = createRace(state, 1, "player-a");
     expect(race.phase).toBe("RACE_PREPARATION");
@@ -94,7 +100,7 @@ describe("draft engine", () => {
     const started = startDraft(
       lobby("TWO_PLAYER"),
       new SeededRandomSource("two-player-draft"),
-      "player-a"
+      "player-a",
     );
     expect(started.draft?.revealedRacerIds).toHaveLength(8);
     expect(started.draft?.draftOrder).toEqual([
@@ -105,7 +111,7 @@ describe("draft engine", () => {
       "player-a",
       "player-b",
       "player-b",
-      "player-a"
+      "player-a",
     ]);
 
     let state = started;
@@ -114,7 +120,7 @@ describe("draft engine", () => {
       state = selectDraftRacer(
         state,
         draft.draftOrder[draft.currentPickIndex]!,
-        draft.revealedRacerIds[0]!
+        draft.revealedRacerIds[0]!,
       );
     }
     expect(state.draft?.round).toBe(2);
@@ -126,7 +132,7 @@ describe("draft engine", () => {
       "player-b",
       "player-a",
       "player-a",
-      "player-b"
+      "player-b",
     ]);
 
     state = draftAll(state);
@@ -137,22 +143,26 @@ describe("draft engine", () => {
     const started = startDraft(
       lobby("THREE_PLAYER_DOUBLE"),
       new SeededRandomSource("three-player-draft"),
-      "player-a"
+      "player-a",
     );
     expect(started.draft?.totalRounds).toBe(4);
     expect(started.draft?.revealedRacerIds).toHaveLength(6);
 
     const state = draftAll(started);
     expect(state.draft?.complete).toBe(true);
-    expect(state.players.map((player) => player.racers.length)).toEqual([8, 8, 8]);
-    expect(new Set(state.players.flatMap((player) => player.racers)).size).toBe(24);
+    expect(state.players.map((player) => player.racers.length)).toEqual([
+      8, 8, 8,
+    ]);
+    expect(new Set(state.players.flatMap((player) => player.racers)).size).toBe(
+      24,
+    );
   });
 
   it("keeps the draft pool to the official roster by default", () => {
     const started = startDraft(
       lobby("STANDARD"),
       new SeededRandomSource("official-pool"),
-      "player-a"
+      "player-a",
     );
     const pool = draftPool(started);
 
@@ -162,21 +172,26 @@ describe("draft engine", () => {
     expect(pool).toContain("alchemist");
   });
 
-  it("adds every custom fan card when the game enables them", () => {
+  it("adds every implemented custom fan card when the game enables them", () => {
     const started = startDraft(
       customLobby("STANDARD"),
       new SeededRandomSource("custom-pool"),
-      "player-a"
+      "player-a",
     );
     const pool = draftPool(started);
 
-    expect(pool).toHaveLength(145);
-    expect(new Set(pool).size).toBe(145);
+    // 36 original + 262 base fan cards + 24 draftable third-batch cards.
+    expect(pool).toHaveLength(322);
+    expect(new Set(pool).size).toBe(322);
     expect(pool).toContain("achilles");
     expect(pool).toContain("butterfly");
     expect(pool).toContain("death_worm");
+    expect(pool).toContain("delivery_woman");
+    expect(pool).toContain("juggernaut");
     expect(pool).toContain("deep_dive");
     expect(pool).not.toContain("agent_f");
+    expect(pool).not.toContain("dust_bunnies");
+    expect(pool).not.toContain("princess_alt");
     expect(pool.filter((racerId) => racerId === "centaur")).toHaveLength(1);
     expect(pool.filter((racerId) => racerId === "baba_yaga")).toHaveLength(1);
   });
@@ -185,27 +200,27 @@ describe("draft engine", () => {
     const started = startDraft(
       lobby("STANDARD"),
       new SeededRandomSource("draft-errors"),
-      "player-a"
+      "player-a",
     );
     const racerId = started.draft!.revealedRacerIds[0]!;
     expect(() => selectDraftRacer(started, "player-b", racerId)).toThrow(
-      /not player-b's draft pick/
+      /not player-b's draft pick/,
     );
-    expect(() =>
-      selectDraftRacer(started, "player-a", "not-a-racer")
-    ).toThrow(/not available/);
+    expect(() => selectDraftRacer(started, "player-a", "not-a-racer")).toThrow(
+      /not available/,
+    );
   });
 
   it("is deterministic for a given seed", () => {
     const first = startDraft(
       lobby("STANDARD"),
       new SeededRandomSource("repeatable-draft"),
-      "player-a"
+      "player-a",
     );
     const second = startDraft(
       lobby("STANDARD"),
       new SeededRandomSource("repeatable-draft"),
-      "player-a"
+      "player-a",
     );
     expect(first.draft).toEqual(second.draft);
     expect(first.random).toEqual(second.random);
@@ -220,7 +235,7 @@ describe("draft engine", () => {
       "a",
       "b",
       "b",
-      "a"
+      "a",
     ]);
     expect(getDraftOrder("TWO_PLAYER", ["a", "b"], 0, 2)).toEqual([
       "b",
@@ -230,7 +245,7 @@ describe("draft engine", () => {
       "b",
       "a",
       "a",
-      "b"
+      "b",
     ]);
   });
 });

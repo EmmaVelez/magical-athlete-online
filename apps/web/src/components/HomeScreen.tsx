@@ -3,13 +3,13 @@ import { motion } from "framer-motion";
 import {
   ALL_CUSTOM_RACER_LIST,
   RACER_LIST,
-  TRACKS
+  TRACKS,
 } from "@magical-athlete/game-data";
 import type { GameMode } from "@magical-athlete/shared";
 import {
   DEFAULT_SCORING_TABLE,
   trackSequenceForExpansion,
-  type CreateGameInput
+  type CreateGameInput,
 } from "../game/api";
 
 const MODES: Array<{
@@ -20,18 +20,18 @@ const MODES: Array<{
   {
     id: "STANDARD",
     title: "Standard",
-    detail: "3–6 players, one racer each per race."
+    detail: "3–6 players, one racer each per race.",
   },
   {
     id: "TWO_PLAYER",
     title: "Two player",
-    detail: "2 players, two racers each per race."
+    detail: "2 players, two racers each per race.",
   },
   {
     id: "THREE_PLAYER_DOUBLE",
     title: "Three player double",
-    detail: "3 players, two racers each per race."
-  }
+    detail: "3 players, two racers each per race.",
+  },
 ];
 
 const EXPANSION_SETS: Array<{
@@ -42,18 +42,18 @@ const EXPANSION_SETS: Array<{
   {
     id: "original",
     title: "Original",
-    detail: "36 classic racers, Mild Mile & Wild Wilds tracks"
+    detail: "36 classic racers, Mild Mile & Wild Wilds tracks",
   },
   {
     id: "second_wind",
     title: "Second Wind",
-    detail: "36 new racers, Whirly World & Twisty Twirl tracks"
+    detail: "36 new racers, Whirly World & Twisty Twirl tracks",
   },
   {
     id: "combined",
     title: "Combined",
-    detail: "72 racers, all four tracks in rotation"
-  }
+    detail: "72 racers, all four tracks in rotation",
+  },
 ];
 
 type ApiStatus = "checking" | "online" | "offline";
@@ -62,7 +62,7 @@ export function HomeScreen({
   creating,
   error,
   onCreate,
-  onDismissError
+  onDismissError,
 }: {
   creating: boolean;
   error: string | null;
@@ -70,7 +70,9 @@ export function HomeScreen({
   onDismissError: () => void;
 }) {
   const [mode, setMode] = useState<GameMode>("STANDARD");
-  const [expansionSet, setExpansionSet] = useState<"original" | "second_wind" | "combined">("original");
+  const [expansionSet, setExpansionSet] = useState<
+    "original" | "second_wind" | "combined"
+  >("original");
   const [standardCount, setStandardCount] = useState(3);
   const [names, setNames] = useState<string[]>([
     "Player 1",
@@ -78,7 +80,7 @@ export function HomeScreen({
     "Player 3",
     "Player 4",
     "Player 5",
-    "Player 6"
+    "Player 6",
   ]);
   const [botSeats, setBotSeats] = useState<boolean[]>([
     false,
@@ -86,7 +88,7 @@ export function HomeScreen({
     false,
     false,
     false,
-    false
+    false,
   ]);
   const [query, setQuery] = useState("");
   const [customRacersEnabled, setCustomRacersEnabled] = useState(false);
@@ -101,7 +103,11 @@ export function HomeScreen({
   }, []);
 
   const playerCount =
-    mode === "TWO_PLAYER" ? 2 : mode === "THREE_PLAYER_DOUBLE" ? 3 : standardCount;
+    mode === "TWO_PLAYER"
+      ? 2
+      : mode === "THREE_PLAYER_DOUBLE"
+        ? 3
+        : standardCount;
 
   const filteredRacers = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -109,12 +115,12 @@ export function HomeScreen({
     return RACER_LIST.filter((racer) =>
       [racer.name, racer.abilityName, racer.summary]
         .filter(Boolean)
-        .some((value) => value?.toLowerCase().includes(normalized))
+        .some((value) => value?.toLowerCase().includes(normalized)),
     );
   }, [query]);
 
   const verifiedCount = RACER_LIST.filter(
-    (racer) => racer.verificationStatus === "VERIFIED"
+    (racer) => racer.verificationStatus === "VERIFIED",
   ).length;
 
   const trackSequence = trackSequenceForExpansion(expansionSet, 4);
@@ -157,7 +163,7 @@ export function HomeScreen({
           ? names[index]?.trim() || `Bot ${index + 1}`
           : names[index]?.trim() || `Player ${index + 1}`,
         type: isBot ? ("BOT" as const) : ("HUMAN" as const),
-        ...(isBot ? { botDifficulty: "NORMAL" as const } : {})
+        ...(isBot ? { botDifficulty: "NORMAL" as const } : {}),
       };
     });
     onCreate({
@@ -170,7 +176,7 @@ export function HomeScreen({
         typeof crypto !== "undefined" && "randomUUID" in crypto
           ? crypto.randomUUID()
           : String(Date.now()),
-      expansionSet
+      expansionSet,
     });
   };
 
@@ -181,11 +187,13 @@ export function HomeScreen({
           <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-cyan-300">
             Playable vertical slice
           </p>
-          <h1 className="text-3xl font-black sm:text-5xl">Magical Athlete Online</h1>
+          <h1 className="text-3xl font-black sm:text-5xl">
+            Magical Athlete Online
+          </h1>
           <p className="mt-3 max-w-2xl text-slate-300">
-            Server-authoritative rules with live ability decisions. Set up a hot-seat
-            tournament and pass the device between players, or fill seats with
-            Normal bots and play solo.
+            Server-authoritative rules with live ability decisions. Set up a
+            hot-seat tournament and pass the device between players, or fill
+            seats with Normal bots and play solo.
           </p>
         </div>
       </header>
@@ -197,7 +205,11 @@ export function HomeScreen({
             className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           >
             <span>{error}</span>
-            <button type="button" onClick={onDismissError} className="font-semibold underline">
+            <button
+              type="button"
+              onClick={onDismissError}
+              className="font-semibold underline"
+            >
               Dismiss
             </button>
           </div>
@@ -236,7 +248,9 @@ export function HomeScreen({
                 Player count
                 <select
                   value={standardCount}
-                  onChange={(event) => setStandardCount(Number(event.target.value))}
+                  onChange={(event) =>
+                    setStandardCount(Number(event.target.value))
+                  }
                   className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal shadow-sm outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-200"
                 >
                   {[3, 4, 5, 6].map((count) => (
@@ -249,19 +263,25 @@ export function HomeScreen({
             ) : null}
 
             <div className="mt-5">
-              <label className="block text-sm font-semibold">Expansion Set</label>
+              <label className="block text-sm font-semibold">
+                Expansion Set
+              </label>
               <div className="mt-1 grid gap-2 sm:grid-cols-3">
                 {EXPANSION_SETS.map((option) => (
                   <button
                     key={option.id}
                     type="button"
                     onClick={() => setExpansionSet(option.id)}
-                    className={`rounded-xl border p-3 text-left transition ${expansionSet === option.id
-                      ? "border-cyan-500 bg-cyan-50 ring-2 ring-cyan-200"
-                      : "border-slate-200 hover:border-slate-300"}`}
+                    className={`rounded-xl border p-3 text-left transition ${
+                      expansionSet === option.id
+                        ? "border-cyan-500 bg-cyan-50 ring-2 ring-cyan-200"
+                        : "border-slate-200 hover:border-slate-300"
+                    }`}
                   >
                     <p className="text-sm font-bold">{option.title}</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-500">{option.detail}</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      {option.detail}
+                    </p>
                   </button>
                 ))}
               </div>
@@ -272,7 +292,10 @@ export function HomeScreen({
 
             <div className="mt-5 grid gap-2 sm:grid-cols-2">
               {Array.from({ length: playerCount }, (_, index) => (
-                <label key={index} className="block text-xs font-semibold text-slate-500">
+                <label
+                  key={index}
+                  className="block text-xs font-semibold text-slate-500"
+                >
                   <span className="flex items-center justify-between gap-2">
                     Player {index + 1}
                     <span className="flex items-center gap-1.5 font-normal text-slate-600">
@@ -304,7 +327,9 @@ export function HomeScreen({
               <input
                 type="checkbox"
                 checked={customRacersEnabled}
-                onChange={(event) => setCustomRacersEnabled(event.target.checked)}
+                onChange={(event) =>
+                  setCustomRacersEnabled(event.target.checked)
+                }
                 className="mt-0.5 h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
               />
               <span>
@@ -367,8 +392,8 @@ export function HomeScreen({
                 Racer registry
               </h2>
               <p className="mt-1 text-sm text-slate-600">
-                All {RACER_LIST.length} stable roster entries with verified
-                card text and implemented ability handlers.
+                All {RACER_LIST.length} stable roster entries with verified card
+                text and implemented ability handlers.
               </p>
             </div>
             <label className="block">
@@ -389,7 +414,10 @@ export function HomeScreen({
                 data-testid="racer-card"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, delay: Math.min(index * 0.015, 0.3) }}
+                transition={{
+                  duration: 0.2,
+                  delay: Math.min(index * 0.015, 0.3),
+                }}
                 className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
               >
                 <div className="flex items-start justify-between gap-3">
@@ -402,7 +430,8 @@ export function HomeScreen({
                   {racer.abilityName ?? "Ability awaiting transcription"}
                 </p>
                 <p className="mt-3 text-sm leading-6 text-slate-600">
-                  {racer.summary ?? "See the source-verification audit before implementing this card."}
+                  {racer.summary ??
+                    "See the source-verification audit before implementing this card."}
                 </p>
                 <p className="mt-4 text-xs text-slate-400">
                   Card source: PDF page {racer.source.page}
@@ -424,7 +453,7 @@ export function HomeScreen({
 function StatusCard({
   label,
   value,
-  detail
+  detail,
 }: {
   label: string;
   value: string;

@@ -27,7 +27,7 @@ export const ALT_CUSTOM_RACER_IDS = [
   "chibi_totoro",
   "totoro",
   "hey_there",
-  "groom",
+  "groom_alt",
   "zombie_luchador",
   "bandit_simon",
   "burger_and_pizza",
@@ -39,7 +39,7 @@ export const ALT_CUSTOM_RACER_IDS = [
   "uncle_jester",
   "my_mum",
   "werewolf",
-  "princess"
+  "princess_alt",
 ] as const;
 
 export type AltCustomRacerId = (typeof ALT_CUSTOM_RACER_IDS)[number];
@@ -68,7 +68,7 @@ export interface AltCustomRacerDefinition {
 
 export function altCustomAbilityId(
   id: AltCustomRacerId,
-  slot = "main"
+  slot = "main",
 ): string {
   return `alt_custom_${id}_${slot}`;
 }
@@ -84,7 +84,7 @@ const card = (
     verificationStatus?: VerificationStatus;
     implementationStatus?: AbilityImplementationStatus;
     notes?: string[];
-  } = {}
+  } = {},
 ): AltCustomRacerDefinition => ({
   id,
   name,
@@ -98,8 +98,8 @@ const card = (
   custom: true,
   notes: [
     "Fan-made card transcribed from the supplied card sheets.",
-    ...(options.notes ?? [])
-  ]
+    ...(options.notes ?? []),
+  ],
 });
 
 export const ALT_CUSTOM_RACERS: Record<
@@ -112,7 +112,7 @@ export const ALT_CUSTOM_RACERS: Record<
     1,
     "top-left",
     "Love Triangle",
-    "Before my main move, choose 2 other racers. Move the frontmost racer to 2 spaces ahead of the other. Until my next turn they must stay within 2 spaces of each other. Any movement that would separate them is lost."
+    "Before my main move, choose 2 other racers. Move the frontmost racer to 2 spaces ahead of the other. Until my next turn they must stay within 2 spaces of each other. Any movement that would separate them is lost.",
   ),
   deep_dive: card(
     "deep_dive",
@@ -120,7 +120,7 @@ export const ALT_CUSTOM_RACERS: Record<
     1,
     "top-center",
     "Dive",
-    "Instead of rolling a die for my main move, I can \"dive\" and swim 3 spaces forward, ignoring all effects on those spaces."
+    'Instead of rolling a die for my main move, I can "dive" and swim 3 spaces forward, ignoring all effects on those spaces.',
   ),
   dr_acula: card(
     "dr_acula",
@@ -128,7 +128,7 @@ export const ALT_CUSTOM_RACERS: Record<
     1,
     "top-right",
     "Vampire Bite",
-    "I steal 1 space from each player I pass (they move 1 space back and I move 1 additional space)."
+    "I steal 1 space from each player I pass (they move 1 space back and I move 1 additional space).",
   ),
   ooze: card(
     "ooze",
@@ -136,7 +136,7 @@ export const ALT_CUSTOM_RACERS: Record<
     1,
     "middle-left",
     "Sticky",
-    "Whenever I roll a 1 for my main move, all other racers move to my space before I move."
+    "Whenever I roll a 1 for my main move, all other racers move to my space before I move.",
   ),
   agent_f: card(
     "agent_f",
@@ -149,9 +149,9 @@ export const ALT_CUSTOM_RACERS: Record<
       verificationStatus: "VERIFIED",
       implementationStatus: "BLOCKED",
       notes: [
-        "Needs a hidden-roll and call-out interaction; the server currently has no hidden information channel."
-      ]
-    }
+        "Needs a hidden-roll and call-out interaction; the server currently has no hidden information channel.",
+      ],
+    },
   ),
   catbus: card(
     "catbus",
@@ -159,7 +159,7 @@ export const ALT_CUSTOM_RACERS: Record<
     1,
     "middle-right",
     "All Aboard",
-    "During my main move, I can pick up 1 racer I pass and carry them with me. If I do, I then move 3 additional spaces."
+    "During my main move, I can pick up 1 racer I pass and carry them with me. If I do, I then move 3 additional spaces.",
   ),
   spaceman: card(
     "spaceman",
@@ -167,7 +167,7 @@ export const ALT_CUSTOM_RACERS: Record<
     1,
     "bottom-left",
     "Moonwalk",
-    "I start at the Finish and race toward the Start. Racers I pass are tripped."
+    "I start at the Finish and race toward the Start. Racers I pass are tripped.",
   ),
   bride_alt: card(
     "bride_alt",
@@ -175,7 +175,7 @@ export const ALT_CUSTOM_RACERS: Record<
     1,
     "bottom-center",
     "Bouquet Toss",
-    "Instead of my main move, I can choose 1 racer behind me. They move to the nearest racer ahead of them. I move forward the same number of spaces they moved."
+    "Instead of my main move, I can choose 1 racer behind me. They move to the nearest racer ahead of them. I move forward the same number of spaces they moved.",
   ),
   caterpillar_alt: card(
     "caterpillar_alt",
@@ -183,7 +183,7 @@ export const ALT_CUSTOM_RACERS: Record<
     1,
     "bottom-right",
     "Cocoon",
-    "Instead of my main move, I can trip. Then on my next turn I stand up and take my main move as usual, then move 4 additional spaces."
+    "Instead of my main move, I can trip. Then on my next turn I stand up and take my main move as usual, then move 4 additional spaces.",
   ),
   robert: card(
     "robert",
@@ -191,7 +191,7 @@ export const ALT_CUSTOM_RACERS: Record<
     2,
     "top-left",
     "Time Travel",
-    "Before my main move, I can target a racer in first place. This round, my main move causes them to move backward the amount I roll. I then move forward that amount."
+    "Before my main move, I can target a racer in first place. This round, my main move causes them to move backward the amount I roll. I then move forward that amount.",
   ),
   the_scottish: card(
     "the_scottish",
@@ -199,7 +199,7 @@ export const ALT_CUSTOM_RACERS: Record<
     2,
     "top-center",
     "Freedom",
-    "When I am tripped I roll a die. If the result is even I stand back up."
+    "When I am tripped I roll a die. If the result is even I stand back up.",
   ),
   chibi_totoro: card(
     "chibi_totoro",
@@ -207,7 +207,7 @@ export const ALT_CUSTOM_RACERS: Record<
     2,
     "top-right",
     "Neighbourly",
-    "Whenever I enter a space with a tripped racer, I stand them up then I move 1 additional space."
+    "Whenever I enter a space with a tripped racer, I stand them up then I move 1 additional space.",
   ),
   totoro: card(
     "totoro",
@@ -218,9 +218,9 @@ export const ALT_CUSTOM_RACERS: Record<
     "Whenever a die is rolled for any reason, if it matches the previous die rolled, I move 1.",
     {
       notes: [
-        "Only Main Move rolls and rerolls are observable today; other ability rolls are not emitted as events."
-      ]
-    }
+        "Only Main Move rolls and rerolls are observable today; other ability rolls are not emitted as events.",
+      ],
+    },
   ),
   hey_there: card(
     "hey_there",
@@ -228,10 +228,10 @@ export const ALT_CUSTOM_RACERS: Record<
     2,
     "middle-center",
     "I Am Scary",
-    "I can't be tripped."
+    "I can't be tripped.",
   ),
-  groom: card(
-    "groom",
+  groom_alt: card(
+    "groom_alt",
     "Groom",
     2,
     "middle-right",
@@ -239,9 +239,9 @@ export const ALT_CUSTOM_RACERS: Record<
     "When taking my main move, I can reroll my die once for every racer ahead of me.",
     {
       notes: [
-        "Automatic resolution keeps the best result from the allowed rerolls."
-      ]
-    }
+        "Automatic resolution keeps the best result from the allowed rerolls.",
+      ],
+    },
   ),
   zombie_luchador: card(
     "zombie_luchador",
@@ -249,7 +249,7 @@ export const ALT_CUSTOM_RACERS: Record<
     2,
     "bottom-left",
     "Undead Comeback",
-    "I add 1 to my main move for each racer ahead of me."
+    "I add 1 to my main move for each racer ahead of me.",
   ),
   bandit_simon: card(
     "bandit_simon",
@@ -260,9 +260,9 @@ export const ALT_CUSTOM_RACERS: Record<
     "After my main move, I choose another racer. They choose a number from 1-6 and I roll a die. If I roll that number, they are tripped.",
     {
       notes: [
-        "The target's number is simulated with a die roll when no interactive choice is supplied."
-      ]
-    }
+        "The target's number is simulated with a die roll when no interactive choice is supplied.",
+      ],
+    },
   ),
   burger_and_pizza: card(
     "burger_and_pizza",
@@ -270,7 +270,7 @@ export const ALT_CUSTOM_RACERS: Record<
     2,
     "bottom-right",
     "Together Forever",
-    "I control two racers. On my turn, I roll a separate die for each. Only one racer needs to reach the Finish line to win."
+    "I control two racers. On my turn, I roll a separate die for each. Only one racer needs to reach the Finish line to win.",
   ),
   caveman: card(
     "caveman",
@@ -278,7 +278,7 @@ export const ALT_CUSTOM_RACERS: Record<
     3,
     "top-left",
     "Evolve",
-    "I start with my die on \"1\". Each turn instead of my main move, I move the amount shown on my die, then increase its value by 1, unless it already shows a \"6\". I cannot trip; if I would trip I reset my die to \"1\"."
+    'I start with my die on "1". Each turn instead of my main move, I move the amount shown on my die, then increase its value by 1, unless it already shows a "6". I cannot trip; if I would trip I reset my die to "1".',
   ),
   graboid: card(
     "graboid",
@@ -286,7 +286,7 @@ export const ALT_CUSTOM_RACERS: Record<
     3,
     "top-center",
     "Enormous",
-    "Other players cannot move me."
+    "Other players cannot move me.",
   ),
   dust_bunnies: card(
     "dust_bunnies",
@@ -299,9 +299,9 @@ export const ALT_CUSTOM_RACERS: Record<
       verificationStatus: "VERIFIED",
       implementationStatus: "BLOCKED",
       notes: [
-        "Track space colours are not transcribed for any board, so the matching condition cannot be evaluated."
-      ]
-    }
+        "Track space colours are not transcribed for any board, so the matching condition cannot be evaluated.",
+      ],
+    },
   ),
   elephant: card(
     "elephant",
@@ -309,7 +309,7 @@ export const ALT_CUSTOM_RACERS: Record<
     3,
     "middle-left",
     "Never Forget",
-    "Instead of rolling a die for my main move, I can move the last number that was rolled on a die before this turn."
+    "Instead of rolling a die for my main move, I can move the last number that was rolled on a die before this turn.",
   ),
   tim_reaper: card(
     "tim_reaper",
@@ -320,9 +320,9 @@ export const ALT_CUSTOM_RACERS: Record<
     "I can choose another racer, until the start of my next turn, that racer subtracts 2 from all of their die rolls. That racer moves backwards that amount if this reduces their roll to less than zero.",
     {
       notes: [
-        "The penalty is applied to Main Move rolls; other ability rolls are not intercepted."
-      ]
-    }
+        "The penalty is applied to Main Move rolls; other ability rolls are not intercepted.",
+      ],
+    },
   ),
   uncle_jester: card(
     "uncle_jester",
@@ -330,7 +330,7 @@ export const ALT_CUSTOM_RACERS: Record<
     3,
     "middle-right",
     "Switcheroo",
-    "After my main move, I can have all players pass their racer card to the player to their right (including me). All players now race with their new race card AND figure."
+    "After my main move, I can have all players pass their racer card to the player to their right (including me). All players now race with their new race card AND figure.",
   ),
   my_mum: card(
     "my_mum",
@@ -338,7 +338,7 @@ export const ALT_CUSTOM_RACERS: Record<
     3,
     "bottom-left",
     "Cursed",
-    "After my main move I place a \"curse\" on my space (mark with a point chip from the supply). Any racer who lands on a Curse, including me, must move back 2 spaces per Curse."
+    'After my main move I place a "curse" on my space (mark with a point chip from the supply). Any racer who lands on a Curse, including me, must move back 2 spaces per Curse.',
   ),
   werewolf: card(
     "werewolf",
@@ -346,10 +346,10 @@ export const ALT_CUSTOM_RACERS: Record<
     3,
     "bottom-center",
     "Full Moon",
-    "During my main move, if I roll an odd number I move double that amount. On even numbers I trip."
+    "During my main move, if I roll an odd number I move double that amount. On even numbers I trip.",
   ),
-  princess: card(
-    "princess",
+  princess_alt: card(
+    "princess_alt",
     "Princess",
     3,
     "bottom-right",
@@ -359,10 +359,10 @@ export const ALT_CUSTOM_RACERS: Record<
       verificationStatus: "VERIFIED",
       implementationStatus: "BLOCKED",
       notes: [
-        "Carrying, chip payment/refund and the carried 2nd-place finish need a multi-player interaction model."
-      ]
-    }
-  )
+        "Carrying, chip payment/refund and the carried 2nd-place finish need a multi-player interaction model.",
+      ],
+    },
+  ),
 };
 
 export const ALT_CUSTOM_RACER_LIST = Object.values(ALT_CUSTOM_RACERS);
@@ -370,7 +370,7 @@ export const ALT_CUSTOM_RACER_LIST = Object.values(ALT_CUSTOM_RACERS);
 /** Draftable alt cards: blocked cards stay catalogued but out of the pool. */
 export function getAltDraftRacerIds(): AltCustomRacerId[] {
   return ALT_CUSTOM_RACER_IDS.filter(
-    (id) => ALT_CUSTOM_RACERS[id].implementationStatus !== "BLOCKED"
+    (id) => ALT_CUSTOM_RACERS[id].implementationStatus !== "BLOCKED",
   );
 }
 
@@ -382,9 +382,9 @@ export const ALT_CUSTOM_RACER_CARD_TEXT: Record<
     id,
     {
       originalRules: ALT_CUSTOM_RACERS[id].summary,
-      sourceNote: `Transcribed from custom-racer-sheets.pdf sheet ${ALT_CUSTOM_RACERS[id].source.sheet}, ${ALT_CUSTOM_RACERS[id].source.cardPosition}.`
-    }
-  ])
+      sourceNote: `Transcribed from custom-racer-sheets.pdf sheet ${ALT_CUSTOM_RACERS[id].source.sheet}, ${ALT_CUSTOM_RACERS[id].source.cardPosition}.`,
+    },
+  ]),
 ) as Record<AltCustomRacerId, RacerCardText>;
 
 export function isAltCustomRacerId(id: string): id is AltCustomRacerId {

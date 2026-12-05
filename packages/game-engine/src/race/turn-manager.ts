@@ -6,26 +6,23 @@ import type {
   PendingAction,
   RaceState,
   RacerState,
-  AbilityTrigger
+  AbilityTrigger,
 } from "@magical-athlete/shared";
 import { CentralMovementEngine } from "../movement/central-movement-engine";
-import type {
-  MovementEngine,
-  MovementResult
-} from "../movement/types";
+import type { MovementEngine, MovementResult } from "../movement/types";
 import { transitionPhase } from "../state/transitions";
 import { applyTrip, resolveTripAtTurnStart } from "../state/trip";
 import type { TrackDefinition } from "@magical-athlete/game-data";
 import {
   AbilityDecisionRequiredError,
-  AbilityEngine
+  AbilityEngine,
 } from "../abilities/engine";
 import type { AbilityProcessOptions } from "../abilities/engine";
 import type { AbilityEvent } from "../abilities/types";
 import {
   eliminateByTwist,
   maybeTriggerTwist,
-  resolveTurnEndTwist
+  resolveTurnEndTwist,
 } from "../twists/resolve";
 
 export interface TurnAbilityOptions {
@@ -48,7 +45,7 @@ export function rollMainMove(
   state: GameState,
   random: RandomSource,
   racerInstanceId?: string,
-  ability?: TurnAbilityOptions
+  ability?: TurnAbilityOptions,
 ): MainMoveRollResult {
   assertSupportedTurnRules(state);
   const race = requireRace(state);
@@ -66,17 +63,17 @@ export function rollMainMove(
     race,
     state.currentTurnPlayerId,
     race.activatedRacerIds ?? [],
-    racerInstanceId
+    racerInstanceId,
   );
   if (!racer) {
     return {
       state: {
         ...state,
-        currentRace: { ...race, turnStage: "TURN_COMPLETE", lastRoll: null }
+        currentRace: { ...race, turnStage: "TURN_COMPLETE", lastRoll: null },
       },
       roll: null,
       skipped: true,
-      reason: "NO_ACTIVE_RACER"
+      reason: "NO_ACTIVE_RACER",
     };
   }
 
@@ -86,16 +83,13 @@ export function rollMainMove(
       activeRacerInstanceId: racer.instanceId,
       turnStage: "TURN_COMPLETE",
       lastRoll: null,
-      activatedRacerIds: [
-        ...(race.activatedRacerIds ?? []),
-        racer.instanceId
-      ]
+      activatedRacerIds: [...(race.activatedRacerIds ?? []), racer.instanceId],
     });
     return {
       state: { ...state, currentRace: updatedRace },
       roll: null,
       skipped: true,
-      reason: "TRIPPED"
+      reason: "TRIPPED",
     };
   }
 
@@ -109,8 +103,8 @@ export function rollMainMove(
       mainMoveOverride: null,
       skipRoll: false,
       tripAfterMove: false,
-      turnStartPosition: racer.position
-    }
+      turnStartPosition: racer.position,
+    },
   };
 
   if (ability) {
@@ -121,9 +115,9 @@ export function rollMainMove(
         currentState,
         "RACER_TURN_STARTED",
         { racerId: racer.instanceId },
-        racer.instanceId
+        racer.instanceId,
       ),
-      options
+      options,
     );
     currentState = started.state;
 
@@ -132,7 +126,7 @@ export function rollMainMove(
         state: markActivated(currentState, racer.instanceId),
         roll: null,
         skipped: true,
-        reason: "ABILITY_SKIPPED"
+        reason: "ABILITY_SKIPPED",
       };
     }
 
@@ -142,9 +136,9 @@ export function rollMainMove(
         currentState,
         "BEFORE_MAIN_MOVE",
         { racerId: racer.instanceId },
-        racer.instanceId
+        racer.instanceId,
       ),
-      options
+      options,
     );
     currentState = beforeMove.state;
 
@@ -153,7 +147,7 @@ export function rollMainMove(
         state: markActivated(currentState, racer.instanceId),
         roll: null,
         skipped: true,
-        reason: "ABILITY_SKIPPED"
+        reason: "ABILITY_SKIPPED",
       };
     }
   }
@@ -165,11 +159,11 @@ export function rollMainMove(
         currentRace: {
           ...currentState.currentRace,
           turnStage: "AWAITING_MOVE",
-          lastRoll: 0
-        }
+          lastRoll: 0,
+        },
       },
       roll: null,
-      skipped: false
+      skipped: false,
     };
   }
 
@@ -180,15 +174,15 @@ export function rollMainMove(
     lastRoll = {
       sides: 6,
       result: fixedRoll,
-      rollIndex: currentState.random.rollCount
+      rollIndex: currentState.random.rollCount,
     };
     currentState = {
       ...currentState,
       currentRace: {
         ...currentState.currentRace!,
         turnStage: "AWAITING_MOVE",
-        lastRoll: fixedRoll
-      }
+        lastRoll: fixedRoll,
+      },
     };
   } else {
     const priorRoll =
@@ -203,8 +197,8 @@ export function rollMainMove(
         ...firstRoll.state.currentRace!,
         turnStage: "AWAITING_MOVE",
         previousRoll: priorRoll,
-        lastRoll: lastRoll.result
-      }
+        lastRoll: lastRoll.result,
+      },
     };
   }
 
@@ -216,17 +210,17 @@ export function rollMainMove(
         currentState,
         "MAIN_MOVE_ROLLED",
         { rollerRacerId: racer.instanceId, roll: lastRoll.result },
-        racer.instanceId
+        racer.instanceId,
       ),
-      options
+      options,
     );
     currentState = {
       ...rolledAbility.state,
       currentRace: {
         ...rolledAbility.state.currentRace!,
         activeRacerInstanceId: racer.instanceId,
-        lastRoll: lastRoll.result
-      }
+        lastRoll: lastRoll.result,
+      },
     };
 
     if (currentState.currentRace?.turnStage === "TURN_COMPLETE") {
@@ -234,7 +228,7 @@ export function rollMainMove(
         state: markActivated(currentState, racer.instanceId),
         roll: lastRoll,
         skipped: true,
-        reason: "ABILITY_SKIPPED"
+        reason: "ABILITY_SKIPPED",
       };
     }
 
@@ -242,7 +236,7 @@ export function rollMainMove(
       ability.engine.hasAbilityHandler(
         currentState,
         racer.instanceId,
-        "magician_reroll"
+        "magician_reroll",
       )
     ) {
       for (let attempt = 1; attempt <= 2; attempt += 1) {
@@ -255,16 +249,16 @@ export function rollMainMove(
           optional: true,
           parameters: {
             rerollNumber: attempt,
-            currentRoll: lastRoll.result
+            currentRoll: lastRoll.result,
           },
-          resolutionChainId: `${currentState.id}:turn:${currentState.currentRace?.raceNumber ?? 0}`
+          resolutionChainId: `${currentState.id}:turn:${currentState.currentRace?.raceNumber ?? 0}`,
         };
         const decision = ability.decide
           ? ability.decide(trigger, currentState)
           : ability.autoActivateOptional === true;
         if (decision === undefined && ability.suspendOnDecision) {
           const owner = currentState.currentRace?.racers.find(
-            (candidate) => candidate.instanceId === racer.instanceId
+            (candidate) => candidate.instanceId === racer.instanceId,
           );
           const pending: PendingAction = {
             id: `${trigger.id}:decision`,
@@ -278,8 +272,8 @@ export function rollMainMove(
               kind: "ABILITY_ACTIVATION",
               rerollNumber: attempt,
               currentRoll: lastRoll.result,
-              roll: lastRoll.result
-            }
+              roll: lastRoll.result,
+            },
           };
           throw new AbilityDecisionRequiredError(pending, currentState);
         }
@@ -293,7 +287,7 @@ export function rollMainMove(
           lastRoll = {
             sides: 6,
             result: fixedReroll,
-            rollIndex: currentState.random.rollCount
+            rollIndex: currentState.random.rollCount,
           };
           currentState = {
             ...currentState,
@@ -301,8 +295,8 @@ export function rollMainMove(
               ...currentState.currentRace!,
               activeRacerInstanceId: racer.instanceId,
               turnStage: "AWAITING_MOVE",
-              lastRoll: fixedReroll
-            }
+              lastRoll: fixedReroll,
+            },
           };
         } else {
           const priorRoll =
@@ -318,8 +312,8 @@ export function rollMainMove(
               activeRacerInstanceId: racer.instanceId,
               turnStage: "AWAITING_MOVE",
               previousRoll: priorRoll,
-              lastRoll: lastRoll.result
-            }
+              lastRoll: lastRoll.result,
+            },
           };
         }
 
@@ -331,12 +325,12 @@ export function rollMainMove(
               currentState,
               "DIE_REROLLED",
               { rollerRacerId: racer.instanceId, roll: lastRoll.result },
-              racer.instanceId
+              racer.instanceId,
             ),
-            options
+            options,
           ),
           racer.instanceId,
-          lastRoll.result
+          lastRoll.result,
         );
 
         currentState = restoreActiveRacer(
@@ -349,14 +343,14 @@ export function rollMainMove(
               {
                 abilityId: "magician_flop_flip_poof",
                 ownerRacerId: racer.instanceId,
-                activations: 1
+                activations: 1,
               },
-              racer.instanceId
+              racer.instanceId,
             ),
-            options
+            options,
           ),
           racer.instanceId,
-          lastRoll.result
+          lastRoll.result,
         );
 
         currentState = restoreActiveRacer(
@@ -367,12 +361,12 @@ export function rollMainMove(
               currentState,
               "MAIN_MOVE_ROLLED",
               { rollerRacerId: racer.instanceId, roll: lastRoll.result },
-              racer.instanceId
+              racer.instanceId,
             ),
-            options
+            options,
           ),
           racer.instanceId,
-          lastRoll.result
+          lastRoll.result,
         );
 
         if (currentState.currentRace?.turnStage === "TURN_COMPLETE") {
@@ -380,7 +374,7 @@ export function rollMainMove(
             state: markActivated(currentState, racer.instanceId),
             roll: lastRoll,
             skipped: true,
-            reason: "ABILITY_SKIPPED"
+            reason: "ABILITY_SKIPPED",
           };
         }
       }
@@ -390,7 +384,7 @@ export function rollMainMove(
   return {
     state: currentState,
     roll: lastRoll,
-    skipped: false
+    skipped: false,
   };
 }
 
@@ -398,15 +392,15 @@ function restoreActiveRacer(
   current: GameState,
   resolution: { state: GameState },
   racerInstanceId: string,
-  lastRoll: number
+  lastRoll: number,
 ): GameState {
   return {
     ...resolution.state,
     currentRace: {
       ...resolution.state.currentRace!,
       activeRacerInstanceId: racerInstanceId,
-      lastRoll
-    }
+      lastRoll,
+    },
   };
 }
 
@@ -414,7 +408,7 @@ export function moveActiveRacer(
   state: GameState,
   track: TrackDefinition,
   movementEngine: MovementEngine = new CentralMovementEngine(),
-  ability?: TurnAbilityOptions
+  ability?: TurnAbilityOptions,
 ): MovementResult {
   assertSupportedTurnRules(state);
   const race = requireRace(state);
@@ -427,8 +421,7 @@ export function moveActiveRacer(
   const activeRacerInstanceId = race.activeRacerInstanceId;
   const rolledAmount = race.mainMoveOverride ?? race.lastRoll;
   const twistBonus = race.twist?.mainMoveBonus ?? 0;
-  const baseAmount =
-    rolledAmount === 0 ? 0 : rolledAmount + twistBonus;
+  const baseAmount = rolledAmount === 0 ? 0 : rolledAmount + twistBonus;
 
   const random =
     ability?.random ?? SeededRandomSource.fromSerialized(state.random.state);
@@ -438,7 +431,7 @@ export function moveActiveRacer(
         state,
         activeRacerInstanceId,
         baseAmount,
-        options
+        options,
       )
     : baseAmount;
 
@@ -447,7 +440,7 @@ export function moveActiveRacer(
     const eliminated = eliminateByTwist(
       state,
       activeRacerInstanceId,
-      "scrying_pool_hazard"
+      "scrying_pool_hazard",
     );
     const activated = race.activatedRacerIds ?? [];
     return {
@@ -455,7 +448,7 @@ export function moveActiveRacer(
         ...eliminated,
         random: {
           ...eliminated.random,
-          state: random.serialize()
+          state: random.serialize(),
         },
         currentRace: {
           ...eliminated.currentRace!,
@@ -467,15 +460,15 @@ export function moveActiveRacer(
           turnStartPosition: null,
           activatedRacerIds: activated.includes(activeRacerInstanceId)
             ? activated
-            : [...activated, activeRacerInstanceId]
-        }
+            : [...activated, activeRacerInstanceId],
+        },
       },
       movements: [],
       stoppedRacerIds: [],
       sharedWithRacerIds: [],
       passedRacerIds: [],
       finishedRacerIds: [],
-      skippedRacerIds: []
+      skippedRacerIds: [],
     };
   }
 
@@ -484,9 +477,10 @@ export function moveActiveRacer(
     : undefined;
   // Argus blocks racers who move past him with a die roll. Fixed "instead of
   // your turn" abilities skip the roll and may pass him.
-  const barrierPosition = ability && !race.skipRoll
-    ? ability.engine.getMovementBarrier(state, activeRacerInstanceId)
-    : undefined;
+  const barrierPosition =
+    ability && !race.skipRoll
+      ? ability.engine.getMovementBarrier(state, activeRacerInstanceId)
+      : undefined;
   const minimumPosition = ability
     ? ability.engine.getMinimumPosition(state, activeRacerInstanceId)
     : undefined;
@@ -495,7 +489,7 @@ export function moveActiveRacer(
     : false;
 
   const activeRacerBeforeMove = race.racers.find(
-    (racer) => racer.instanceId === activeRacerInstanceId
+    (racer) => racer.instanceId === activeRacerInstanceId,
   );
   const ignoreTrackEffects =
     activeRacerBeforeMove?.temporaryData.ignoreTrackEffects === true;
@@ -517,14 +511,19 @@ export function moveActiveRacer(
         ? ability.engine.hasAbilityHandler(
             state,
             activeRacerInstanceId,
-            "leaptoad_jumpfrog"
+            "leaptoad_jumpfrog",
+          ) ||
+          ability.engine.hasAbilityHandler(
+            state,
+            activeRacerInstanceId,
+            "skip_occupied_spaces",
           )
         : false,
       ...(barrierPosition === undefined ? {} : { barrierPosition }),
       ...(minimumPosition === undefined ? {} : { minimumPosition }),
-      ...(stopBeforeFinish ? { stopBeforeFinish: true } : {})
+      ...(stopBeforeFinish ? { stopBeforeFinish: true } : {}),
     },
-    { track }
+    { track },
   );
 
   let resolvedState = result.state;
@@ -539,12 +538,12 @@ export function moveActiveRacer(
                 ...racer,
                 temporaryData: {
                   ...racer.temporaryData,
-                  ignoreTrackEffects: false
-                }
+                  ignoreTrackEffects: false,
+                },
               }
-            : racer
-        )
-      }
+            : racer,
+        ),
+      },
     };
   }
   if (ability && options) {
@@ -555,19 +554,19 @@ export function moveActiveRacer(
         racerId: activeRacerInstanceId,
         amount,
         fromPosition: race.racers.find(
-          (racer) => racer.instanceId === activeRacerInstanceId
+          (racer) => racer.instanceId === activeRacerInstanceId,
         )?.position,
         toPosition: resolvedState.currentRace?.racers.find(
-          (racer) => racer.instanceId === activeRacerInstanceId
-        )?.position
+          (racer) => racer.instanceId === activeRacerInstanceId,
+        )?.position,
       },
-      activeRacerInstanceId
+      activeRacerInstanceId,
     );
     const resolution = ability.engine.processMovementResult(
       resolvedState,
       result,
       movementEvent,
-      options
+      options,
     );
     resolvedState = resolution.state;
   }
@@ -580,17 +579,41 @@ export function moveActiveRacer(
   ).slice(race.movementHistory.length);
   resolvedState = maybeTriggerTwist(resolvedState, track, turnMovements, {
     movementEngine,
-    random
+    random,
   });
   resolvedState = {
     ...resolvedState,
-    random: { ...resolvedState.random, state: random.serialize() }
+    random: { ...resolvedState.random, state: random.serialize() },
   };
+
+  // Turn-scoped roll modifiers are single-use: the main move that just
+  // resolved consumed them, so do not let them accumulate into later turns.
+  const resolvedRace = resolvedState.currentRace;
+  if (resolvedRace) {
+    resolvedState = {
+      ...resolvedState,
+      currentRace: {
+        ...resolvedRace,
+        racers: resolvedRace.racers.map((racer) =>
+          racer.instanceId === activeRacerInstanceId
+            ? {
+                ...racer,
+                temporaryModifiers: racer.temporaryModifiers.filter(
+                  (modifier) =>
+                    modifier.expiresAt !== "END_OF_TURN" &&
+                    modifier.expiresAt !== "AFTER_MAIN_MOVE",
+                ),
+              }
+            : racer,
+        ),
+      },
+    };
+  }
 
   const activatedRacerIds = race.activatedRacerIds ?? [];
   const currentRace = resolvedState.currentRace!;
   const activeRacer = currentRace.racers.find(
-    (racer) => racer.instanceId === activeRacerInstanceId
+    (racer) => racer.instanceId === activeRacerInstanceId,
   );
 
   let finalRace: RaceState = {
@@ -601,7 +624,7 @@ export function moveActiveRacer(
     tripAfterMove: false,
     activatedRacerIds: activatedRacerIds.includes(activeRacerInstanceId)
       ? activatedRacerIds
-      : [...activatedRacerIds, activeRacerInstanceId]
+      : [...activatedRacerIds, activeRacerInstanceId],
   };
 
   if (
@@ -613,8 +636,8 @@ export function moveActiveRacer(
     finalRace = {
       ...finalRace,
       racers: finalRace.racers.map((racer) =>
-        racer.instanceId === activeRacerInstanceId ? applyTrip(racer) : racer
-      )
+        racer.instanceId === activeRacerInstanceId ? applyTrip(racer) : racer,
+      ),
     };
   }
 
@@ -622,7 +645,7 @@ export function moveActiveRacer(
 
   if (ability && options && finalRace.placements.length < 2) {
     const endPosition = finalRace.racers.find(
-      (racer) => racer.instanceId === activeRacerInstanceId
+      (racer) => racer.instanceId === activeRacerInstanceId,
     )?.position;
     if (endPosition !== undefined) {
       const ended = ability.engine.processEvent(
@@ -634,19 +657,19 @@ export function moveActiveRacer(
             racerId: activeRacerInstanceId,
             startPosition: race.turnStartPosition ?? endPosition,
             endPosition,
-            passedRacerIds: result.passedRacerIds
+            passedRacerIds: result.passedRacerIds,
           },
-          activeRacerInstanceId
+          activeRacerInstanceId,
         ),
-        options
+        options,
       );
       nextState = {
         ...ended.state,
         currentRace: {
           ...ended.state.currentRace!,
           turnStage: "TURN_COMPLETE",
-          turnStartPosition: null
-        }
+          turnStartPosition: null,
+        },
       };
     }
   }
@@ -681,7 +704,7 @@ export function endTurn(state: GameState): GameState {
       racer.ownerId === currentPlayerId &&
       !racer.eliminated &&
       !racer.finished &&
-      !activated.includes(racer.instanceId)
+      !activated.includes(racer.instanceId),
   );
 
   if (activated.length < required && remaining.length > 0) {
@@ -691,8 +714,8 @@ export function endTurn(state: GameState): GameState {
         ...race,
         activeRacerInstanceId: null,
         turnStage: "AWAITING_ROLL",
-        lastRoll: null
-      }
+        lastRoll: null,
+      },
     };
   }
 
@@ -705,7 +728,7 @@ export function endTurn(state: GameState): GameState {
   }
   turnEndState = {
     ...turnEndState,
-    random: { ...turnEndState.random, state: random.serialize() }
+    random: { ...turnEndState.random, state: random.serialize() },
   };
   const raceBeforeModifierCleanup = requireRace(turnEndState);
   turnEndState = {
@@ -715,17 +738,17 @@ export function endTurn(state: GameState): GameState {
       racers: raceBeforeModifierCleanup.racers.map((racer) => ({
         ...racer,
         temporaryModifiers: racer.temporaryModifiers.filter(
-          (modifier) => modifier.expiresAt !== "END_OF_TURN"
-        )
-      }))
-    }
+          (modifier) => modifier.expiresAt !== "END_OF_TURN",
+        ),
+      })),
+    },
   };
   const turnEndRace = requireRace(turnEndState);
 
   const turnsTakenByPlayerId = {
     ...turnEndRace.turnsTakenByPlayerId,
     [currentPlayerId]:
-      (turnEndRace.turnsTakenByPlayerId?.[currentPlayerId] ?? 0) + 1
+      (turnEndRace.turnsTakenByPlayerId?.[currentPlayerId] ?? 0) + 1,
   };
   const baseRace: RaceState = { ...turnEndRace, turnsTakenByPlayerId };
 
@@ -733,13 +756,13 @@ export function endTurn(state: GameState): GameState {
     return beginPlayerTurn(
       { ...turnEndState, currentRace: baseRace },
       currentPlayerId,
-      turnEndRace.currentTurnIndex
+      turnEndRace.currentTurnIndex,
     );
   }
 
   if (turnEndRace.nextPlayerIdOverride) {
     const overrideIndex = turnEndRace.turnOrder.indexOf(
-      turnEndRace.nextPlayerIdOverride
+      turnEndRace.nextPlayerIdOverride,
     );
     const overridePlayerId = turnEndRace.turnOrder[overrideIndex];
     if (
@@ -750,7 +773,7 @@ export function endTurn(state: GameState): GameState {
       return beginPlayerTurn(
         { ...turnEndState, currentRace: baseRace },
         overridePlayerId,
-        overrideIndex
+        overrideIndex,
       );
     }
   }
@@ -759,7 +782,7 @@ export function endTurn(state: GameState): GameState {
   if (nextIndex === null) {
     return transitionPhase(
       { ...turnEndState, currentRace: baseRace },
-      "RACE_COMPLETE"
+      "RACE_COMPLETE",
     );
   }
 
@@ -779,14 +802,14 @@ export function endTurn(state: GameState): GameState {
   return beginPlayerTurn(
     { ...turnEndState, currentRace: finalRace },
     turnEndRace.turnOrder[nextIndex]!,
-    nextIndex
+    nextIndex,
   );
 }
 
 function beginPlayerTurn(
   state: GameState,
   playerId: string,
-  turnIndex: number
+  turnIndex: number,
 ): GameState {
   const race = requireRace(state);
   return {
@@ -805,21 +828,21 @@ function beginPlayerTurn(
       extraTurnPlayerId: null,
       nextPlayerIdOverride: null,
       turnStartPosition: null,
-      activatedRacerIds: []
-    }
+      activatedRacerIds: [],
+    },
   };
 }
 
 function hasEligibleRacer(race: RaceState, playerId: string): boolean {
   return race.racers.some(
     (racer) =>
-      racer.ownerId === playerId && !racer.eliminated && !racer.finished
+      racer.ownerId === playerId && !racer.eliminated && !racer.finished,
   );
 }
 
 function abilityOptions(
   ability: TurnAbilityOptions,
-  random: RandomSource
+  random: RandomSource,
 ): AbilityProcessOptions {
   return {
     track: ability.track,
@@ -828,7 +851,7 @@ function abilityOptions(
     decide: ability.decide ?? (() => false),
     ...(ability.suspendOnDecision === undefined
       ? {}
-      : { suspendOnDecision: ability.suspendOnDecision })
+      : { suspendOnDecision: ability.suspendOnDecision }),
   };
 }
 
@@ -836,14 +859,14 @@ function createAbilityEvent(
   state: GameState,
   type: string,
   data: Record<string, unknown>,
-  actorRacerId?: string
+  actorRacerId?: string,
 ): AbilityEvent {
   return {
     id: `${state.id}:ability:${type}:${state.eventSequence}:${actorRacerId ?? "none"}`,
     type,
     data,
     ...(actorRacerId === undefined ? {} : { actorRacerId }),
-    resolutionChainId: `${state.id}:turn:${state.currentRace?.raceNumber ?? 0}:${state.eventSequence}`
+    resolutionChainId: `${state.id}:turn:${state.currentRace?.raceNumber ?? 0}:${state.eventSequence}`,
   };
 }
 
@@ -856,7 +879,7 @@ function fixedMainMoveRoll(state: GameState): number | undefined {
 function requiredActivations(
   state: GameState,
   race: RaceState,
-  playerId: string
+  playerId: string,
 ): number {
   let base: number;
   switch (state.settings.mode) {
@@ -876,7 +899,7 @@ function requiredActivations(
       racer.ownerId === playerId &&
       racer.temporaryData.burgerTwin === true &&
       !racer.eliminated &&
-      !racer.finished
+      !racer.finished,
   );
   return base + (burgerTwin ? 1 : 0);
 }
@@ -885,15 +908,17 @@ function findActiveRacer(
   race: RaceState,
   playerId: string | null,
   activatedRacerIds: string[],
-  racerInstanceId?: string
+  racerInstanceId?: string,
 ): RacerState | undefined {
   if (!playerId) return undefined;
   if (racerInstanceId) {
     const selected = race.racers.find(
-      (racer) => racer.instanceId === racerInstanceId
+      (racer) => racer.instanceId === racerInstanceId,
     );
     if (!selected || selected.ownerId !== playerId) {
-      throw new Error("The selected racer is not controlled by the active player.");
+      throw new Error(
+        "The selected racer is not controlled by the active player.",
+      );
     }
     if (selected.eliminated || selected.finished) {
       throw new Error("The selected racer is no longer eligible to activate.");
@@ -909,7 +934,7 @@ function findActiveRacer(
       racer.ownerId === playerId &&
       !racer.eliminated &&
       !racer.finished &&
-      !activatedRacerIds.includes(racer.instanceId)
+      !activatedRacerIds.includes(racer.instanceId),
   );
   if (eligible.length > 1) {
     throw new Error("Select which racer to activate.");
@@ -923,14 +948,14 @@ function findNextEligiblePlayerIndex(race: RaceState): number | null {
 
 function findNextEligiblePlayerIndexFrom(
   race: RaceState,
-  fromIndex: number
+  fromIndex: number,
 ): number | null {
   for (let offset = 1; offset <= race.turnOrder.length; offset += 1) {
     const index = (fromIndex + offset) % race.turnOrder.length;
     const playerId = race.turnOrder[index]!;
     const hasEligibleRacer = race.racers.some(
       (racer) =>
-        racer.ownerId === playerId && !racer.eliminated && !racer.finished
+        racer.ownerId === playerId && !racer.eliminated && !racer.finished,
     );
     if (hasEligibleRacer) return index;
   }
@@ -946,22 +971,22 @@ function markActivated(state: GameState, racerInstanceId: string): GameState {
     ...state,
     currentRace: {
       ...race,
-      activatedRacerIds: [...activated, racerInstanceId]
-    }
+      activatedRacerIds: [...activated, racerInstanceId],
+    },
   };
 }
 
 function replaceRacer(
   race: RaceState,
   racer: RacerState,
-  updates: Partial<RaceState>
+  updates: Partial<RaceState>,
 ): RaceState {
   return {
     ...race,
     ...updates,
     racers: race.racers.map((candidate) =>
-      candidate.instanceId === racer.instanceId ? racer : candidate
-    )
+      candidate.instanceId === racer.instanceId ? racer : candidate,
+    ),
   };
 }
 
@@ -976,7 +1001,7 @@ function assertSupportedTurnRules(state: GameState): void {
   const supported: GameState["settings"]["mode"][] = [
     "STANDARD",
     "TWO_PLAYER",
-    "THREE_PLAYER_DOUBLE"
+    "THREE_PLAYER_DOUBLE",
   ];
   if (!supported.includes(state.settings.mode)) {
     throw new Error(`Unsupported game mode: ${state.settings.mode}`);

@@ -2,13 +2,13 @@
 
 ## Implementation status
 
-All 36 official racer ability handlers are implemented, registered, and covered by automated activation, non-activation, and interaction tests. All 85 custom fan racers add 119 ability definitions, covered by `packages/game-engine/src/abilities/custom.test.ts`. Player-facing ability prompts and server-authoritative multiplayer action execution are implemented. Racer records remain `enabled: false` until scoring-chip values are verified and persistence is ready.
+All 36 official racer ability handlers are implemented, registered, and covered by automated activation, non-activation, and interaction tests. All 262 implemented custom fan racers add 371 ability definitions, covered by `packages/game-engine/src/abilities/custom.test.ts`. Player-facing ability prompts and server-authoritative multiplayer action execution are implemented. Racer records remain `enabled: false` until scoring-chip values are verified and persistence is ready.
 
 Current source gate:
 
 - 36 / 36 official card transcriptions verified after explicit user rulings;
 - 36 / 36 official ability handlers implemented and tested;
-- 85 / 85 custom fan cards implemented and tested;
+- 262 / 262 custom fan cards (pages 1–30) implemented and tested;
 - 0 racers enabled for release; the development web slice drafts every verified racer.
 
 The executable contract is in `packages/game-engine/src/abilities/types.ts`:
