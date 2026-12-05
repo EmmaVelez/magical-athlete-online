@@ -1,7 +1,17 @@
 import type { RacerState } from "@magical-athlete/shared";
 
 export function applyTrip(racer: RacerState): RacerState {
-  return racer.tripped ? racer : { ...racer, tripped: true };
+  if (racer.tripped) return racer;
+  if (racer.temporaryData.tripImmune === true) {
+    // Cards such as Hey There cannot be tripped. Caveman additionally resets
+    // its evolving die whenever a trip would have landed.
+    if (racer.temporaryData.cavemanDie === undefined) return racer;
+    return {
+      ...racer,
+      temporaryData: { ...racer.temporaryData, cavemanDie: 1 }
+    };
+  }
+  return { ...racer, tripped: true };
 }
 
 export interface TripTurnResolution {

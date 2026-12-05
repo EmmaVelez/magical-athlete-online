@@ -191,6 +191,10 @@ export function rollMainMove(
       }
     };
   } else {
+    const priorRoll =
+      currentState.currentRace?.lastRoll ??
+      currentState.currentRace?.previousRoll ??
+      null;
     const firstRoll = rollDieForGame(currentState, random);
     lastRoll = firstRoll.roll;
     currentState = {
@@ -198,6 +202,7 @@ export function rollMainMove(
       currentRace: {
         ...firstRoll.state.currentRace!,
         turnStage: "AWAITING_MOVE",
+        previousRoll: priorRoll,
         lastRoll: lastRoll.result
       }
     };
@@ -300,6 +305,10 @@ export function rollMainMove(
             }
           };
         } else {
+          const priorRoll =
+            currentState.currentRace?.lastRoll ??
+            currentState.currentRace?.previousRoll ??
+            null;
           const rerolled = rollDieForGame(currentState, random);
           lastRoll = rerolled.roll;
           currentState = {
@@ -308,6 +317,7 @@ export function rollMainMove(
               ...rerolled.state.currentRace!,
               activeRacerInstanceId: racer.instanceId,
               turnStage: "AWAITING_MOVE",
+              previousRoll: priorRoll,
               lastRoll: lastRoll.result
             }
           };
@@ -484,6 +494,12 @@ export function moveActiveRacer(
     ? ability.engine.shouldStopBeforeFinish(state, activeRacerInstanceId)
     : false;
 
+  const activeRacerBeforeMove = race.racers.find(
+    (racer) => racer.instanceId === activeRacerInstanceId
+  );
+  const ignoreTrackEffects =
+    activeRacerBeforeMove?.temporaryData.ignoreTrackEffects === true;
+
   const result = movementEngine.move(
     state,
     {
@@ -492,7 +508,7 @@ export function moveActiveRacer(
       movementType: "MAIN_MOVE",
       countsAsMove: true,
       countsForPassing: true,
-      triggersOnStop: true,
+      triggersOnStop: !ignoreTrackEffects,
       resolutionChainId: `${state.id}:turn:${race.raceNumber}:${state.eventSequence}`,
       ...(finishRequirement === "EXACT" || finishRequirement === "BOUNCE"
         ? { finishRequirement }
@@ -512,6 +528,25 @@ export function moveActiveRacer(
   );
 
   let resolvedState = result.state;
+  if (ignoreTrackEffects) {
+    resolvedState = {
+      ...resolvedState,
+      currentRace: {
+        ...resolvedState.currentRace!,
+        racers: resolvedState.currentRace!.racers.map((racer) =>
+          racer.instanceId === activeRacerInstanceId
+            ? {
+                ...racer,
+                temporaryData: {
+                  ...racer.temporaryData,
+                  ignoreTrackEffects: false
+                }
+              }
+            : racer
+        )
+      }
+    };
+  }
   if (ability && options) {
     const movementEvent = createAbilityEvent(
       resolvedState,
@@ -598,7 +633,8 @@ export function moveActiveRacer(
           {
             racerId: activeRacerInstanceId,
             startPosition: race.turnStartPosition ?? endPosition,
-            endPosition
+            endPosition,
+            passedRacerIds: result.passedRacerIds
           },
           activeRacerInstanceId
         ),
@@ -670,6 +706,19 @@ export function endTurn(state: GameState): GameState {
   turnEndState = {
     ...turnEndState,
     random: { ...turnEndState.random, state: random.serialize() }
+  };
+  const raceBeforeModifierCleanup = requireRace(turnEndState);
+  turnEndState = {
+    ...turnEndState,
+    currentRace: {
+      ...raceBeforeModifierCleanup,
+      racers: raceBeforeModifierCleanup.racers.map((racer) => ({
+        ...racer,
+        temporaryModifiers: racer.temporaryModifiers.filter(
+          (modifier) => modifier.expiresAt !== "END_OF_TURN"
+        )
+      }))
+    }
   };
   const turnEndRace = requireRace(turnEndState);
 
@@ -749,6 +798,7 @@ function beginPlayerTurn(
       activeRacerInstanceId: null,
       turnStage: "AWAITING_ROLL",
       lastRoll: null,
+      previousRoll: race.lastRoll ?? race.previousRoll ?? null,
       mainMoveOverride: null,
       skipRoll: false,
       tripAfterMove: false,
@@ -808,14 +858,27 @@ function requiredActivations(
   race: RaceState,
   playerId: string
 ): number {
+  let base: number;
   switch (state.settings.mode) {
     case "STANDARD":
-      return 1;
+      base = 1;
+      break;
     case "THREE_PLAYER_DOUBLE":
-      return 2;
+      base = 2;
+      break;
     case "TWO_PLAYER":
-      return (race.turnsTakenByPlayerId?.[playerId] ?? 0) === 0 ? 1 : 2;
+      base = (race.turnsTakenByPlayerId?.[playerId] ?? 0) === 0 ? 1 : 2;
+      break;
   }
+  // Burger & Pizza brings a second racer and activates both each turn.
+  const burgerTwin = race.racers.some(
+    (racer) =>
+      racer.ownerId === playerId &&
+      racer.temporaryData.burgerTwin === true &&
+      !racer.eliminated &&
+      !racer.finished
+  );
+  return base + (burgerTwin ? 1 : 0);
 }
 
 function findActiveRacer(

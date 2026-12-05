@@ -94,6 +94,7 @@ import {
   icarus_flight_risk_modifier
 } from "./handlers/simple";
 import * as customHandlers from "./handlers/custom";
+import * as altCustomHandlers from "./handlers/alt-custom";
 import {
   achillesMarked,
   flatRollBonusTwo,
@@ -374,6 +375,39 @@ export function registerDefaultHandlers(
     dark_elf_d12: customHandlers.darkElfD12,
     dealer_discard: customHandlers.dealerDiscard,
     death_worm_battle: customHandlers.deathWormBattle,
+    // Third custom batch handlers
+    alt_noop: altCustomHandlers.altNoop,
+    alt_cupid_love_triangle: altCustomHandlers.altCupidLoveTriangle,
+    alt_cupid_clear: altCustomHandlers.altCupidClear,
+    alt_deep_dive: altCustomHandlers.altDeepDive,
+    alt_dr_acula_bite: altCustomHandlers.altDrAculaBite,
+    alt_ooze_sticky: altCustomHandlers.altOozeSticky,
+    alt_catbus_all_aboard: altCustomHandlers.altCatbusAllAboard,
+    alt_spaceman_moonwalk_setup: altCustomHandlers.altSpacemanMoonwalkSetup,
+    alt_spaceman_trip_passed: altCustomHandlers.altSpacemanTripPassed,
+    alt_bride_bouquet: altCustomHandlers.altBrideBouquet,
+    alt_caterpillar_cocoon: altCustomHandlers.altCaterpillarCocoon,
+    alt_robert_time_travel_setup: altCustomHandlers.altRobertTimeTravelSetup,
+    alt_robert_time_travel_apply: altCustomHandlers.altRobertTimeTravelApply,
+    alt_scottish_freedom: altCustomHandlers.altScottishFreedom,
+    alt_scottish_freedom_reset: altCustomHandlers.altScottishFreedomReset,
+    alt_chibi_totoro_neighbourly: altCustomHandlers.altChibiTotoroNeighbourly,
+    alt_totoro_bus_stop: altCustomHandlers.altTotoroBusStop,
+    alt_hey_there_scary_setup: altCustomHandlers.altHeyThereScarySetup,
+    alt_groom_rerolls: altCustomHandlers.altGroomRerolls,
+    alt_zombie_luchador_modifier: altCustomHandlers.altZombieLuchadorModifier,
+    alt_bandit_simon_quickdraw: altCustomHandlers.altBanditSimonQuickdraw,
+    alt_uncle_jester_switcheroo: altCustomHandlers.altUncleJesterSwitcheroo,
+    alt_my_mum_cursed: altCustomHandlers.altMyMumCursed,
+    alt_werewolf_full_moon: altCustomHandlers.altWerewolfFullMoon,
+    alt_caveman_setup: altCustomHandlers.altCavemanSetup,
+    alt_caveman_evolve: altCustomHandlers.altCavemanEvolve,
+    alt_graboid_immovable: altCustomHandlers.altGraboidImmovable,
+    alt_elephant_never_forget: altCustomHandlers.altElephantNeverForget,
+    alt_tim_reaper_mark: altCustomHandlers.altTimReaperMark,
+    alt_tim_reaper_clear: altCustomHandlers.altTimReaperClear,
+    alt_tim_reaper_penalty: altCustomHandlers.altTimReaperPenalty,
+    alt_princess_modifier: altCustomHandlers.altPrincessModifier,
     // Second Wind handlers
     hotel_monopolize,
     le_saboteur_trois_de_mauvais,

@@ -75,10 +75,15 @@ describe("custom fan racer registry", () => {
     expect(getDraftRacerIds(false)).not.toContain("achilles");
 
     const enabled = getDraftRacerIds(true);
-    expect(enabled).toHaveLength(121);
-    expect(new Set(enabled).size).toBe(121);
+    // 36 original + 85 base fan cards + 24 draftable third-batch cards.
+    expect(enabled).toHaveLength(145);
+    expect(new Set(enabled).size).toBe(145);
     expect(enabled).toContain("achilles");
     expect(enabled).toContain("alchemist");
     expect(enabled).toContain("death_worm");
+    expect(enabled).toContain("deep_dive");
+    expect(enabled).not.toContain("agent_f");
+    expect(enabled).not.toContain("dust_bunnies");
+    expect(enabled).not.toContain("princess");
   });
 });

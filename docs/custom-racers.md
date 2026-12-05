@@ -23,6 +23,35 @@ new**; five would duplicate a racer that is already in the pool and are omitted:
 - Racer records remain `enabled: false`, matching the official racer rollout
   policy until scoring-chip values and persistence are verified.
 
+## Third supplied batch (27 cards)
+
+A third fan batch was supplied as three card sheets (`custom-racer-sheets.pdf`,
+sheets 1–3). It is stored separately in
+`packages/game-data/src/racers/alt-custom.ts` so the three reprinted names
+(Cupid, Bride, Caterpillar) can coexist with the earlier fan versions.
+
+- **24 cards are implemented** through
+  `packages/game-data/src/abilities/alt-custom-definitions.ts` and
+  `packages/game-engine/src/abilities/handlers/alt-custom.ts`.
+- **3 cards are catalogued but blocked from the draft** because they need data
+  the engine does not have yet:
+  - **Agent F** — hidden roll plus another player calling out a lie.
+  - **Dust Bunnies** — track-space colours are not transcribed.
+  - **Princess** — carrying, point-chip payment/refund, and the carried
+    second-place finish need a multi-player interaction model.
+- Spaceman is implemented as a per-racer reversed direction (starts on the
+  Finish, wins at Start) rather than reversing the whole race.
+- Burger & Pizza fields a second racer token and gets a second activation each
+  turn; the second token does not consume the race-selection quota.
+- Groom automatically keeps the best result from the allowed rerolls.
+- Totoro only observes Main Move rolls and rerolls; other ability rolls are not
+  emitted as events.
+- Tim Reaper's −2 penalty is applied to Main Move rolls.
+- Cupid auto-picks the second racer and the UI can choose the first; the pair is
+  held within 2 spaces by the movement engine until Cupid's next turn.
+- Uncle Jester rotates racer ownership in turn order (the physical “pass to the
+  right” direction follows the seating order used by the game).
+
 ## Marked spaces
 
 User ruling 2026-12-04:

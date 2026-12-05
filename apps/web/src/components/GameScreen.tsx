@@ -548,7 +548,10 @@ function PreparationPanel({
             (racer) => racer.ownerId === player.id
           );
           const counted = selected.filter(
-            (racer) => racer.temporaryData.timeImpExtra !== true
+            (racer) =>
+              racer.temporaryData.timeImpExtra !== true &&
+              racer.temporaryData.bonusRunner !== true &&
+              racer.temporaryData.burgerTwin !== true
           );
           const options = actionsFor(legalByPlayer, player.id).filter(
             (action) => action.type === "GAME:SELECT_RACER"

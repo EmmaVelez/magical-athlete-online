@@ -4,6 +4,14 @@ import { RACER_IDS } from "./types";
 import { SECOND_WIND_RACER_IDS } from "./types";
 import type { RacerCardText } from "./card-text";
 import type { AbilityImplementationStatus, RacerDefinition } from "./types";
+import {
+  ALT_CUSTOM_RACER_IDS,
+  ALT_CUSTOM_RACERS,
+  ALT_CUSTOM_RACER_LIST,
+  getAltDraftRacerIds,
+  isAltCustomRacerId,
+  type AltCustomRacerDefinition
+} from "./alt-custom";
 
 /**
  * Fan-made cards from `magicalAthleteRacers.pdf`.
@@ -774,6 +782,12 @@ export const CUSTOM_RACERS: Record<CustomRacerId, CustomRacerDefinition> = {
 
 export const CUSTOM_RACER_LIST = Object.values(CUSTOM_RACERS);
 
+/** Base fan batch plus the third supplied batch, for catalog/UI counts. */
+export const ALL_CUSTOM_RACER_LIST = [
+  ...CUSTOM_RACER_LIST,
+  ...ALT_CUSTOM_RACER_LIST
+];
+
 export const CUSTOM_RACER_CARD_TEXT: Record<CustomRacerId, RacerCardText> = {
   achilles: {
     originalRules:
@@ -1114,28 +1128,41 @@ export const CUSTOM_RACER_CARD_TEXT: Record<CustomRacerId, RacerCardText> = {
   }
 };
 
-export function isCustomRacerId(id: string): id is CustomRacerId {
-  return (CUSTOM_RACER_IDS as readonly string[]).includes(id);
+export function isCustomRacerId(
+  id: string
+): id is CustomRacerId | (typeof ALT_CUSTOM_RACER_IDS)[number] {
+  return (
+    (CUSTOM_RACER_IDS as readonly string[]).includes(id) ||
+    isAltCustomRacerId(id)
+  );
 }
 
 /**
  * The racer pool used by the draft. Custom fan cards are only included when the
- * game was created with custom cards enabled.
+ * game was created with custom cards enabled. Cards marked BLOCKED stay in the
+ * catalogue but are not dealt.
  */
 export function getDraftRacerIds(customRacersEnabled = false): string[] {
   const originalRacerIds = RACER_IDS.filter(
     (id) => !(SECOND_WIND_RACER_IDS as readonly string[]).includes(id)
   );
   return customRacersEnabled
-    ? [...originalRacerIds, ...CUSTOM_RACER_IDS]
+    ? [...originalRacerIds, ...CUSTOM_RACER_IDS, ...getAltDraftRacerIds()]
     : originalRacerIds;
 }
 
 export function getAnyRacer(
   id: string
-): RacerDefinition | CustomRacerDefinition | undefined {
+):
+  | RacerDefinition
+  | CustomRacerDefinition
+  | AltCustomRacerDefinition
+  | undefined {
   return (
     (RACERS as Record<string, RacerDefinition | undefined>)[id] ??
-    (CUSTOM_RACERS as Record<string, CustomRacerDefinition | undefined>)[id]
+    (CUSTOM_RACERS as Record<string, CustomRacerDefinition | undefined>)[id] ??
+    (ALT_CUSTOM_RACERS as Record<string, AltCustomRacerDefinition | undefined>)[
+      id
+    ]
   );
 }

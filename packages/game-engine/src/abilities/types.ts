@@ -41,6 +41,11 @@ export type AbilityEffect =
       sourceAbilityId: string;
     }
   | {
+      type: "CLEAR_TRIP";
+      racerInstanceId: string;
+      sourceAbilityId: string;
+    }
+  | {
       type: "ELIMINATE_RACER";
       racerInstanceId: string;
       sourceAbilityId: string;

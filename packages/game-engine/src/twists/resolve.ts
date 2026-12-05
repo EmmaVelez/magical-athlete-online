@@ -274,11 +274,15 @@ function mirrorWorld(state: GameState, track: TrackDefinition): GameState {
     race.twist?.reversed === true
       ? Math.max(0, startPosition - 1)
       : startPosition + 1;
-  const racers = race.racers.map((racer) =>
-    racer.finished || racer.eliminated
-      ? racer
-      : { ...racer, position: afterStart }
-  );
+  const racers = race.racers.map((racer) => {
+    if (racer.finished || racer.eliminated) return racer;
+    // Spaceman's Start is the old Finish, so his "space after Start" mirrors.
+    const position =
+      racer.temporaryData.reverseDirection === true
+        ? Math.max(0, track.finishPosition - 1)
+        : afterStart;
+    return { ...racer, position };
+  });
   return withTwist(
     { ...state, currentRace: { ...race, racers } },
     (twist) => ({

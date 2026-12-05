@@ -76,6 +76,46 @@ describe("GameService multiplayer actions", () => {
     expect(service.getGame("game-test")!.phase).toBe("LOBBY_READY");
   });
 
+  it("deals third-batch custom racers when custom cards are enabled", () => {
+    const service = new GameService();
+    service.createGame({
+      id: "game-custom",
+      players: [
+        { id: "player-a", name: "Alice" },
+        { id: "player-b", name: "Bob" },
+        { id: "player-c", name: "Carol" }
+      ],
+      mode: "STANDARD",
+      trackSequence: ["mild_mile", "wild_wilds"],
+      scoringTable: [5, 3, 2, 1],
+      seed: "custom-batch",
+      expansionSet: "combined",
+      customRacersEnabled: true
+    });
+    for (const playerId of ["player-a", "player-b", "player-c"]) {
+      service.applyAction({
+        type: "GAME:READY_UP",
+        playerId,
+        gameId: "game-custom",
+        payload: {}
+      });
+    }
+    const state = service.applyAction({
+      type: "GAME:START_DRAFT",
+      playerId: "player-a",
+      gameId: "game-custom",
+      payload: {}
+    }).state;
+    const all = [
+      ...state.draft!.revealedRacerIds,
+      ...state.draft!.remainingRacerIds
+    ];
+    // 72 official + 85 base fan cards + 24 third-batch draftable cards.
+    expect(all).toHaveLength(181);
+    expect(all).toContain("deep_dive");
+    expect(all).not.toContain("agent_f");
+  });
+
   it("starts a draft from LOBBY_READY", () => {
     const service = new GameService();
     createTestGame(service);

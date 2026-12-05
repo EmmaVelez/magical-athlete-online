@@ -1,5 +1,6 @@
 import { RACER_CARD_TEXT } from "../racers/card-text";
 import { CUSTOM_ABILITY_DEFINITIONS } from "./custom-definitions";
+import { ALT_CUSTOM_ABILITY_DEFINITIONS } from "./alt-custom-definitions";
 import type { AbilityDefinition } from "./types";
 
 const description = (racerId: keyof typeof RACER_CARD_TEXT) => {
@@ -969,5 +970,6 @@ export const ABILITY_DEFINITIONS = [
     actorOnly: true,
     handler: "mole_tunnel_in"
   },
-  ...CUSTOM_ABILITY_DEFINITIONS
+  ...CUSTOM_ABILITY_DEFINITIONS,
+  ...ALT_CUSTOM_ABILITY_DEFINITIONS
 ] satisfies AbilityDefinition[];

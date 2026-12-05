@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  CUSTOM_RACER_LIST,
+  ALL_CUSTOM_RACER_LIST,
   RACER_LIST,
   TRACKS
 } from "@magical-athlete/game-data";
@@ -312,8 +312,8 @@ export function HomeScreen({
                   Include custom fan cards
                 </span>
                 <span className="mt-0.5 block text-xs leading-5 text-slate-500">
-                  Adds {CUSTOM_RACER_LIST.length} fan-made racers to the draft.
-                  Their abilities are card data only for now.
+                  Adds {ALL_CUSTOM_RACER_LIST.length} fan-made racers to the
+                  catalog; blocked cards are held back from the draft.
                 </span>
               </span>
             </label>

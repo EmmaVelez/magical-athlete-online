@@ -170,11 +170,13 @@ describe("draft engine", () => {
     );
     const pool = draftPool(started);
 
-    expect(pool).toHaveLength(121);
-    expect(new Set(pool).size).toBe(121);
+    expect(pool).toHaveLength(145);
+    expect(new Set(pool).size).toBe(145);
     expect(pool).toContain("achilles");
     expect(pool).toContain("butterfly");
     expect(pool).toContain("death_worm");
+    expect(pool).toContain("deep_dive");
+    expect(pool).not.toContain("agent_f");
     expect(pool.filter((racerId) => racerId === "centaur")).toHaveLength(1);
     expect(pool.filter((racerId) => racerId === "baba_yaga")).toHaveLength(1);
   });

@@ -142,6 +142,15 @@ export function selectRacerForRace(
     temporaryModifiers: [],
     temporaryData: {}
   };
+  // Burger & Pizza fields a second racer and activates both on its turn.
+  const burgerTwin: RacerState | undefined =
+    racerId === "burger_and_pizza"
+      ? {
+          ...racer,
+          instanceId: `${racer.instanceId}:twin`,
+          temporaryData: { burgerTwin: true, bonusRunner: true }
+        }
+      : undefined;
 
   const players = state.players.map((candidate) =>
     candidate.id === playerId
@@ -153,7 +162,11 @@ export function selectRacerForRace(
   );
   const race: RaceState = {
     ...state.currentRace,
-    racers: [...state.currentRace.racers, racer]
+    racers: [
+      ...state.currentRace.racers,
+      racer,
+      ...(burgerTwin === undefined ? [] : [burgerTwin])
+    ]
   };
 
   const allReady = players.every(
@@ -197,7 +210,11 @@ export function selectedRacerCount(player: PlayerState, race: RaceState): number
   ).length;
 }
 
-/** True for bonus runners added by twist effects such as Time Imp Trample. */
+/** True for bonus runners that do not consume a player's race selection. */
 export function isExtraRunner(racer: RacerState): boolean {
-  return racer.temporaryData?.timeImpExtra === true;
+  return (
+    racer.temporaryData?.timeImpExtra === true ||
+    racer.temporaryData?.bonusRunner === true ||
+    racer.temporaryData?.burgerTwin === true
+  );
 }

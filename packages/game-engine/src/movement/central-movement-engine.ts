@@ -69,8 +69,9 @@ export function moveRacer(
 
   const from = racer.position;
   // T-04 Conveyor Belt Reversed mirrors the race: travel runs toward space 0
-  // and reaching space 0 wins. `direction` is the sign of "forward" travel.
-  const reversed = race.twist?.reversed === true;
+  // and reaching space 0 wins. Some fan racers (Spaceman) reverse only
+  // themselves, so direction is resolved per racer.
+  const reversed = isReversed(race, racer);
   const direction = reversed ? -1 : 1;
   const startPosition = reversed ? track.finishPosition : START_POSITION;
   const finishPosition = reversed ? START_POSITION : track.finishPosition;
@@ -135,6 +136,12 @@ export function moveRacer(
   }
 
   if (to === from && !willFinish) {
+    return emptyResult(state);
+  }
+
+  if (wouldBreakLoveTriangle(race, racer, to)) {
+    // Cupid's pair may not end a movement more than 2 spaces apart; the whole
+    // movement is lost.
     return emptyResult(state);
   }
 
@@ -277,6 +284,10 @@ function applyTrackSpaceEffects(
     skippedRacerIds
   };
 
+  const reversed = context.state.currentRace
+    ? isReversed(context.state.currentRace, racer)
+    : false;
+
   // T-08 The Leaking Pinata: collect a point chip by stopping on its space.
   const pinata = context.state.currentRace?.boardCounters?.find(
     (counter) =>
@@ -298,6 +309,34 @@ function applyTrackSpaceEffects(
         }
       };
     }
+  }
+
+  // My Mum's curses: landing on a cursed space pushes the racer back 2 per
+  // curse on that space. The push is a single warp, so it cannot chain.
+  const curses = (context.state.currentRace?.boardCounters ?? []).filter(
+    (counter) => counter.kind === "curse" && counter.position === position
+  );
+  if (curses.length > 0) {
+    const push = curses.length * 2;
+    const curseRequest: WarpRequest = {
+      racerInstanceId: racer.instanceId,
+      toPosition: reversed
+        ? Math.min(track.finishPosition, position + push)
+        : Math.max(START_POSITION, position - push),
+      triggersOnStop: false,
+      resolutionChainId: request.resolutionChainId,
+      ...(request.sourceAbilityId !== undefined
+        ? { sourceAbilityId: request.sourceAbilityId }
+        : {})
+    };
+    const curseResult = warpRacer(context.state, curseRequest, track);
+    context.state = curseResult.state;
+    context.movements = [...context.movements, ...curseResult.movements];
+    context.stoppedRacerIds = [...context.stoppedRacerIds, ...curseResult.stoppedRacerIds];
+    context.sharedWithRacerIds = [...context.sharedWithRacerIds, ...curseResult.sharedWithRacerIds];
+    context.passedRacerIds = [...context.passedRacerIds, ...curseResult.passedRacerIds];
+    context.finishedRacerIds = [...context.finishedRacerIds, ...curseResult.finishedRacerIds];
+    context.skippedRacerIds = [...context.skippedRacerIds, ...curseResult.skippedRacerIds];
   }
 
   if (space.type === "STAR") {
@@ -344,9 +383,12 @@ function applyTrackSpaceEffects(
     context.finishedRacerIds = [...context.finishedRacerIds, ...whirlResult.finishedRacerIds];
     context.skippedRacerIds = [...context.skippedRacerIds, ...whirlResult.skippedRacerIds];
   } else if (space.type === "ARROW" && typeof space.arrowDelta === "number" && space.arrowDelta !== 0) {
+    // A reversed racer (Spaceman) reads printed arrows in the opposite
+    // direction, because its forward travel is toward the old Start.
+    const arrowAmount = reversed ? -space.arrowDelta : space.arrowDelta;
     const arrowRequest: MovementRequest = {
       racerInstanceId: racer.instanceId,
-      amount: space.arrowDelta,
+      amount: arrowAmount,
       movementType: "TRACK_MOVE",
       countsAsMove: false,
       countsForPassing: false,
@@ -370,7 +412,6 @@ function applyTrackSpaceEffects(
   // before the Finish is pushed back 5. When the race is reversed, "just
   // before the Finish" is spaces 1-2 and "back" is toward the old Finish.
   const activeTwists = context.state.currentRace?.twist?.activeCards ?? [];
-  const reversed = context.state.currentRace?.twist?.reversed === true;
   // Use the racer's resting position so a chained arrow or whirl is respected.
   const restingRacer = context.state.currentRace?.racers.find(
     (candidate) => candidate.instanceId === racer.instanceId
@@ -435,12 +476,16 @@ export function warpRacer(
   }
 
   const from = racer.position;
-  const reversed = race.twist?.reversed === true;
+  const reversed = isReversed(race, racer);
   const to = Math.max(
     request.minimumPosition ?? START_POSITION,
     Math.min(track.finishPosition, request.toPosition)
   );
   if (to === from) {
+    return emptyResult(state);
+  }
+
+  if (wouldBreakLoveTriangle(race, racer, to)) {
     return emptyResult(state);
   }
 
@@ -666,6 +711,29 @@ function requireRacer(race: RaceState, racerInstanceId: string): RacerState {
 
 function canMove(racer: RacerState): boolean {
   return !racer.eliminated && !racer.finished;
+}
+
+/** Race direction can be reversed globally (twist) or for one racer (Spaceman). */
+function isReversed(race: RaceState, racer: RacerState): boolean {
+  return (
+    race.twist?.reversed === true ||
+    racer.temporaryData.reverseDirection === true
+  );
+}
+
+/** Cupid's chosen pair must stay within 2 spaces of each other. */
+function wouldBreakLoveTriangle(
+  race: RaceState,
+  racer: RacerState,
+  toPosition: number
+): boolean {
+  const partnerId = racer.temporaryData.loveTrianglePartner;
+  if (typeof partnerId !== "string") return false;
+  const partner = race.racers.find(
+    (candidate) => candidate.instanceId === partnerId
+  );
+  if (!partner) return false;
+  return Math.abs(toPosition - partner.position) > 2;
 }
 
 function assertValidTrack(track: TrackDefinition): void {

@@ -12,6 +12,7 @@ import {
   CUSTOM_RACER_IDS,
   PLAYER_COUNT_BY_MODE,
   RACER_IDS,
+  getAltDraftRacerIds,
   SECOND_WIND_RACER_IDS,
   TRACKS,
   trackSequenceForExpansion,
@@ -35,6 +36,7 @@ import {
   selectDraftRacer,
   createRace,
   transitionPhase,
+  isExtraRunner,
   type AbilityDecision,
   type RandomSource
 } from "@magical-athlete/game-engine";
@@ -366,11 +368,9 @@ export class GameService {
 
         const required =
           state.settings.mode === "STANDARD" ? 1 : 2;
-        // Time Imp Trample bonus runners do not count toward the quota.
+        // Bonus runners (Time Imp, Burger & Pizza) do not count toward the quota.
         const alreadySelected = race.racers.filter(
-          (r) =>
-            r.ownerId === playerId &&
-            r.temporaryData.timeImpExtra !== true
+          (r) => r.ownerId === playerId && !isExtraRunner(r)
         ).length;
 
         if (alreadySelected < required) {
@@ -966,7 +966,11 @@ export class GameService {
         break;
     }
     if (state.settings.customRacersEnabled === true) {
-      racerPool = [...racerPool, ...CUSTOM_RACER_IDS];
+      racerPool = [
+        ...racerPool,
+        ...CUSTOM_RACER_IDS,
+        ...getAltDraftRacerIds()
+      ];
     }
 
     return startDraft(

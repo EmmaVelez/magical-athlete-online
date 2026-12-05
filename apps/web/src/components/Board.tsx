@@ -98,6 +98,9 @@ export function Board({
           {race.twist?.pinata === true ? (
             <LegendSwatch color="#fbbf24" label="Point chip" />
           ) : null}
+          {race.boardCounters?.some((counter) => counter.kind === "curse") ? (
+            <LegendSwatch color="#6b21a8" label="Curse" />
+          ) : null}
           {typeof race.twist?.devourerPosition === "number" ? (
             <LegendSwatch color="#4c1d95" label="Devourer" />
           ) : null}
@@ -246,21 +249,29 @@ export function Board({
         ) : null}
 
         {(race.boardCounters ?? [])
-          .filter((counter) => counter.kind === "pinata_chip")
+          .filter(
+            (counter) =>
+              counter.kind === "pinata_chip" || counter.kind === "curse"
+          )
           .map((counter) => {
             const coordinate = coordinates[counter.position];
             if (!coordinate) return null;
+            const curse = counter.kind === "curse";
             return (
               <g key={counter.id} pointerEvents="none">
                 <circle
-                  cx={coordinate.x + 2}
+                  cx={coordinate.x + (curse ? -2 : 2)}
                   cy={coordinate.y - 2}
                   r={1.1}
-                  fill="#fbbf24"
-                  stroke="#92400e"
+                  fill={curse ? "#6b21a8" : "#fbbf24"}
+                  stroke={curse ? "#f5d0fe" : "#92400e"}
                   strokeWidth={0.3}
                 >
-                  <title>{`Pinata point chip on space ${counter.position}`}</title>
+                  <title>
+                    {curse
+                      ? `Curse on space ${counter.position}`
+                      : `Pinata point chip on space ${counter.position}`}
+                  </title>
                 </circle>
               </g>
             );

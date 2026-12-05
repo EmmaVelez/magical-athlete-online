@@ -496,6 +496,24 @@ export class AbilityEngine {
     );
   }
 
+  /** Graboid cannot be moved by another player's ability. */
+  private isImmuneToForcedMovement(
+    state: GameState,
+    targetRacerInstanceId: string,
+    trigger: AbilityTrigger
+  ): boolean {
+    const race = state.currentRace;
+    const target = race?.racers.find(
+      (racer) => racer.instanceId === targetRacerInstanceId
+    );
+    if (!target || target.temporaryData.immovable !== true) return false;
+    if (target.instanceId === trigger.ownerRacerId) return false;
+    const actor = race?.racers.find(
+      (racer) => racer.instanceId === trigger.ownerRacerId
+    );
+    return actor !== undefined && actor.ownerId !== target.ownerId;
+  }
+
   private collectTriggers(
     state: GameState,
     event: AbilityEvent
@@ -650,6 +668,15 @@ export class AbilityEngine {
 
     switch (effect.type) {
       case "MOVE_RACER": {
+        if (
+          this.isImmuneToForcedMovement(
+            nextState,
+            effect.racerInstanceId,
+            trigger
+          )
+        ) {
+          break;
+        }
         const minimumPosition = this.getMinimumPosition(
           nextState,
           effect.racerInstanceId
@@ -694,6 +721,15 @@ export class AbilityEngine {
         break;
       }
       case "WARP_RACER": {
+        if (
+          this.isImmuneToForcedMovement(
+            nextState,
+            effect.racerInstanceId,
+            trigger
+          )
+        ) {
+          break;
+        }
         const minimumPosition = this.getMinimumPosition(
           nextState,
           effect.racerInstanceId
@@ -720,6 +756,20 @@ export class AbilityEngine {
         break;
       }
       case "SWAP_RACERS": {
+        if (
+          this.isImmuneToForcedMovement(
+            nextState,
+            effect.firstRacerInstanceId,
+            trigger
+          ) ||
+          this.isImmuneToForcedMovement(
+            nextState,
+            effect.secondRacerInstanceId,
+            trigger
+          )
+        ) {
+          break;
+        }
         const result = this.movementEngine.swap(
           nextState,
           {
@@ -746,6 +796,7 @@ export class AbilityEngine {
         );
         if (race && racer) {
           const tripped = applyTrip(racer);
+          if (tripped === racer) break;
           nextState = {
             ...nextState,
             currentRace: {
@@ -768,6 +819,26 @@ export class AbilityEngine {
           );
           nextState = emitted.state;
           events.push(emitted.event);
+        }
+        break;
+      }
+      case "CLEAR_TRIP": {
+        const race = nextState.currentRace;
+        const racer = race?.racers.find(
+          (candidate) => candidate.instanceId === effect.racerInstanceId
+        );
+        if (race && racer && racer.tripped) {
+          nextState = {
+            ...nextState,
+            currentRace: {
+              ...race,
+              racers: race.racers.map((candidate) =>
+                candidate.instanceId === racer.instanceId
+                  ? { ...candidate, tripped: false }
+                  : candidate
+              )
+            }
+          };
         }
         break;
       }

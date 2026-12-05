@@ -177,6 +177,8 @@ export interface RaceState {
   extraTurnPlayerId?: string | null;
   nextPlayerIdOverride?: string | null;
   turnStartPosition?: number | null;
+  /** The die result from immediately before the current roll, for fan cards. */
+  previousRoll?: number | null;
   /** Twisty Twirl twist-deck state; absent until the first twist is drawn. */
   twist?: TwistState;
 }
