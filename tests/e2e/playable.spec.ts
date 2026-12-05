@@ -122,7 +122,7 @@ test("adds fan-made racers to the draft when custom cards are enabled", async ({
   expect(game.settings.customRacersEnabled).toBe(true);
   expect(
     game.draft.revealedRacerIds.length + game.draft.remainingRacerIds.length
-  ).toBe(322);
+  ).toBe(427);
 });
 
 test("plays a hot-seat game against Normal bots", async ({ page }) => {

@@ -6199,3 +6199,2001 @@ export const pteranodonFollow: AbilityHandler = ({ owner, trigger, event }) => {
   if (delta !== 6 && delta !== -6) return [];
   return [move(owner.instanceId, delta, trigger.abilityId)];
 };
+
+/* ------------------------------------------------------------------------- *
+ * Fan cards from pages 31-42.
+ *
+ * These cards use the same conservative interpretations as the earlier
+ * batches: printed concepts that the engine does not model (the racer deck,
+ * multiple tracks, end-of-race trading, draft-time powers) fall back to the
+ * closest existing primitive or to a no-op. The approximations are listed in
+ * `docs/custom-racers.md`.
+ * ------------------------------------------------------------------------- */
+
+function copyableAbilityIds(racerId: string): string[] {
+  return ABILITY_DEFINITIONS.filter(
+    (definition) =>
+      definition.racerId === racerId &&
+      definition.timing !== "before_race" &&
+      definition.handler !== "copy_lead_ability",
+  ).map((definition) => definition.id);
+}
+
+function randomEntry<T>(
+  entries: readonly T[],
+  random: { rollDie(sides?: number): number },
+): T | undefined {
+  if (entries.length === 0) return undefined;
+  if (entries.length === 1) return entries[0];
+  return entries[random.rollDie(entries.length) - 1];
+}
+
+function otherActiveRacers(
+  state: { currentRace?: RaceState | null },
+  racerInstanceId: string,
+) {
+  return activeRacers(state).filter(
+    (racer) => racer.instanceId !== racerInstanceId,
+  );
+}
+
+function lastPlaceRacer(
+  state: { currentRace?: RaceState | null },
+  excludeRacerInstanceId?: string,
+) {
+  return lastPlaceRacers(state).find(
+    (racer) => racer.instanceId !== excludeRacerInstanceId,
+  );
+}
+
+function battleStatus(
+  random: { rollDie(sides?: number): number },
+  bonus = 0,
+): { attacker: number; defender: number; outcome: "win" | "lose" | "tie" } {
+  const attacker = random.rollDie(6) + bonus;
+  const defender = random.rollDie(6);
+  return {
+    attacker,
+    defender,
+    outcome: attacker > defender ? "win" : attacker < defender ? "lose" : "tie",
+  };
+}
+
+export const puppeteerFinish: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+}) => {
+  const finishedId = asString(event.data.racerId);
+  if (!finishedId || finishedId === owner.instanceId) return [];
+  if (owner.finished) return [];
+  const placement = state.currentRace?.placements.find(
+    (entry) => entry.racerInstanceId === finishedId,
+  );
+  if (!placement || placement.position !== 1) return [];
+  return [
+    {
+      type: "VOID_FINISH",
+      racerInstanceId: finishedId,
+      sourceAbilityId: trigger.abilityId,
+      eliminate: true,
+    },
+  ];
+};
+
+export const queenTurn: AbilityHandler = ({ owner, trigger }) =>
+  advanceInstead(owner.instanceId, 6, trigger.abilityId);
+
+export const queenSix: AbilityHandler = ({ owner, trigger, event }) => {
+  if (asNumber(event.data.roll) !== 6) return [];
+  return [move(owner.instanceId, -4, trigger.abilityId)];
+};
+
+export const quetzalcoatlMove: AbilityHandler = ({
+  owner,
+  trigger,
+  state,
+  track,
+}) => {
+  const leader = leaderRacers(state)[0];
+  if (!leader) return [];
+  return [
+    warp(
+      owner.instanceId,
+      nextMarkedSpace(leader.position, track.finishPosition),
+      trigger.abilityId,
+    ),
+  ];
+};
+
+export const raStart: AbilityHandler = ({ owner, trigger, random }) => {
+  const pool = ABILITY_DEFINITIONS.filter(
+    (definition) =>
+      definition.racerId !== owner.racerId &&
+      definition.optional &&
+      definition.timing !== "before_race" &&
+      definition.handler !== "copy_lead_ability",
+  ).map((definition) => definition.id);
+  const picks: string[] = [];
+  const remaining = [...new Set(pool)];
+  while (picks.length < 2 && remaining.length > 0) {
+    const index =
+      remaining.length === 1 ? 0 : random.rollDie(remaining.length) - 1;
+    picks.push(remaining.splice(index, 1)[0]!);
+  }
+  if (picks.length === 0) return [];
+  return [
+    {
+      type: "SET_ACTIVE_ABILITIES",
+      racerInstanceId: owner.instanceId,
+      abilityIds: picks,
+      sourceAbilityId: trigger.abilityId,
+    },
+  ];
+};
+
+export const rabbiTurn: AbilityHandler = ({ owner, trigger, state }) => {
+  const last = lastPlaceRacer(state, owner.instanceId);
+  if (!last) return [];
+  return [
+    move(last.instanceId, 3, trigger.abilityId),
+    move(owner.instanceId, 2, trigger.abilityId),
+  ];
+};
+
+export const rangerRoll: AbilityHandler = ({ owner, trigger, event }) => {
+  const roll = asNumber(event.data.roll);
+  if (roll !== 1 && roll !== 2) return [];
+  return [
+    {
+      type: "SET_MAIN_MOVE_AMOUNT",
+      racerInstanceId: owner.instanceId,
+      amount: 4,
+      sourceAbilityId: trigger.abilityId,
+    },
+  ];
+};
+
+export const reaperTurn: AbilityHandler = ({
+  owner,
+  trigger,
+  state,
+  random,
+}) => {
+  const leaders = leaderRacers(state, owner.instanceId);
+  const roll = random.rollDie(6);
+  if (leaders.length === 0) {
+    return [move(owner.instanceId, -roll, trigger.abilityId)];
+  }
+  const target = leaders[0]!;
+  return [
+    warp(owner.instanceId, target.position, trigger.abilityId),
+    ...leaders.map((leader) => move(leader.instanceId, -roll, trigger.abilityId)),
+  ];
+};
+
+export const rebelStart: AbilityHandler = ({ trigger, state }) =>
+  state.players.map((player) => ({
+    type: "ADJUST_PLAYER_COUNTER" as const,
+    playerId: player.id,
+    key: "cause",
+    amount: 1,
+    sourceAbilityId: trigger.abilityId,
+  }));
+
+export const rebelFinish: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+}) => {
+  const finishedId = asString(event.data.racerId);
+  if (!finishedId) return [];
+  const finished = racerOf(state, finishedId);
+  if (!finished) return [];
+  if (playerCounter(state, finished.ownerId, "cause") < 1) return [];
+  return [
+    adjustCounter(finished.ownerId, "cause", -1, trigger.abilityId),
+    {
+      type: "VOID_FINISH",
+      racerInstanceId: finishedId,
+      sourceAbilityId: trigger.abilityId,
+      toPosition: Math.max(0, (state.currentRace?.racers.find(
+        (racer) => racer.instanceId === finishedId,
+      )?.position ?? 1) - 1),
+    },
+  ];
+};
+
+export const rhinocerosRoll: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  random,
+}) => {
+  if (asNumber(event.data.roll) !== 1) return [];
+  let total = 1;
+  let rolled = 1;
+  while (rolled === 1) {
+    rolled = random.rollDie(6);
+    total += rolled;
+  }
+  return [
+    {
+      type: "SET_MAIN_MOVE_AMOUNT",
+      racerInstanceId: owner.instanceId,
+      amount: total,
+      sourceAbilityId: trigger.abilityId,
+    },
+  ];
+};
+
+function highestScoringOpponent(
+  state: { players: Array<{ id: string; score: number }> },
+  ownerId: string,
+) {
+  return [...state.players]
+    .filter((player) => player.id !== ownerId)
+    .sort((left, right) => right.score - left.score)[0];
+}
+
+export const robberStart: AbilityHandler = ({ owner, trigger, state }) => {
+  const target = highestScoringOpponent(state, owner.ownerId);
+  if (!target) return [];
+  return [
+    { type: "REMOVE_POINTS", playerId: target.id, points: 2, sourceAbilityId: trigger.abilityId },
+    award(owner.ownerId, 2, trigger.abilityId),
+  ];
+};
+
+export const robinhoodStart: AbilityHandler = ({ owner, trigger, state }) => {
+  const target = highestScoringOpponent(state, owner.ownerId);
+  if (!target) return [];
+  const recipient =
+    state.players.find(
+      (player) => player.id !== owner.ownerId && player.id !== target.id,
+    ) ?? target;
+  return [
+    { type: "REMOVE_POINTS", playerId: target.id, points: 2, sourceAbilityId: trigger.abilityId },
+    award(recipient.id, 1, trigger.abilityId),
+    award(owner.ownerId, 1, trigger.abilityId),
+  ];
+};
+
+export const robotStart: AbilityHandler = ({ owner, trigger, random }) => [
+  setTemp(
+    owner.instanceId,
+    "robotDice",
+    [random.rollDie(6), random.rollDie(6), random.rollDie(6)],
+    trigger.abilityId,
+  ),
+  setTemp(owner.instanceId, "robotIndex", 0, trigger.abilityId),
+];
+
+export const robotTurn: AbilityHandler = ({ owner, trigger }) => {
+  const dice = Array.isArray(owner.temporaryData.robotDice)
+    ? owner.temporaryData.robotDice.filter(
+        (entry): entry is number => typeof entry === "number",
+      )
+    : [];
+  if (dice.length === 0) return [];
+  const index = asNumber(owner.temporaryData.robotIndex) ?? 0;
+  const die = dice[index % dice.length] ?? dice[0]!;
+  return [
+    setTemp(owner.instanceId, "robotIndex", index + 1, trigger.abilityId),
+    ...advanceInstead(owner.instanceId, die, trigger.abilityId),
+  ];
+};
+
+export const robotZombieStart: AbilityHandler = ({ owner, trigger, random }) => {
+  const first = random.rollDie(6);
+  const second = random.rollDie(6);
+  const dice = first >= second ? [first, second] : [second, first];
+  return [
+    setTemp(owner.instanceId, "robotZombieDice", dice, trigger.abilityId),
+    setTemp(owner.instanceId, "robotZombieIndex", 0, trigger.abilityId),
+  ];
+};
+
+export const robotZombieTurn: AbilityHandler = ({ owner, trigger }) => {
+  const dice = Array.isArray(owner.temporaryData.robotZombieDice)
+    ? owner.temporaryData.robotZombieDice.filter(
+        (entry): entry is number => typeof entry === "number",
+      )
+    : [];
+  if (dice.length === 0) return [];
+  const index = asNumber(owner.temporaryData.robotZombieIndex) ?? 0;
+  const die = dice[index % dice.length] ?? dice[0]!;
+  return [
+    setTemp(
+      owner.instanceId,
+      "robotZombieIndex",
+      index + 1,
+      trigger.abilityId,
+    ),
+    ...advanceInstead(owner.instanceId, die, trigger.abilityId),
+  ];
+};
+
+export const rocTurn: AbilityHandler = ({ owner, trigger, state }) => {
+  const racers = activeRacers(state);
+  const positions = [...new Set(racers.map((racer) => racer.position))].sort(
+    (left, right) => right - left,
+  );
+  if (positions.length < 2) return [];
+  if (owner.position !== Math.min(...positions)) return [];
+  const secondPlace = racers.find((racer) => racer.position === positions[1]);
+  if (!secondPlace) return [];
+  return [warp(owner.instanceId, secondPlace.position, trigger.abilityId)];
+};
+
+export const rocUntouchable: AbilityHandler = () => [];
+
+export const rogueTurn: AbilityHandler = ({ owner, trigger, state, track }) => {
+  const existing = counterList(state).filter(
+    (counter) => counter.kind === "rogue_trap",
+  );
+  if (existing.length > 0) return [];
+  return spreadPositions(track.finishPosition, 2, 4).map((position) =>
+    placeCounter(owner, "rogue_trap", position, trigger.abilityId),
+  );
+};
+
+export const rogueTrap: AbilityHandler = ({ owner, trigger, event, state }) => {
+  const racerId = asString(event.data.racerId);
+  const position = asNumber(event.data.position);
+  if (!racerId || racerId === owner.instanceId || position === undefined) {
+    return [];
+  }
+  const counter = counterAt(state, "rogue_trap", position);
+  if (!counter) return [];
+  return [
+    {
+      type: "REMOVE_COUNTER",
+      counterId: counter.id,
+      sourceAbilityId: trigger.abilityId,
+    },
+    move(racerId, -4, trigger.abilityId),
+  ];
+};
+
+export const samuraiBattle: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+  random,
+}) => {
+  const other = sharers(state, owner.instanceId, event)[0];
+  if (!other) return [];
+  const battle = battleStatus(random);
+  if (battle.outcome === "win") {
+    return [move(owner.instanceId, 6, trigger.abilityId)];
+  }
+  if (battle.outcome === "lose") {
+    return [move(other.instanceId, 6, trigger.abilityId)];
+  }
+  return [];
+};
+
+export const sandWormBattle: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+  random,
+}) => {
+  const other = sharers(state, owner.instanceId, event)[0];
+  if (!other) return [];
+  const battle = battleStatus(random);
+  if (battle.outcome === "win") {
+    return [
+      eliminate(other.instanceId, trigger.abilityId),
+      move(owner.instanceId, 3, trigger.abilityId),
+    ];
+  }
+  if (battle.outcome === "lose") {
+    return [move(other.instanceId, 3, trigger.abilityId)];
+  }
+  return [];
+};
+
+export const santaStart: AbilityHandler = ({ trigger, state }) =>
+  state.players.map((player) => ({
+    type: "ADJUST_PLAYER_COUNTER" as const,
+    playerId: player.id,
+    key: "santa_point",
+    amount: 1,
+    sourceAbilityId: trigger.abilityId,
+  }));
+
+export const santaShare: AbilityHandler = ({ owner, trigger, event, state }) => {
+  const racerIds = asStringArray(event.data.racerIds);
+  const race = state.currentRace;
+  if (!race || racerIds.length < 2) return [];
+  const ordered = [...racerIds].sort(
+    (left, right) =>
+      race.turnOrder.indexOf(racerOf(state, left)?.ownerId ?? "") -
+      race.turnOrder.indexOf(racerOf(state, right)?.ownerId ?? ""),
+  );
+  const giverId = ordered[ordered.length - 1];
+  const otherId = ordered.find((id) => id !== giverId);
+  const giver = racerOf(state, giverId);
+  const other = racerOf(state, otherId);
+  if (!giver || !other) return [];
+  if (playerCounter(state, giver.ownerId, "santa_point") < 1) return [];
+  return [
+    adjustCounter(giver.ownerId, "santa_point", -1, trigger.abilityId),
+    adjustCounter(other.ownerId, "santa_point", 1, trigger.abilityId),
+    move(giver.instanceId, 1, trigger.abilityId),
+  ];
+};
+
+export const scarecrowModifier: AbilityHandler = ({ owner, trigger, event }) => {
+  if (asString(event.data.targetRacerId) !== owner.instanceId) return [];
+  return [
+    {
+      type: "MODIFY_MAIN_MOVE",
+      racerInstanceId: owner.instanceId,
+      amount: -1,
+      sourceAbilityId: trigger.abilityId,
+      duration: "PERMANENT",
+    },
+  ];
+};
+
+export const scholarTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const d6 = random.rollDie(6);
+  const d10 = random.rollDie(10);
+  const difference = Math.abs(d6 - d10);
+  return advanceInstead(
+    owner.instanceId,
+    d6 > d10 ? difference * 2 : difference,
+    trigger.abilityId,
+  );
+};
+
+export const scientistShare: AbilityHandler = ({ owner, trigger, event, state }) => {
+  const racerIds = asStringArray(event.data.racerIds);
+  const first = racerOf(state, racerIds[0]);
+  const second = racerOf(state, racerIds[1]);
+  if (!first || !second) return [];
+  return [
+    {
+      type: "SWAP_RACER_OWNERS",
+      firstRacerInstanceId: first.instanceId,
+      secondRacerInstanceId: second.instanceId,
+      sourceAbilityId: trigger.abilityId,
+    },
+  ];
+};
+
+export const scorpionWatch: AbilityHandler = ({ owner, trigger, event }) => {
+  const racerId = asString(event.data.racerId);
+  if (!racerId || racerId === owner.instanceId) return [];
+  const position = asNumber(event.data.position);
+  if (position !== owner.position + 1) return [];
+  return [move(racerId, -3, trigger.abilityId)];
+};
+
+export const scoutDraft: AbilityHandler = () => [];
+
+export const securityGuardBlock: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+}) => {
+  if (asString(event.data.passedRacerId) !== owner.instanceId) return [];
+  const passerId = asString(event.data.racerId);
+  const passer = racerOf(state, passerId);
+  if (!passer) return [];
+  const roll = state.currentRace?.lastRoll;
+  if (roll === 3 || roll === 4) return [];
+  if (roll === undefined || roll === null) return [];
+  return [warp(passer.instanceId, owner.position, trigger.abilityId)];
+};
+
+export const seerGuess: AbilityHandler = ({ owner, trigger, random }) => [
+  setTemp(owner.instanceId, "seerGuess", random.rollDie(6), trigger.abilityId),
+];
+
+export const seerCheck: AbilityHandler = ({ owner, trigger, event }) => {
+  const guess = asNumber(owner.temporaryData.seerGuess);
+  if (guess === undefined) return [];
+  if (asNumber(event.data.roll) !== guess) return [];
+  return [move(owner.instanceId, 3, trigger.abilityId)];
+};
+
+export const sergeantNotRaced: AbilityHandler = () => [];
+
+export const shadeTurn: AbilityHandler = ({ owner, trigger, state }) => {
+  const leader = leaderRacers(state, owner.instanceId)[0];
+  if (!leader) return [];
+  return [warp(owner.instanceId, Math.max(0, leader.position - 1), trigger.abilityId)];
+};
+
+export const shamanTurn: AbilityHandler = ({ owner, trigger, state }) => {
+  const behind = activeRacers(state).filter(
+    (racer) =>
+      racer.instanceId !== owner.instanceId && racer.position < owner.position,
+  );
+  if (behind.length === 0) return [];
+  return [
+    ...behind.map((racer) => warp(racer.instanceId, owner.position, trigger.abilityId)),
+    move(owner.instanceId, 3, trigger.abilityId),
+  ];
+};
+
+export const shapeshifterStart: AbilityHandler = ({
+  owner,
+  trigger,
+  state,
+  random,
+}) => {
+  const pool = otherActiveRacers(state, owner.instanceId).map(
+    (racer) => racer.racerId,
+  );
+  const picks: string[] = [];
+  while (picks.length < 5 && pool.length > 0) {
+    const index = pool.length === 1 ? 0 : random.rollDie(pool.length) - 1;
+    picks.push(pool.splice(index, 1)[0]!);
+  }
+  return [
+    setTemp(owner.instanceId, "shapeshifterPicks", picks, trigger.abilityId),
+    setTemp(owner.instanceId, "shapeshifterIndex", 0, trigger.abilityId),
+  ];
+};
+
+export const shapeshifterTurn: AbilityHandler = ({
+  owner,
+  trigger,
+  state,
+}) => {
+  const picks = asStringArray(owner.temporaryData.shapeshifterPicks);
+  if (picks.length === 0) return [];
+  const index = asNumber(owner.temporaryData.shapeshifterIndex) ?? 0;
+  let racerId: string | undefined;
+  if (index < picks.length) {
+    racerId = picks[index];
+  } else {
+    const requested = asString(trigger.parameters.targetRacerId);
+    racerId = picks.includes(requested ?? "") ? requested : undefined;
+    if (!racerId) {
+      return [
+        requestChoice(
+          owner,
+          "Choose which of the five shapeshifted racers to copy.",
+          picks,
+          "targetRacerId",
+          trigger.abilityId,
+        ),
+      ];
+    }
+  }
+  const abilityIds = copyableAbilityIds(racerId!);
+  if (abilityIds.length === 0) return [];
+  return [
+    {
+      type: "SET_ACTIVE_ABILITIES",
+      racerInstanceId: owner.instanceId,
+      abilityIds,
+      sourceAbilityId: trigger.abilityId,
+    },
+    ...(index < picks.length
+      ? [setTemp(owner.instanceId, "shapeshifterIndex", index + 1, trigger.abilityId)]
+      : []),
+  ];
+};
+
+export const sharkTurn: AbilityHandler = ({ owner, trigger, state }) => {
+  const ahead = nearestAhead(state, owner.position, owner.instanceId);
+  if (!ahead) return [];
+  return [warp(owner.instanceId, Math.max(0, ahead.position - 1), trigger.abilityId)];
+};
+
+export const sharkShare: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+}) => {
+  const other = sharers(state, owner.instanceId, event)[0];
+  if (!other) return [];
+  return [
+    eliminate(other.instanceId, trigger.abilityId),
+    move(owner.instanceId, 1, trigger.abilityId),
+  ];
+};
+
+export const shogunTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const roll = random.rollDie(12);
+  return advanceInstead(
+    owner.instanceId,
+    roll === 12 ? roll : Math.floor(roll / 2),
+    trigger.abilityId,
+  );
+};
+
+export const silverbackTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const first = random.rollDie(8);
+  const second = random.rollDie(8);
+  const total =
+    first === second || (first >= 7 && second >= 7) ? 0 : first + second;
+  return advanceInstead(owner.instanceId, total, trigger.abilityId);
+};
+
+export const sirenTurn: AbilityHandler = ({ owner, trigger, state }) =>
+  otherActiveRacers(state, owner.instanceId).map((racer) =>
+    move(
+      racer.instanceId,
+      racer.position > owner.position
+        ? -1
+        : racer.position < owner.position
+          ? 1
+          : 0,
+      trigger.abilityId,
+    ),
+  );
+
+export const skeletonTurn: AbilityHandler = ({ owner, trigger }) => {
+  if (owner.temporaryData.skeletonPenalty === true) {
+    return [
+      setTemp(owner.instanceId, "skeletonPenalty", false, trigger.abilityId),
+      ...advanceInstead(owner.instanceId, 2, trigger.abilityId),
+    ];
+  }
+  return [
+    ...advanceInstead(owner.instanceId, 6, trigger.abilityId),
+    setTemp(owner.instanceId, "skeletonPenalty", true, trigger.abilityId),
+  ];
+};
+
+export const skeletonShare: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+}) => {
+  const others = sharers(state, owner.instanceId, event);
+  if (others.length === 0) return [];
+  return [
+    ...others.map((racer) => eliminate(racer.instanceId, trigger.abilityId)),
+    move(owner.instanceId, 1, trigger.abilityId),
+  ];
+};
+
+export const slothTurn: AbilityHandler = ({ owner, trigger }) =>
+  advanceInstead(owner.instanceId, 1, trigger.abilityId);
+
+export const slothShare: AbilityHandler = ({ owner, trigger }) => [
+  move(owner.instanceId, 12, trigger.abilityId),
+];
+
+export const snailTurn: AbilityHandler = ({ owner, trigger }) =>
+  advanceInstead(owner.instanceId, 1, trigger.abilityId);
+
+export const snailOne: AbilityHandler = ({ owner, trigger, event }) => {
+  if (asNumber(event.data.roll) !== 1) return [];
+  return [move(owner.instanceId, 3, trigger.abilityId)];
+};
+
+export const snakeCharmerTrack: AbilityHandler = () => [];
+
+export const snekHalve: AbilityHandler = ({ owner, trigger, event }) => {
+  const roll = asNumber(event.data.roll);
+  if (roll === undefined) return [];
+  return [
+    {
+      type: "SET_MAIN_MOVE_AMOUNT",
+      racerInstanceId: owner.instanceId,
+      amount: Math.ceil(roll / 2),
+      sourceAbilityId: trigger.abilityId,
+    },
+  ];
+};
+
+export const sniperTurn: AbilityHandler = ({ owner, trigger, track }) => [
+  {
+    type: "REMOVE_COUNTER",
+    kind: "sniper_target",
+    sourceAbilityId: trigger.abilityId,
+  },
+  placeCounter(
+    owner,
+    "sniper_target",
+    Math.min(owner.position + 4, Math.max(1, track.finishPosition - 1)),
+    trigger.abilityId,
+  ),
+];
+
+export const sniperTrap: AbilityHandler = ({ trigger, event, state }) => {
+  const racerId = asString(event.data.racerId);
+  const position = asNumber(event.data.position);
+  if (!racerId || position === undefined) return [];
+  const counter = counterAt(state, "sniper_target", position);
+  if (!counter) return [];
+  return [
+    eliminate(racerId, trigger.abilityId),
+    {
+      type: "REMOVE_COUNTER",
+      counterId: counter.id,
+      sourceAbilityId: trigger.abilityId,
+    },
+  ];
+};
+
+export const snowmanStart: AbilityHandler = ({ owner, trigger }) => [
+  adjustCounter(owner.ownerId, "snowman_points", 8, trigger.abilityId),
+];
+
+export const snowmanTurn: AbilityHandler = ({ owner, trigger, state }) => {
+  const remaining = playerCounter(state, owner.ownerId, "snowman_points");
+  if (remaining < 1) return [];
+  return [adjustCounter(owner.ownerId, "snowman_points", -1, trigger.abilityId)];
+};
+
+export const snowmanFinish: AbilityHandler = ({ owner, trigger, state }) => {
+  const remaining = playerCounter(state, owner.ownerId, "snowman_points");
+  if (remaining < 1) return [];
+  return [
+    award(owner.ownerId, remaining, trigger.abilityId),
+    adjustCounter(owner.ownerId, "snowman_points", -remaining, trigger.abilityId),
+  ];
+};
+
+export const soldierStart: AbilityHandler = ({ owner, trigger }) => [
+  adjustCounter(owner.ownerId, "soldier_ammo", 6, trigger.abilityId),
+];
+
+export const soldierTurn: AbilityHandler = ({
+  owner,
+  trigger,
+  state,
+  random,
+}) => {
+  const ammo = playerCounter(state, owner.ownerId, "soldier_ammo");
+  if (ammo < 1) return [];
+  const roll = random.rollDie(6);
+  const targets = activeRacers(state).filter(
+    (racer) =>
+      racer.instanceId !== owner.instanceId &&
+      racer.position > owner.position &&
+      racer.position <= owner.position + roll,
+  );
+  return [
+    ...targets.map((racer) => move(racer.instanceId, -1, trigger.abilityId)),
+    adjustCounter(owner.ownerId, "soldier_ammo", -1, trigger.abilityId),
+  ];
+};
+
+export const sorcererTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const first = random.rollDie(10);
+  const second = random.rollDie(10);
+  if (first === second || (first > 7 && second > 7)) {
+    return advanceInstead(owner.instanceId, 0, trigger.abilityId);
+  }
+  return advanceInstead(
+    owner.instanceId,
+    Math.max(first, second),
+    trigger.abilityId,
+  );
+};
+
+export const sorceressTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const first = random.rollDie(6);
+  const second = random.rollDie(6);
+  if (first === second) {
+    return advanceInstead(owner.instanceId, 0, trigger.abilityId);
+  }
+  return advanceInstead(
+    owner.instanceId,
+    Math.max(first, second),
+    trigger.abilityId,
+  );
+};
+
+export const spectreStart: AbilityHandler = ({ owner, trigger, track }) =>
+  spreadPositions(track.finishPosition, 5, 2).map((position, index) => ({
+    type: "PLACE_COUNTER" as const,
+    kind: "spectre",
+    position,
+    sourceAbilityId: trigger.abilityId,
+    ownerRacerId: owner.instanceId,
+    data: { order: index + 1 },
+  }));
+
+export const spectreShare: AbilityHandler = ({ owner, trigger, event, state }) => {
+  if (asString(event.data.racerId) !== owner.instanceId) return [];
+  const position = asNumber(event.data.position);
+  if (position === undefined) return [];
+  const counter = counterAt(state, "spectre", position);
+  if (!counter) return [];
+  const order = asNumber(counter.data?.order) ?? 1;
+  const next = counterList(state).find(
+    (candidate) =>
+      candidate.kind === "spectre" &&
+      asNumber(candidate.data?.order) === order + 1,
+  );
+  if (!next) return [];
+  return [
+    warp(
+      owner.instanceId,
+      Math.max(0, next.position - 1),
+      trigger.abilityId,
+    ),
+  ];
+};
+
+export const sphinxShare: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+  random,
+}) => {
+  const other = sharers(state, owner.instanceId, event)[0];
+  if (!other) return [];
+  const picked = random.rollDie(6);
+  const guessesHigh = random.rollDie(2) === 1;
+  const inside = guessesHigh ? picked >= 4 : picked <= 3;
+  return [
+    move(
+      inside ? other.instanceId : owner.instanceId,
+      3,
+      trigger.abilityId,
+    ),
+  ];
+};
+
+export const tankShare: AbilityHandler = ({ owner, trigger, event, state }) => {
+  const other = sharers(state, owner.instanceId, event)[0];
+  if (!other) return [];
+  return [
+    eliminate(other.instanceId, trigger.abilityId),
+    move(owner.instanceId, 1, trigger.abilityId),
+  ];
+};
+
+export const tankAhead: AbilityHandler = ({ owner, trigger, event, state }) => {
+  const racerId = asString(event.data.racerId);
+  if (!racerId || racerId === owner.instanceId) return [];
+  const racer = racerOf(state, racerId);
+  if (!racer) return [];
+  if (
+    racer.position !== owner.position + 1 &&
+    racer.position !== owner.position + 2
+  ) {
+    return [];
+  }
+  return [
+    eliminate(racer.instanceId, trigger.abilityId),
+    move(owner.instanceId, 1, trigger.abilityId),
+  ];
+};
+
+export const tarantulaTurn: AbilityHandler = ({ owner, trigger, random }) =>
+  advanceInstead(owner.instanceId, random.rollDie(8), trigger.abilityId);
+
+export const tarasqueMarked: AbilityHandler = ({ owner, trigger, state }) => {
+  const others = otherActiveRacers(state, owner.instanceId);
+  if (others.length === 0) return [];
+  return [
+    ...others.map((racer) => eliminate(racer.instanceId, trigger.abilityId)),
+    move(owner.instanceId, others.length, trigger.abilityId),
+  ];
+};
+
+export const tenguMarked: AbilityHandler = ({ owner, trigger, track }) => {
+  const next = nextMarkedSpace(owner.position, track.finishPosition);
+  if (next <= owner.position) return [];
+  return [warp(owner.instanceId, Math.max(0, next - 1), trigger.abilityId)];
+};
+
+export const thiefStart: AbilityHandler = ({ owner, trigger, state }) => {
+  const target = highestScoringOpponent(state, owner.ownerId);
+  if (!target) return [];
+  return [
+    { type: "REMOVE_POINTS", playerId: target.id, points: 1, sourceAbilityId: trigger.abilityId },
+    award(owner.ownerId, 1, trigger.abilityId),
+  ];
+};
+
+export const tigerStart: AbilityHandler = ({ owner, trigger, track }) =>
+  spreadPositions(track.finishPosition, 8, 1).map((position) =>
+    placeCounter(owner, "tiger_food", position, trigger.abilityId),
+  );
+
+export const tigerShare: AbilityHandler = ({ owner, trigger, event, state }) => {
+  const racerIds = asStringArray(event.data.racerIds);
+  const position = asNumber(event.data.position);
+  if (position === undefined) return [];
+  const counter = counterAt(state, "tiger_food", position);
+  if (!counter) return [];
+  if (racerIds.includes(owner.instanceId)) {
+    return [
+      adjustCounter(owner.ownerId, "food", 1, trigger.abilityId),
+      {
+        type: "REMOVE_COUNTER",
+        counterId: counter.id,
+        sourceAbilityId: trigger.abilityId,
+      },
+    ];
+  }
+  if (racerIds.length > 0) {
+    return [
+      {
+        type: "REMOVE_COUNTER",
+        counterId: counter.id,
+        sourceAbilityId: trigger.abilityId,
+      },
+    ];
+  }
+  return [];
+};
+
+export const titanTurn: AbilityHandler = ({ owner, trigger, random }) =>
+  advanceInstead(owner.instanceId, random.rollDie(10), trigger.abilityId);
+
+export const titanShare: AbilityHandler = ({ owner, trigger }) => [
+  move(owner.instanceId, -3, trigger.abilityId),
+];
+
+export const treantTurn: AbilityHandler = ({ owner, trigger }) => [
+  setTemp(owner.instanceId, "treantChaining", true, trigger.abilityId),
+  move(owner.instanceId, 1, trigger.abilityId),
+];
+
+export const treantStop: AbilityHandler = ({ owner, trigger, event }) => {
+  if (owner.temporaryData.treantChaining !== true) return [];
+  if (asString(event.data.racerId) !== owner.instanceId) return [];
+  const position = asNumber(event.data.position);
+  if (position === undefined) return [];
+  const shared = asStringArray(event.data.sharedWithRacerIds);
+  if (position % 5 === 0 || shared.length > 0) {
+    return [move(owner.instanceId, 1, trigger.abilityId)];
+  }
+  return [
+    setTemp(owner.instanceId, "treantChaining", false, trigger.abilityId),
+  ];
+};
+
+export const trebuchetWatch: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+}) => {
+  const racerId = asString(event.data.racerId);
+  const position = asNumber(event.data.position);
+  if (!racerId || racerId === owner.instanceId || position === undefined) {
+    return [];
+  }
+  if (position <= owner.position) return [];
+  const racer = racerOf(state, racerId);
+  if (!racer) return [];
+  return [
+    eliminate(racer.instanceId, trigger.abilityId),
+    warp(owner.instanceId, Math.max(0, position - 1), trigger.abilityId),
+  ];
+};
+
+export const treeFrogTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const roll = random.rollDie(12);
+  return advanceInstead(
+    owner.instanceId,
+    roll % 2 === 1 ? roll : 0,
+    trigger.abilityId,
+  );
+};
+
+export const trexStart: AbilityHandler = ({ owner, trigger }) => {
+  if (owner.temporaryData.trexCooldown === true) {
+    return [
+      setTemp(owner.instanceId, "trexCooldown", false, trigger.abilityId),
+      setTemp(owner.instanceId, "trexBlocked", true, trigger.abilityId),
+    ];
+  }
+  return [setTemp(owner.instanceId, "trexBlocked", false, trigger.abilityId)];
+};
+
+export const trexTurn: AbilityHandler = ({ owner, trigger }) => {
+  if (owner.temporaryData.trexBlocked === true) return [];
+  return [
+    ...advanceInstead(owner.instanceId, 5, trigger.abilityId),
+    setTemp(owner.instanceId, "trexCooldown", true, trigger.abilityId),
+  ];
+};
+
+export const trexShare: AbilityHandler = ({ owner, trigger, event, state }) => {
+  const others = sharers(state, owner.instanceId, event);
+  if (others.length === 0) return [];
+  return [
+    ...others.map((racer) => eliminate(racer.instanceId, trigger.abilityId)),
+    move(owner.instanceId, 1, trigger.abilityId),
+  ];
+};
+
+export const triceratopsFollow: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+}) => {
+  if (asString(event.data.racerId) === owner.instanceId) return [];
+  const from = asNumber(event.data.fromPosition);
+  const to = asNumber(event.data.toPosition);
+  if (from === undefined || to === undefined) return [];
+  const delta = to - from;
+  if (delta !== 3 && delta !== -3) return [];
+  return [move(owner.instanceId, delta, trigger.abilityId)];
+};
+
+export const trollShare: AbilityHandler = ({ owner, trigger, event, state }) =>
+  sharers(state, owner.instanceId, event).map((racer) =>
+    move(racer.instanceId, -1, trigger.abilityId),
+  );
+
+export const turtleTurnEnd: AbilityHandler = ({ owner, trigger, event, track }) => {
+  if (asNumber(event.data.endPosition) !== 15) return [];
+  return [warp(owner.instanceId, track.finishPosition, trigger.abilityId)];
+};
+
+export const tutankhamunShare: AbilityHandler = ({ owner, trigger, track }) => {
+  if (owner.position % 5 === 0) {
+    return [warp(owner.instanceId, track.finishPosition, trigger.abilityId)];
+  }
+  return [move(owner.instanceId, 2, trigger.abilityId)];
+};
+
+export const twinsiesStart: AbilityHandler = ({
+  owner,
+  trigger,
+  state,
+  random,
+}) => {
+  const candidates = otherActiveRacers(state, owner.instanceId);
+  const chosen = randomEntry(candidates, random);
+  if (!chosen) return [];
+  const abilityIds = copyableAbilityIds(chosen.racerId);
+  if (abilityIds.length === 0) return [];
+  return [
+    {
+      type: "SET_ACTIVE_ABILITIES",
+      racerInstanceId: owner.instanceId,
+      abilityIds,
+      sourceAbilityId: trigger.abilityId,
+    },
+  ];
+};
+
+export const unicornTurn: AbilityHandler = ({
+  owner,
+  trigger,
+  state,
+  abilitiesForRacer,
+}) => {
+  const positions = activeRacers(state).map((racer) => racer.position);
+  if (positions.length === 0) return [];
+  if (owner.position === Math.min(...positions)) {
+    return advanceInstead(owner.instanceId, 2, trigger.abilityId);
+  }
+  const last = lastPlaceRacer(state, owner.instanceId);
+  if (!last) return [];
+  const abilityIds = abilitiesForRacer?.(last.racerId) ?? [];
+  if (abilityIds.length === 0) return [];
+  return [
+    {
+      type: "SET_ACTIVE_ABILITIES",
+      racerInstanceId: owner.instanceId,
+      abilityIds,
+      sourceAbilityId: trigger.abilityId,
+    },
+    setTemp(
+      owner.instanceId,
+      "copyAbilitiesUntilTurnStart",
+      true,
+      trigger.abilityId,
+    ),
+  ];
+};
+
+export const valkyrieShare: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+  random,
+}) => {
+  const racerIds = asStringArray(event.data.racerIds);
+  if (racerIds.length < 2) return [];
+  const victimId = racerIds[random.rollDie(racerIds.length) - 1]!;
+  const survivors = [
+    ...racerIds.filter((id) => id !== victimId),
+    ...(owner.instanceId === victimId ? [] : [owner.instanceId]),
+  ].filter((id, index, all) => all.indexOf(id) === index);
+  return [
+    eliminate(victimId, trigger.abilityId),
+    ...survivors.map((id) => move(id, 2, trigger.abilityId)),
+  ];
+};
+
+export const vampireReroll: AbilityHandler = ({ owner, trigger, random }) => [
+  {
+    type: "SET_MAIN_MOVE_AMOUNT",
+    racerInstanceId: owner.instanceId,
+    amount: random.rollDie(6),
+    sourceAbilityId: trigger.abilityId,
+  },
+];
+
+export const vampireShare: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+  abilitiesForRacer,
+}) => {
+  const others = sharers(state, owner.instanceId, event);
+  if (others.length === 0) return [];
+  const abilityIds = abilitiesForRacer?.(owner.racerId) ?? [];
+  if (abilityIds.length === 0) return [];
+  return others.map((racer) => ({
+    type: "SET_ACTIVE_ABILITIES" as const,
+    racerInstanceId: racer.instanceId,
+    abilityIds,
+    sourceAbilityId: trigger.abilityId,
+  }));
+};
+
+export const vampiressTurn: AbilityHandler = ({ owner, trigger, random }) =>
+  advanceInstead(
+    owner.instanceId,
+    Math.max(random.rollDie(6), random.rollDie(6)),
+    trigger.abilityId,
+  );
+
+export const vampiressShare: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+  abilitiesForRacer,
+}) => {
+  const others = sharers(state, owner.instanceId, event);
+  if (others.length === 0) return [];
+  const abilityIds = abilitiesForRacer?.(owner.racerId) ?? [];
+  if (abilityIds.length === 0) return [];
+  return others.map((racer) => ({
+    type: "SET_ACTIVE_ABILITIES" as const,
+    racerInstanceId: racer.instanceId,
+    abilityIds,
+    sourceAbilityId: trigger.abilityId,
+  }));
+};
+
+export const velociraptorShare: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+}) => {
+  const others = sharers(state, owner.instanceId, event);
+  if (others.length === 0) return [];
+  const effects: AbilityEffect[] = [];
+  for (const racer of others) {
+    if (playerCounter(state, racer.ownerId, "hunt") > 0) {
+      effects.push(eliminate(racer.instanceId, trigger.abilityId));
+    } else {
+      effects.push(adjustCounter(racer.ownerId, "hunt", 1, trigger.abilityId));
+    }
+  }
+  effects.push(move(owner.instanceId, 1, trigger.abilityId));
+  return effects;
+};
+
+export const viceroyStart: AbilityHandler = ({ owner, trigger, random }) => [
+  setTemp(owner.instanceId, "viceroyNumber", random.rollDie(6), trigger.abilityId),
+  setTemp(owner.instanceId, "viceroyPoints", 0, trigger.abilityId),
+  setTemp(owner.instanceId, "viceroyDirection", 1, trigger.abilityId),
+];
+
+export const viceroyRoll: AbilityHandler = ({ owner, trigger, event }) => {
+  const chosen = asNumber(owner.temporaryData.viceroyNumber);
+  if (chosen === undefined || asNumber(event.data.roll) !== chosen) return [];
+  const points = asNumber(owner.temporaryData.viceroyPoints) ?? 0;
+  let direction = asNumber(owner.temporaryData.viceroyDirection) ?? 1;
+  if (points >= 6) direction = -1;
+  if (points <= 0) direction = 1;
+  const next = Math.max(0, Math.min(6, points + direction));
+  return [
+    setTemp(owner.instanceId, "viceroyPoints", next, trigger.abilityId),
+    setTemp(owner.instanceId, "viceroyDirection", direction, trigger.abilityId),
+  ];
+};
+
+export const viceroyFinish: AbilityHandler = ({ owner, trigger, state }) => {
+  const points = asNumber(owner.temporaryData.viceroyPoints) ?? 0;
+  if (points < 1) return [];
+  return [
+    award(owner.ownerId, points, trigger.abilityId),
+    setTemp(owner.instanceId, "viceroyPoints", 0, trigger.abilityId),
+  ];
+};
+
+export const vikingBattle: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+  random,
+}) => {
+  const other = sharers(state, owner.instanceId, event)[0];
+  if (!other) return [];
+  const battle = battleStatus(random);
+  if (battle.outcome === "win") {
+    return [
+      move(owner.instanceId, 2, trigger.abilityId),
+      move(other.instanceId, -1, trigger.abilityId),
+    ];
+  }
+  if (battle.outcome === "lose") {
+    return [move(other.instanceId, 1, trigger.abilityId)];
+  }
+  return [];
+};
+
+export const vultureTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const cost = random.rollDie(3);
+  return advanceInstead(owner.instanceId, cost * 2, trigger.abilityId);
+};
+
+export const wackyTurn: AbilityHandler = ({ owner, trigger, state }) => {
+  const ahead = activeRacers(state).find(
+    (racer) => racer.position === owner.position + 1,
+  );
+  const behind = activeRacers(state).find(
+    (racer) => racer.position === owner.position - 1,
+  );
+  return [
+    ...(ahead ? [move(ahead.instanceId, 1, trigger.abilityId)] : []),
+    ...(behind ? [move(behind.instanceId, -1, trigger.abilityId)] : []),
+  ];
+};
+
+function warBattles(
+  owner: { instanceId: string; ownerId: string },
+  state: { currentRace?: RaceState | null },
+  random: { rollDie(sides?: number): number },
+  sourceAbilityId: string,
+): AbilityEffect[] {
+  const wins = otherActiveRacers(state, owner.instanceId).reduce(
+    (total, other) => {
+      const battle = battleStatus(random);
+      return total + (battle.outcome === "win" ? 1 : 0);
+    },
+    0,
+  );
+  return wins > 0 ? [move(owner.instanceId, wins, sourceAbilityId)] : [];
+}
+
+export const warStart: AbilityHandler = ({ owner, trigger, state, random }) =>
+  warBattles(owner, state, random, trigger.abilityId);
+
+export const warMarked: AbilityHandler = ({ owner, trigger, state, random }) =>
+  warBattles(owner, state, random, trigger.abilityId);
+
+export const warriorBattle: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+  random,
+}) => {
+  const other = sharers(state, owner.instanceId, event)[0];
+  if (!other) return [];
+  const battle = battleStatus(random);
+  if (battle.outcome === "win") {
+    return [move(owner.instanceId, 5, trigger.abilityId)];
+  }
+  if (battle.outcome === "lose") {
+    return [move(owner.instanceId, -3, trigger.abilityId)];
+  }
+  return [];
+};
+
+export const washingtonTurn: AbilityHandler = ({ owner, trigger }) => {
+  if (!String(owner.position).includes("1")) return [];
+  return [
+    {
+      type: "MODIFY_MAIN_MOVE",
+      racerInstanceId: owner.instanceId,
+      amount: 1,
+      sourceAbilityId: trigger.abilityId,
+      duration: "TURN",
+    },
+  ];
+};
+
+export const waterStart: AbilityHandler = ({ owner, trigger, track }) =>
+  spreadPositions(track.finishPosition, 6, 2).map((position) =>
+    placeCounter(owner, "water", position, trigger.abilityId),
+  );
+
+export const waterMove: AbilityHandler = ({ owner, trigger, event, state }) => {
+  const roll = asNumber(event.data.roll);
+  if (roll === undefined) return [];
+  const skipped = counterList(state).filter(
+    (counter) =>
+      counter.kind === "water" &&
+      counter.position > owner.position &&
+      counter.position <= owner.position + roll,
+  ).length;
+  return [
+    {
+      type: "SET_MAIN_MOVE_AMOUNT",
+      racerInstanceId: owner.instanceId,
+      amount: roll + skipped,
+      sourceAbilityId: trigger.abilityId,
+    },
+  ];
+};
+
+export const weevilShare: AbilityHandler = ({ owner, trigger, random }) => [
+  move(owner.instanceId, random.rollDie(6), trigger.abilityId),
+];
+
+export const wendigoBattle: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+  random,
+}) => {
+  const other = sharers(state, owner.instanceId, event)[0];
+  if (!other) return [];
+  const battle = battleStatus(random);
+  if (battle.outcome === "win") {
+    return [
+      {
+        type: "REMOVE_POINTS",
+        playerId: other.ownerId,
+        points: 1,
+        sourceAbilityId: trigger.abilityId,
+      },
+      award(owner.ownerId, 1, trigger.abilityId),
+      move(other.instanceId, -1, trigger.abilityId),
+    ];
+  }
+  if (battle.outcome === "lose") {
+    return [move(other.instanceId, 8, trigger.abilityId)];
+  }
+  return [];
+};
+
+export const werewolfModifier: AbilityHandler = ({ owner, trigger, event }) => {
+  if (asString(event.data.targetRacerId) !== owner.instanceId) return [];
+  if (owner.position < 15) return [];
+  return [
+    {
+      type: "MODIFY_MAIN_MOVE",
+      racerInstanceId: owner.instanceId,
+      amount: 2,
+      sourceAbilityId: trigger.abilityId,
+      duration: "PERMANENT",
+    },
+  ];
+};
+
+function setAbilitiesDisabled(
+  state: { currentRace?: RaceState | null },
+  ownerRacerId: string,
+  disabled: boolean,
+  sourceAbilityId: string,
+): AbilityEffect[] {
+  return otherActiveRacers(state, ownerRacerId).map((racer) =>
+    setTemp(racer.instanceId, "abilitiesDisabled", disabled, sourceAbilityId),
+  );
+}
+
+export const wispTurn: AbilityHandler = ({ owner, trigger, state }) => [
+  ...setAbilitiesDisabled(state, owner.instanceId, true, trigger.abilityId),
+];
+
+export const wispEnd: AbilityHandler = ({ owner, trigger, state }) => {
+  if (owner.temporaryData.wispFinished === true) return [];
+  return setAbilitiesDisabled(state, owner.instanceId, false, trigger.abilityId);
+};
+
+export const wispFinish: AbilityHandler = ({ owner, trigger, event, state }) => {
+  if (asString(event.data.racerId) !== owner.instanceId) return [];
+  return [
+    setTemp(owner.instanceId, "wispFinished", true, trigger.abilityId),
+    ...setAbilitiesDisabled(state, owner.instanceId, true, trigger.abilityId),
+  ];
+};
+
+export const witchPass: AbilityHandler = ({ owner, trigger, event, state }) => {
+  if (asString(event.data.passedRacerId) !== owner.instanceId) return [];
+  const passer = racerOf(state, asString(event.data.racerId));
+  if (!passer || passer.instanceId === owner.instanceId) return [];
+  return [
+    setTemp(passer.instanceId, "skipNextTurn", true, trigger.abilityId),
+    move(owner.instanceId, -1, trigger.abilityId),
+  ];
+};
+
+export const wizardTurn: AbilityHandler = ({
+  owner,
+  trigger,
+  state,
+  random,
+}) => {
+  const roll = random.rollDie(6);
+  const targets = activeRacers(state).filter(
+    (racer) =>
+      racer.instanceId !== owner.instanceId &&
+      racer.position === owner.position + roll,
+  );
+  return targets.map((racer) => move(racer.instanceId, -3, trigger.abilityId));
+};
+
+export const wolfTurn: AbilityHandler = ({ owner, trigger, state }) => {
+  const food = playerCounter(state, owner.ownerId, "wolf_food");
+  return [
+    adjustCounter(
+      owner.ownerId,
+      "wolf_food",
+      food >= 10 ? -1 : 1,
+      trigger.abilityId,
+    ),
+  ];
+};
+
+export const wraithTurn: AbilityHandler = ({ owner, trigger, state }) => {
+  const leader = leaderRacers(state, owner.instanceId)[0];
+  if (!leader) return [];
+  return [warp(owner.instanceId, leader.position, trigger.abilityId)];
+};
+
+export const wrestlerStart: AbilityHandler = ({ owner, trigger }) => [
+  adjustCounter(owner.ownerId, "chair", 5, trigger.abilityId),
+];
+
+export const wrestlerBattle: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+  random,
+}) => {
+  const other = sharers(state, owner.instanceId, event)[0];
+  if (!other) return [];
+  const chairs = playerCounter(state, owner.ownerId, "chair");
+  const bonus = chairs > 0 ? 1 : 0;
+  const effects: AbilityEffect[] =
+    bonus > 0
+      ? [adjustCounter(owner.ownerId, "chair", -1, trigger.abilityId)]
+      : [];
+  const battle = battleStatus(random, bonus);
+  if (battle.outcome === "win") {
+    return [...effects, move(owner.instanceId, 2, trigger.abilityId)];
+  }
+  if (battle.outcome === "lose") {
+    return [...effects, move(owner.instanceId, -2, trigger.abilityId)];
+  }
+  return effects;
+};
+
+export const yamaShare: AbilityHandler = ({ owner, trigger, event, state }) => {
+  const others = sharers(state, owner.instanceId, event);
+  if (others.length === 0) return [];
+  return [
+    ...others.map((racer) => eliminate(racer.instanceId, trigger.abilityId)),
+    move(owner.instanceId, 1, trigger.abilityId),
+  ];
+};
+
+export const yetiTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const rolls = [random.rollDie(8), random.rollDie(10), random.rollDie(12)];
+  return advanceInstead(
+    owner.instanceId,
+    Math.min(...rolls),
+    trigger.abilityId,
+  );
+};
+
+export const zartanMarked: AbilityHandler = ({ owner, trigger, state }) => {
+  const destination = Math.max(0, Math.floor((owner.position - 1) / 5) * 5);
+  const others = otherActiveRacers(state, owner.instanceId);
+  if (others.length === 0) return [];
+  return others.map((racer) =>
+    warp(racer.instanceId, destination, trigger.abilityId),
+  );
+};
+
+export const zebraTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const roll = random.rollDie(20);
+  return advanceInstead(
+    owner.instanceId,
+    roll % 2 === 1 ? roll : 0,
+    trigger.abilityId,
+  );
+};
+
+export const zephyrusTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const first = random.rollDie(6);
+  const second = random.rollDie(6);
+  const total = first + second;
+  const qualifies =
+    first === second || total === 7 || total === 12;
+  return advanceInstead(
+    owner.instanceId,
+    qualifies ? total : 1,
+    trigger.abilityId,
+  );
+};
+
+export const zombieTurn: AbilityHandler = ({ owner, trigger }) =>
+  advanceInstead(owner.instanceId, 3, trigger.abilityId);
+
+export const zombieShare: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+  abilitiesForRacer,
+}) => {
+  const others = sharers(state, owner.instanceId, event);
+  if (others.length === 0) return [];
+  const abilityIds = abilitiesForRacer?.(owner.racerId) ?? [];
+  if (abilityIds.length === 0) return [];
+  return others.map((racer) => ({
+    type: "SET_ACTIVE_ABILITIES" as const,
+    racerInstanceId: racer.instanceId,
+    abilityIds,
+    sourceAbilityId: trigger.abilityId,
+  }));
+};
+
+export const zeusStart: AbilityHandler = ({ owner, trigger, track }) =>
+  spreadPositions(track.finishPosition, 4, 2).map((position) =>
+    placeCounter(owner, "lightning", position, trigger.abilityId),
+  );
+
+export const zeusTrap: AbilityHandler = ({ owner, trigger, event, state }) => {
+  const racerId = asString(event.data.racerId);
+  const position = asNumber(event.data.position);
+  if (!racerId || racerId === owner.instanceId || position === undefined) {
+    return [];
+  }
+  const counter = counterAt(state, "lightning", position);
+  if (!counter) return [];
+  return [
+    eliminate(racerId, trigger.abilityId),
+    move(owner.instanceId, 4, trigger.abilityId),
+    {
+      type: "REMOVE_COUNTER",
+      counterId: counter.id,
+      sourceAbilityId: trigger.abilityId,
+    },
+  ];
+};
+
+export const spySelect: AbilityHandler = () => [];
+
+
+export const spiderTurn: AbilityHandler = ({ owner, trigger, random }) =>
+  advanceInstead(
+    owner.instanceId,
+    Math.max(0, random.rollDie(8) - 1),
+    trigger.abilityId,
+  );
+
+export const spiritTurn: AbilityHandler = ({ owner, trigger, state }) => {
+  const options = otherActiveRacers(state, owner.instanceId).map(
+    (racer) => racer.instanceId,
+  );
+  if (options.length === 0) return [];
+  const chosen = asString(trigger.parameters.targetRacerId);
+  if (!chosen || !options.includes(chosen)) {
+    return [
+      requestChoice(
+        owner,
+        "Choose a racer to move back 4 before Spirit advances 4.",
+        options,
+        "targetRacerId",
+        trigger.abilityId,
+      ),
+    ];
+  }
+  return [
+    move(chosen, -4, trigger.abilityId),
+    move(owner.instanceId, 4, trigger.abilityId),
+  ];
+};
+
+export const sportsFanModifier: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+}) => {
+  const targetId = asString(event.data.targetRacerId);
+  if (!targetId) return [];
+  if (targetId === owner.instanceId) {
+    const behind = otherActiveRacers(state, owner.instanceId).filter(
+      (racer) => racer.position < owner.position,
+    ).length;
+    if (behind === 0) return [];
+    return [
+      {
+        type: "MODIFY_MAIN_MOVE",
+        racerInstanceId: owner.instanceId,
+        amount: behind,
+        sourceAbilityId: trigger.abilityId,
+        duration: "PERMANENT",
+      },
+    ];
+  }
+  const target = racerOf(state, targetId);
+  if (!target || target.position >= owner.position) return [];
+  return [
+    {
+      type: "MODIFY_MAIN_MOVE",
+      racerInstanceId: target.instanceId,
+      amount: 2,
+      sourceAbilityId: trigger.abilityId,
+      duration: "PERMANENT",
+    },
+  ];
+};
+
+export const spriteTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const last = asNumber(owner.temporaryData.spriteLast);
+  const options = [1, 2, 3, 4, 5].filter((amount) => amount !== last);
+  const amount = options[random.rollDie(options.length) - 1] ?? 1;
+  return [
+    setTemp(owner.instanceId, "spriteLast", amount, trigger.abilityId),
+    ...advanceInstead(owner.instanceId, amount, trigger.abilityId),
+  ];
+};
+
+export const squirrelStart: AbilityHandler = ({ owner, trigger, track }) =>
+  spreadPositions(track.finishPosition, 7, 1).map((position) =>
+    placeCounter(owner, "acorn", position, trigger.abilityId),
+  );
+
+export const squirrelShare: AbilityHandler = ({ owner, trigger, event, state }) => {
+  if (asString(event.data.racerId) !== owner.instanceId) return [];
+  const position = asNumber(event.data.position);
+  if (position === undefined) return [];
+  const counter = counterAt(state, "acorn", position);
+  if (!counter) return [];
+  return [
+    move(owner.instanceId, 1, trigger.abilityId),
+    {
+      type: "REMOVE_COUNTER",
+      counterId: counter.id,
+      sourceAbilityId: trigger.abilityId,
+    },
+  ];
+};
+
+export const stegosaurusFollow: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+}) => {
+  if (asString(event.data.racerId) === owner.instanceId) return [];
+  const from = asNumber(event.data.fromPosition);
+  const to = asNumber(event.data.toPosition);
+  if (from === undefined || to === undefined) return [];
+  const delta = to - from;
+  if (delta !== 5 && delta !== -5) return [];
+  return [move(owner.instanceId, delta, trigger.abilityId)];
+};
+
+export const studentTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const d20 = random.rollDie(20);
+  const d12 = random.rollDie(12);
+  return advanceInstead(
+    owner.instanceId,
+    Math.abs(d20 - d12),
+    trigger.abilityId,
+  );
+};
+
+export const sultanStart: AbilityHandler = ({ owner, trigger, track }) =>
+  spreadPositions(track.finishPosition, 4, 2).map((position) =>
+    placeCounter(owner, "sultan_point", position, trigger.abilityId),
+  );
+
+export const sultanShare: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+}) => {
+  const racerIds = asStringArray(event.data.racerIds);
+  const position = asNumber(event.data.position);
+  if (position === undefined) return [];
+  const counter = counterAt(state, "sultan_point", position);
+  if (!counter) return [];
+  const effects: AbilityEffect[] = [
+    {
+      type: "REMOVE_COUNTER",
+      counterId: counter.id,
+      sourceAbilityId: trigger.abilityId,
+    },
+  ];
+  if (racerIds.includes(owner.instanceId)) {
+    effects.push(award(owner.ownerId, 1, trigger.abilityId));
+  }
+  return effects;
+};
+
+export const sultanaStart: AbilityHandler = ({ owner, trigger }) => [
+  adjustCounter(owner.ownerId, "sultana_points", 4, trigger.abilityId),
+];
+
+export const sultanaTurnEnd: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+}) => {
+  if (asNumber(event.data.endPosition)! % 5 !== 0) return [];
+  const racer = racerOf(state, asString(event.data.racerId));
+  if (!racer) return [];
+  const remaining = playerCounter(state, owner.ownerId, "sultana_points");
+  if (remaining < 1) return [];
+  return [
+    award(racer.ownerId, 1, trigger.abilityId),
+    adjustCounter(owner.ownerId, "sultana_points", -1, trigger.abilityId),
+  ];
+};
+
+export const sultanaFinish: AbilityHandler = ({ owner, trigger, state }) => {
+  const remaining = playerCounter(state, owner.ownerId, "sultana_points");
+  if (remaining < 1) return [];
+  return [
+    award(owner.ownerId, remaining, trigger.abilityId),
+    adjustCounter(owner.ownerId, "sultana_points", -remaining, trigger.abilityId),
+  ];
+};
+
+export const summonerStart: AbilityHandler = () => [];
+
+export const sumoBattle: AbilityHandler = ({
+  owner,
+  trigger,
+  event,
+  state,
+  random,
+  track,
+}) => {
+  const other = sharers(state, owner.instanceId, event)[0];
+  if (!other) return [];
+  const battle = battleStatus(random);
+  if (battle.outcome === "win") {
+    return [
+      warp(
+        owner.instanceId,
+        nextMarkedSpace(owner.position, track.finishPosition),
+        trigger.abilityId,
+      ),
+    ];
+  }
+  if (battle.outcome === "lose") {
+    return [
+      warp(
+        other.instanceId,
+        nextMarkedSpace(other.position, track.finishPosition),
+        trigger.abilityId,
+      ),
+    ];
+  }
+  return [];
+};
+
+export const superheroTurn: AbilityHandler = ({ owner, trigger, random }) => {
+  const amount = Math.max(0, random.rollDie(20) - 6);
+  return advanceInstead(owner.instanceId, amount, trigger.abilityId);
+};
+
+export const surferStart: AbilityHandler = ({ owner, trigger, track }) =>
+  spreadPositions(track.finishPosition, 7, 1).map((position) =>
+    placeCounter(owner, "wave", position, trigger.abilityId),
+  );
+
+export const surferShare: AbilityHandler = ({ owner, trigger, event, state, track }) => {
+  if (asString(event.data.racerId) !== owner.instanceId) return [];
+  let position = owner.position;
+  while (
+    position < track.finishPosition &&
+    counterAt(state, "wave", position)
+  ) {
+    position += 1;
+  }
+  if (position === owner.position) return [];
+  return [warp(owner.instanceId, position, trigger.abilityId)];
+};
+
+export const swashbucklerTurn: AbilityHandler = ({
+  owner,
+  trigger,
+  state,
+}) => {
+  const options = otherActiveRacers(state, owner.instanceId).map(
+    (racer) => racer.instanceId,
+  );
+  if (options.length === 0) return [];
+  const chosen = asString(trigger.parameters.targetRacerId);
+  if (!chosen || !options.includes(chosen)) {
+    return [
+      requestChoice(
+        owner,
+        "Choose a racer to move in front of Swashbuckler.",
+        options,
+        "targetRacerId",
+        trigger.abilityId,
+      ),
+    ];
+  }
+  return [
+    warp(
+      chosen,
+      Math.max(0, owner.position + 1),
+      trigger.abilityId,
+    ),
+  ];
+};
+/** Handler ids for the pages 31-42 fan cards, registered as one group. */
+export const CUSTOM_NEXT_HANDLERS = {
+  puppeteer_finish: puppeteerFinish,
+  queen_turn: queenTurn,
+  queen_six: queenSix,
+  quetzalcoatl_move: quetzalcoatlMove,
+  ra_start: raStart,
+  rabbi_turn: rabbiTurn,
+  ranger_roll: rangerRoll,
+  reaper_turn: reaperTurn,
+  rebel_start: rebelStart,
+  rebel_finish: rebelFinish,
+  rhinoceros_roll: rhinocerosRoll,
+  robber_start: robberStart,
+  robinhood_start: robinhoodStart,
+  robot_start: robotStart,
+  robot_turn: robotTurn,
+  robot_zombie_start: robotZombieStart,
+  robot_zombie_turn: robotZombieTurn,
+  roc_turn: rocTurn,
+  roc_untouchable: rocUntouchable,
+  rogue_turn: rogueTurn,
+  rogue_trap: rogueTrap,
+  samurai_battle: samuraiBattle,
+  sand_worm_battle: sandWormBattle,
+  santa_start: santaStart,
+  santa_share: santaShare,
+  scarecrow_modifier: scarecrowModifier,
+  scholar_turn: scholarTurn,
+  scientist_share: scientistShare,
+  scorpion_watch: scorpionWatch,
+  scout_draft: scoutDraft,
+  security_guard_block: securityGuardBlock,
+  seer_guess: seerGuess,
+  seer_check: seerCheck,
+  sergeant_not_raced: sergeantNotRaced,
+  shade_turn: shadeTurn,
+  shaman_turn: shamanTurn,
+  shapeshifter_start: shapeshifterStart,
+  shapeshifter_turn: shapeshifterTurn,
+  shark_turn: sharkTurn,
+  shark_share: sharkShare,
+  shogun_turn: shogunTurn,
+  silverback_turn: silverbackTurn,
+  siren_turn: sirenTurn,
+  skeleton_turn: skeletonTurn,
+  skeleton_share: skeletonShare,
+  sloth_turn: slothTurn,
+  sloth_share: slothShare,
+  snail_turn: snailTurn,
+  snail_one: snailOne,
+  snake_charmer_track: snakeCharmerTrack,
+  snek_halve: snekHalve,
+  sniper_turn: sniperTurn,
+  sniper_trap: sniperTrap,
+  snowman_start: snowmanStart,
+  snowman_turn: snowmanTurn,
+  snowman_finish: snowmanFinish,
+  soldier_start: soldierStart,
+  soldier_turn: soldierTurn,
+  sorcerer_turn: sorcererTurn,
+  sorceress_turn: sorceressTurn,
+  spectre_start: spectreStart,
+  spectre_share: spectreShare,
+  sphinx_share: sphinxShare,
+  spider_turn: spiderTurn,
+  spirit_turn: spiritTurn,
+  sports_fan_modifier: sportsFanModifier,
+  sprite_turn: spriteTurn,
+  spy_select: spySelect,
+  squirrel_start: squirrelStart,
+  squirrel_share: squirrelShare,
+  stegosaurus_follow: stegosaurusFollow,
+  student_turn: studentTurn,
+  sultan_start: sultanStart,
+  sultan_share: sultanShare,
+  sultana_start: sultanaStart,
+  sultana_turn_end: sultanaTurnEnd,
+  sultana_finish: sultanaFinish,
+  summoner_start: summonerStart,
+  sumo_battle: sumoBattle,
+  superhero_turn: superheroTurn,
+  surfer_start: surferStart,
+  surfer_share: surferShare,
+  swashbuckler_turn: swashbucklerTurn,
+  tank_share: tankShare,
+  tank_ahead: tankAhead,
+  tarantula_turn: tarantulaTurn,
+  tarasque_marked: tarasqueMarked,
+  tengu_marked: tenguMarked,
+  thief_start: thiefStart,
+  tiger_start: tigerStart,
+  tiger_share: tigerShare,
+  titan_turn: titanTurn,
+  titan_share: titanShare,
+  treant_turn: treantTurn,
+  treant_stop: treantStop,
+  trebuchet_watch: trebuchetWatch,
+  tree_frog_turn: treeFrogTurn,
+  trex_start: trexStart,
+  trex_turn: trexTurn,
+  trex_share: trexShare,
+  triceratops_follow: triceratopsFollow,
+  troll_share: trollShare,
+  turtle_turn_end: turtleTurnEnd,
+  tutankhamun_share: tutankhamunShare,
+  twinsies_start: twinsiesStart,
+  unicorn_turn: unicornTurn,
+  valkyrie_share: valkyrieShare,
+  vampire_reroll: vampireReroll,
+  vampire_share: vampireShare,
+  vampiress_turn: vampiressTurn,
+  vampiress_share: vampiressShare,
+  velociraptor_share: velociraptorShare,
+  viceroy_start: viceroyStart,
+  viceroy_roll: viceroyRoll,
+  viceroy_finish: viceroyFinish,
+  viking_battle: vikingBattle,
+  vulture_turn: vultureTurn,
+  wacky_turn: wackyTurn,
+  war_start: warStart,
+  war_marked: warMarked,
+  warrior_battle: warriorBattle,
+  washington_turn: washingtonTurn,
+  water_start: waterStart,
+  water_move: waterMove,
+  weevil_share: weevilShare,
+  wendigo_battle: wendigoBattle,
+  werewolf_modifier: werewolfModifier,
+  wisp_turn: wispTurn,
+  wisp_end: wispEnd,
+  wisp_finish: wispFinish,
+  witch_pass: witchPass,
+  wizard_turn: wizardTurn,
+  wolf_turn: wolfTurn,
+  wraith_turn: wraithTurn,
+  wrestler_start: wrestlerStart,
+  wrestler_battle: wrestlerBattle,
+  yama_share: yamaShare,
+  yeti_turn: yetiTurn,
+  zartan_marked: zartanMarked,
+  zebra_turn: zebraTurn,
+  zephyrus_turn: zephyrusTurn,
+  zombie_turn: zombieTurn,
+  zombie_share: zombieShare,
+  zeus_start: zeusStart,
+  zeus_trap: zeusTrap,
+} as const;

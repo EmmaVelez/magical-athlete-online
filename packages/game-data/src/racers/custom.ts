@@ -14,12 +14,13 @@ import {
 } from "./alt-custom";
 
 /**
- * Fan-made cards from the three supplied racer batches.
+ * Fan-made cards from the four supplied page batches.
  *
  * Baba Yaga is intentionally absent: an official Baba Yaga card already exists.
- * All 262 included cards, pages 1–30, are implemented by the custom handler
- * module; racers with more than one trigger use additional ability slots on the
- * same racer id.
+ * Pages 1–42 (367 cards) are implemented by the custom handler module; racers
+ * with more than one trigger use additional ability slots on the same racer id.
+ * Full printed card text is kept for every card, including the two cards that
+ * are cut off in the pages 31-42 source scan.
  *
  * User ruling 2026-12-04: a "marked space" is any track space whose index is a
  * multiple of 5 (5, 10, 15, 20, 25, and 30). The effect triggers when a racer
@@ -288,6 +289,111 @@ export const CUSTOM_RACER_IDS = [
   "prometheus",
   "prophet",
   "pteranodon",
+  "puppeteer",
+  "queen",
+  "quetzalcoatl",
+  "ra",
+  "rabbi",
+  "ranger",
+  "reaper",
+  "rebel",
+  "rhinoceros",
+  "robber",
+  "robinhood",
+  "robot",
+  "robot_zombie",
+  "roc",
+  "rogue",
+  "samurai",
+  "sand_worm",
+  "santa",
+  "scarecrow",
+  "scholar",
+  "scientist",
+  "scorpion",
+  "scout",
+  "security_guard",
+  "seer",
+  "sergeant",
+  "shade",
+  "shaman",
+  "shapeshifter",
+  "shark",
+  "shogun",
+  "silverback",
+  "siren",
+  "skeleton_t_rex",
+  "sloth",
+  "snail",
+  "snake_charmer",
+  "snek",
+  "sniper",
+  "snowman",
+  "soldier",
+  "sorcerer",
+  "sorceress",
+  "spectre",
+  "sphinx",
+  "spider",
+  "spirit",
+  "sports_fan",
+  "sprite",
+  "spy",
+  "squirrel",
+  "stegosaurus",
+  "student",
+  "sultan",
+  "sultana",
+  "summoner",
+  "sumo",
+  "superhero",
+  "surfer",
+  "swashbuckler",
+  "tank",
+  "tarantula",
+  "tarasque",
+  "tengu",
+  "thief",
+  "tiger",
+  "titan",
+  "treant",
+  "trebuchet",
+  "tree_frog",
+  "t_rex",
+  "triceratops",
+  "troll",
+  "turtle",
+  "tutankhamun",
+  "twinsies",
+  "unicorn",
+  "valkyrie",
+  "vampire",
+  "vampiress",
+  "velociraptor",
+  "viceroy",
+  "viking",
+  "vulture",
+  "wacky_wavy_inflatable",
+  "war",
+  "warrior",
+  "washington",
+  "water_elemental",
+  "weevil",
+  "wendigo",
+  "werewolf_2",
+  "will_o_the_wisp",
+  "witch",
+  "wizard",
+  "wolf",
+  "wraith",
+  "wrestler",
+  "yama",
+  "yeti",
+  "zartan",
+  "zebra",
+  "zephyrus",
+  "zombie",
+  "zeus",
 ] as const;
 
 export type CustomRacerId = (typeof CUSTOM_RACER_IDS)[number];
@@ -296,7 +402,8 @@ export interface CustomCardSource {
   document:
     | "magicalAthleteRacers.pdf"
     | "magicalAthleteRacers11-20.pdf"
-    | "magicalAthleteRacers21-30.pdf";
+    | "magicalAthleteRacers21-30.pdf"
+    | "magicalAthleteRacers31-42.pdf";
   page:
     | 1
     | 2
@@ -327,7 +434,19 @@ export interface CustomCardSource {
     | 27
     | 28
     | 29
-    | 30;
+    | 30
+    | 31
+    | 32
+    | 33
+    | 34
+    | 35
+    | 36
+    | 37
+    | 38
+    | 39
+    | 40
+    | 41
+    | 42;
   cardPosition?: string;
 }
 
@@ -390,27 +509,6 @@ const newCard = (
   notes: ["Fan-made card; ability implemented by the custom handler module."],
 });
 
-/** Records a card whose ability has not been implemented yet. */
-const scaffold = (
-  id: CustomRacerId,
-  name: string,
-  page: CustomCardSource["page"],
-  abilityName: string,
-  summary: string,
-): CustomRacerDefinition => ({
-  id,
-  name,
-  abilityId: null,
-  abilityName,
-  summary,
-  source: { document: "magicalAthleteRacers.pdf", page },
-  verificationStatus: "VERIFIED",
-  implementationStatus: "NOT_STARTED",
-  enabled: false,
-  custom: true,
-  notes: ["Scaffolded fan-made card; ability not implemented yet."],
-});
-
 /** Fan cards from the pages 11–20 batch. */
 const laterCard = (
   id: CustomRacerId,
@@ -451,6 +549,28 @@ const nextCard = (
   enabled: false,
   custom: true,
   notes: ["Fan-made card; ability implemented by the custom handler module."],
+});
+
+/** Fan cards from the pages 31-42 batch. */
+const latestCard = (
+  id: CustomRacerId,
+  name: string,
+  page: CustomCardSource["page"],
+  abilityName: string,
+  summary: string,
+  notes: string[] = ["Fan-made card; ability implemented by the custom handler module."],
+): CustomRacerDefinition => ({
+  id,
+  name,
+  abilityId: customAbilityId(id),
+  abilityName,
+  summary,
+  source: { document: "magicalAthleteRacers31-42.pdf", page },
+  verificationStatus: "VERIFIED",
+  implementationStatus: "IMPLEMENTED",
+  enabled: false,
+  custom: true,
+  notes,
 });
 
 export const CUSTOM_RACERS: Record<CustomRacerId, CustomRacerDefinition> = {
@@ -1661,7 +1781,7 @@ export const CUSTOM_RACERS: Record<CustomRacerId, CustomRacerDefinition> = {
     "Whenever Juggernaut triggers an ability he may cancel that ability and advance 2 spaces instead.",
   ),
 
-  // Fan cards from pages 21-30 (scaffolded, abilities not implemented yet)
+  // Fan cards from pages 21-30
   kappa: nextCard(
     "kappa",
     "Kappa",
@@ -2291,6 +2411,751 @@ export const CUSTOM_RACERS: Record<CustomRacerId, CustomRacerDefinition> = {
     30,
     "Passive",
     "Whenever another racer advances or moves back exactly 6 spaces for any reason, advance 6.",
+  ),
+
+  // Fan cards from pages 31-42
+  puppeteer: latestCard(
+    "puppeteer",
+    "Puppeteer",
+    31,
+    "Passive",
+    "Until Puppeteer finishes, the first racer to finish scores no points and is removed unless it is Puppeteer.",
+  ),
+  queen: latestCard(
+    "queen",
+    "Queen",
+    31,
+    "Mandatory",
+    "Instead of your turn advance 6; whenever any player rolls a 6, move back 4.",
+  ),
+  quetzalcoatl: latestCard(
+    "quetzalcoatl",
+    "Quetzalcoatl",
+    31,
+    "Instead Of Turn",
+    "Instead of your turn, move to the closest marked space ahead of the leader.",
+  ),
+  ra: latestCard(
+    "ra",
+    "Ra",
+    31,
+    "Race Start",
+    "At race start, draw until two non-mandatory abilities appear and gain both.",
+  ),
+  rabbi: latestCard(
+    "rabbi",
+    "Rabbi",
+    31,
+    "Passive",
+    "At the start of your turn, may advance the last-place racer 3 to advance yourself 2.",
+  ),
+  ranger: latestCard(
+    "ranger",
+    "Ranger",
+    31,
+    "Passive",
+    "A main-move roll of 1 or 2 becomes 4.",
+  ),
+  reaper: latestCard(
+    "reaper",
+    "Reaper",
+    31,
+    "Instead Of Turn",
+    "Instead of your turn, join the leader and roll 1d6; both move back that many.",
+  ),
+  rebel: latestCard(
+    "rebel",
+    "Rebel",
+    31,
+    "Race Start",
+    "At race start each player gains a cause counter that cancels one finish.",
+  ),
+  rhinoceros: latestCard(
+    "rhinoceros",
+    "Rhinoceros",
+    31,
+    "Passive",
+    "Keep rolling main-move 1s and advance the sum once a non-1 appears.",
+  ),
+  robber: latestCard(
+    "robber",
+    "Robber",
+    32,
+    "Race Start",
+    "At race start, steal 2 points from any player.",
+  ),
+  robinhood: latestCard(
+    "robinhood",
+    "Robinhood",
+    32,
+    "Race Start",
+    "At race start, steal 2 from the score leader; give 1 away and keep 1.",
+  ),
+  robot: latestCard(
+    "robot",
+    "Robot",
+    32,
+    "Race Start",
+    "Roll 3d6 at race start and cycle through them as fixed main-move distances.",
+  ),
+  robot_zombie: latestCard(
+    "robot_zombie",
+    "Robot Zombie",
+    32,
+    "Race Start",
+    "Roll 2d6 at race start and alternate using the two results instead of rolling.",
+  ),
+  roc: latestCard(
+    "roc",
+    "Roc",
+    32,
+    "Start Of Turn",
+    "In last place, may move to the second-place racer's space; ignores marked and shared spaces.",
+  ),
+  rogue: latestCard(
+    "rogue",
+    "Rogue",
+    32,
+    "Start Of Turn",
+    "At turn start, place two trap counters that send sharers back 4.",
+  ),
+  samurai: latestCard(
+    "samurai",
+    "Samurai",
+    32,
+    "Battle",
+    "Battle: win to advance 6, lose to let the opponent advance 6.",
+  ),
+  sand_worm: latestCard(
+    "sand_worm",
+    "Sand Worm",
+    32,
+    "Battle",
+    "Battle: win to destroy the opponent and advance by their replacement's cost.",
+  ),
+  santa: latestCard(
+    "santa",
+    "Santa",
+    32,
+    "Race Start",
+    "Each player stakes a point; when racers share, the later one in turn order gives their point and advances 1.",
+  ),
+  scarecrow: latestCard(
+    "scarecrow",
+    "Scarecrow",
+    33,
+    "Mandatory",
+    "-1 to all your rolls; when the first racer finishes, the back three racers take the podium.",
+  ),
+  scholar: latestCard(
+    "scholar",
+    "Scholar",
+    33,
+    "Instead Of Turn",
+    "Instead of your turn, roll 1d6 and 1d10, advance the difference, doubled when the d6 is higher.",
+  ),
+  scientist: latestCard(
+    "scientist",
+    "Scientist",
+    33,
+    "Passive",
+    "When two players share a space, may make them swap racer cards.",
+  ),
+  scorpion: latestCard(
+    "scorpion",
+    "Scorpion",
+    33,
+    "Passive",
+    "A racer directly ahead of you moves back 3.",
+  ),
+  scout: latestCard(
+    "scout",
+    "Scout",
+    33,
+    "Passive",
+    "On draft, take one of the top two racer cards free; if gained mid-game, discard the top card and advance its cost.",
+  ),
+  security_guard: latestCard(
+    "security_guard",
+    "Security Guard",
+    33,
+    "Mandatory",
+    "Racers cannot pass you unless they roll 3 or 4 or use a non-die ability.",
+  ),
+  seer: latestCard(
+    "seer",
+    "Seer",
+    33,
+    "Passive",
+    "Before rolling a die, may guess the result to advance 3 on a correct guess.",
+  ),
+  sergeant: latestCard(
+    "sergeant",
+    "Sergeant",
+    33,
+    "Passive",
+    "Until Sergeant has raced, all your racers add 1 to their rolls.",
+  ),
+  shade: latestCard(
+    "shade",
+    "Shade",
+    33,
+    "Instead Of Turn",
+    "Instead of your turn, move directly behind the leader.",
+  ),
+  shaman: latestCard(
+    "shaman",
+    "Shaman",
+    34,
+    "Start Of Turn",
+    "At turn start, if not last, may pull everyone behind you to your space and advance 3.",
+  ),
+  shapeshifter: latestCard(
+    "shapeshifter",
+    "Shapeshifter",
+    34,
+    "Race Start",
+    "At race start build a five-card pile; each turn become its top card until the pile is exhausted.",
+  ),
+  shark: latestCard(
+    "shark",
+    "Shark",
+    34,
+    "Instead Of Turn · Share Space",
+    "Instead of your turn, move behind the racer ahead; on a share, may destroy them and advance 1.",
+  ),
+  shogun: latestCard(
+    "shogun",
+    "Shogun",
+    34,
+    "Instead Of Turn",
+    "Instead of your turn, roll 1d12 and advance half, rounded down; a 12 advances fully.",
+  ),
+  silverback: latestCard(
+    "silverback",
+    "Silverback",
+    34,
+    "Mandatory",
+    "Instead of your turn, roll 2d8 and advance the total unless doubles or both dice are 7+.",
+  ),
+  siren: latestCard(
+    "siren",
+    "Siren",
+    34,
+    "Mandatory",
+    "At turn start, move every racer 1 space closer to you.",
+  ),
+  skeleton_t_rex: latestCard(
+    "skeleton_t_rex",
+    "Skeleton T-Rex",
+    34,
+    "Instead Of Turn · Share Space",
+    "Instead of your turn, advance 6 once, then only 2 next turn; sharing destroys others and advances 1.",
+  ),
+  sloth: latestCard(
+    "sloth",
+    "Sloth",
+    34,
+    "Instead Of Turn · Share Space",
+    "Instead of your turn advance 1; sharing a space advances 12.",
+  ),
+  snail: latestCard(
+    "snail",
+    "Snail",
+    34,
+    "Mandatory",
+    "Instead of your turn advance 1; whenever any player rolls a 1, may advance 3.",
+  ),
+  snake_charmer: latestCard(
+    "snake_charmer",
+    "Snake Charmer",
+    35,
+    "Mandatory",
+    "Always races one track lower than the current track.",
+  ),
+  snek: latestCard(
+    "snek",
+    "Snek",
+    35,
+    "Mandatory",
+    "Halve all die rolls rounded up and race on the inside track; never leads or shares across tracks.",
+  ),
+  sniper: latestCard(
+    "sniper",
+    "Sniper",
+    35,
+    "Passive",
+    "At turn start place a target counter that destroys the first racer to share it.",
+  ),
+  snowman: latestCard(
+    "snowman",
+    "Snowman",
+    35,
+    "Passive",
+    "Starts with 8 points, loses 1 at each turn start, and keeps the remainder at race end.",
+  ),
+  soldier: latestCard(
+    "soldier",
+    "Soldier",
+    35,
+    "Passive",
+    "At turn start, may roll a die to push racers within that range back 1, spending one of six ammo counters.",
+  ),
+  sorcerer: latestCard(
+    "sorcerer",
+    "Sorcerer",
+    35,
+    "Instead Of Turn",
+    "Instead of your turn, roll 2d10 and choose one; doubles or both above 7 mean no move.",
+  ),
+  sorceress: latestCard(
+    "sorceress",
+    "Sorceress",
+    35,
+    "Instead Of Turn",
+    "Instead of your turn, roll 2d6 and choose one; doubles mean no move.",
+  ),
+  spectre: latestCard(
+    "spectre",
+    "Spectre",
+    35,
+    "Race Start",
+    "Places five numbered counters; sharing one warps you behind the next.",
+  ),
+  sphinx: latestCard(
+    "sphinx",
+    "Sphinx",
+    35,
+    "Share Space",
+    "On a share, secretly pick 1-6 and let the opponent guess high or low; text is cut off in the source.",
+    [
+      "Fan-made card; ability implemented by the custom handler module.",
+      'Card text is cut off in the source PDF after "the opponent advances".',
+    ],
+  ),
+  spider: latestCard(
+    "spider",
+    "Spider",
+    36,
+    "Instead Of Turn",
+    "Instead of your turn, roll 1d8 minus 1 and advance.",
+  ),
+  spirit: latestCard(
+    "spirit",
+    "Spirit",
+    36,
+    "Instead Of Turn",
+    "Instead of your turn, move any racer back 4 and advance 4.",
+  ),
+  sports_fan: latestCard(
+    "sports_fan",
+    "Sports Fan",
+    36,
+    "Mandatory",
+    "Racers behind you add 2 to their rolls; you add 1 per racer behind you.",
+  ),
+  sprite: latestCard(
+    "sprite",
+    "Sprite",
+    36,
+    "Instead Of Turn",
+    "Instead of your turn, advance 1-5 but not the same amount as last turn.",
+  ),
+  spy: latestCard(
+    "spy",
+    "Spy",
+    36,
+    "Passive",
+    "Until Spy races, may choose your racer after everyone else has selected and revealed.",
+  ),
+  squirrel: latestCard(
+    "squirrel",
+    "Squirrel",
+    36,
+    "Race Start",
+    "Places seven acorn counters; sharing one advances 1 and removes it.",
+  ),
+  stegosaurus: latestCard(
+    "stegosaurus",
+    "Stegosaurus",
+    36,
+    "Passive",
+    "Whenever another racer moves 5 forward or back, you move 5 the same way.",
+  ),
+  student: latestCard(
+    "student",
+    "Student",
+    36,
+    "Instead Of Turn",
+    "Instead of your turn, roll 1d20 and 1d12 and advance the difference.",
+  ),
+  sultan: latestCard(
+    "sultan",
+    "Sultan",
+    36,
+    "Race Start",
+    "Places four points at race start; you collect them by sharing, opponents remove them.",
+  ),
+  sultana: latestCard(
+    "sultana",
+    "Sultana",
+    37,
+    "Race Start",
+    "Starts with 4 points and pays 1 to each racer that ends a turn on a marked space; keeps the rest.",
+  ),
+  summoner: latestCard(
+    "summoner",
+    "Summoner",
+    37,
+    "Race Start",
+    "At race start summons a second racer that also moves on your turn.",
+  ),
+  sumo: latestCard(
+    "sumo",
+    "Sumo",
+    37,
+    "Battle",
+    "Battle: win or lose, the winner advances to the closest marked space.",
+  ),
+  superhero: latestCard(
+    "superhero",
+    "Superhero",
+    37,
+    "Mandatory",
+    "Instead of your turn, roll 1d20 minus 6.",
+  ),
+  surfer: latestCard(
+    "surfer",
+    "Surfer",
+    37,
+    "Race Start",
+    "Places seven wave counters; sharing one advances 1 until no wave is shared.",
+  ),
+  swashbuckler: latestCard(
+    "swashbuckler",
+    "Swashbuckler",
+    37,
+    "Start Of Turn",
+    "At turn start, may move any racer directly in front of Swashbuckler.",
+  ),
+  tank: latestCard(
+    "tank",
+    "Tank",
+    37,
+    "Share Space",
+    "On a share, may destroy the other racer and advance 1; may also destroy racers 1-2 spaces ahead.",
+  ),
+  tarantula: latestCard(
+    "tarantula",
+    "Tarantula",
+    37,
+    "Instead Of Turn",
+    "Instead of your turn, roll 1d8 and advance.",
+  ),
+  tarasque: latestCard(
+    "tarasque",
+    "Tarasque",
+    37,
+    "Marked Space",
+    "On a marked space, may destroy all other racers and advance 1 per destruction.",
+  ),
+  tengu: latestCard(
+    "tengu",
+    "Tengu",
+    38,
+    "Marked Space",
+    "On a marked space, may move directly behind the next marked space.",
+  ),
+  thief: latestCard(
+    "thief",
+    "Thief",
+    38,
+    "Race Start",
+    "At race start, steal 1 point from any player.",
+  ),
+  tiger: latestCard(
+    "tiger",
+    "Tiger",
+    38,
+    "Mandatory",
+    "Places eight food counters; you collect them by sharing, opponents remove them.",
+  ),
+  titan: latestCard(
+    "titan",
+    "Titan",
+    38,
+    "Mandatory · Share Space",
+    "Instead of your turn, roll 1d10 and advance; sharing moves you back 3.",
+  ),
+  treant: latestCard(
+    "treant",
+    "Treant",
+    38,
+    "Start Of Turn",
+    "At turn start advance 1, repeating while sharing a space or on a marked space.",
+  ),
+  trebuchet: latestCard(
+    "trebuchet",
+    "Trebuchet",
+    38,
+    "Passive",
+    "Destroys any racer that lands on a marked space ahead of you and takes the space before it.",
+  ),
+  tree_frog: latestCard(
+    "tree_frog",
+    "Tree Frog",
+    38,
+    "Mandatory",
+    "Instead of your turn, roll 1d12 and advance only on an odd result.",
+  ),
+  t_rex: latestCard(
+    "t_rex",
+    "T-Rex",
+    38,
+    "Instead Of Turn · Share Space",
+    "Instead of your turn, advance 5 once every other turn; sharing destroys others and advances 1.",
+  ),
+  triceratops: latestCard(
+    "triceratops",
+    "Triceratops",
+    38,
+    "Passive",
+    "Whenever another racer moves 3 forward or back, you move 3 the same way.",
+  ),
+  troll: latestCard(
+    "troll",
+    "Troll",
+    39,
+    "Share Space",
+    "On a share, every racer sharing your space moves back 1.",
+  ),
+  turtle: latestCard(
+    "turtle",
+    "Turtle",
+    39,
+    "Passive",
+    "If any racer ends a turn on space 15, move to the finish.",
+  ),
+  tutankhamun: latestCard(
+    "tutankhamun",
+    "Tutankhamun",
+    39,
+    "Share Space",
+    "On a share, move to the finish if the space is marked; otherwise advance 2.",
+  ),
+  twinsies: latestCard(
+    "twinsies",
+    "Twinsies!",
+    39,
+    "Race Start",
+    "At race start or when gained, copy any racer's ability and sex.",
+  ),
+  unicorn: latestCard(
+    "unicorn",
+    "Unicorn",
+    39,
+    "Start Of Turn",
+    "In last place, may advance 2 and copy the last-place racer's ability.",
+  ),
+  valkyrie: latestCard(
+    "valkyrie",
+    "Valkyrie",
+    39,
+    "Mandatory",
+    "When two racers share, choose one to destroy; you and the survivor advance 2.",
+  ),
+  vampire: latestCard(
+    "vampire",
+    "Vampire",
+    39,
+    "Passive · Share Space",
+    "May reroll any die and keep the new result; sharing strips abilities and grants Vampire's.",
+  ),
+  vampiress: latestCard(
+    "vampiress",
+    "Vampiress",
+    39,
+    "Instead Of Turn · Share Space",
+    "Instead of your turn, roll 2d6 and advance the higher; sharing strips abilities and grants Vampiress's.",
+  ),
+  velociraptor: latestCard(
+    "velociraptor",
+    "Velociraptor",
+    39,
+    "Share Space",
+    "On a share, give each sharer a hunt counter and advance 1; sharers that already have one are destroyed.",
+  ),
+  viceroy: latestCard(
+    "viceroy",
+    "Viceroy",
+    40,
+    "Mandatory",
+    "Pick a number at race start; roll it to add points up to 6, then remove them, and keep the remainder.",
+  ),
+  viking: latestCard(
+    "viking",
+    "Viking",
+    40,
+    "Battle",
+    "Battle: win to advance 2 and push the opponent back 1; lose to let them advance 1.",
+  ),
+  vulture: latestCard(
+    "vulture",
+    "Vulture",
+    40,
+    "Mandatory",
+    "Instead of your turn, may remove the top discard from the game and advance twice its cost.",
+  ),
+  wacky_wavy_inflatable: latestCard(
+    "wacky_wavy_inflatable",
+    "Wacky Wavy Inflatable",
+    40,
+    "Mandatory",
+    "The racer directly ahead advances 1; the racer directly behind moves back 1.",
+  ),
+  war: latestCard(
+    "war",
+    "War",
+    40,
+    "Race Start · Marked Space",
+    "At race start and on marked spaces, battle every other racer and advance 1 per win.",
+  ),
+  warrior: latestCard(
+    "warrior",
+    "Warrior",
+    40,
+    "Battle",
+    "Battle: win to advance 5, lose to move back 3.",
+  ),
+  washington: latestCard(
+    "washington",
+    "Washington",
+    40,
+    "Passive",
+    "Starting a turn on a space marked 1 allows +1 to all rolls that turn.",
+  ),
+  water_elemental: latestCard(
+    "water_elemental",
+    "Water Elemental",
+    40,
+    "Passive",
+    "Places six water tokens; you do not count their spaces when moving.",
+  ),
+  weevil: latestCard(
+    "weevil",
+    "Weevil",
+    40,
+    "Share Space",
+    "On a share, may roll 1d6 and advance that many.",
+  ),
+  wendigo: latestCard(
+    "wendigo",
+    "Wendigo",
+    41,
+    "Battle",
+    "Battle: win to steal a point and push the opponent back 1; lose to let them advance 8.",
+  ),
+  werewolf_2: latestCard(
+    "werewolf_2",
+    "Werewolf",
+    41,
+    "Mandatory",
+    "From space 15 onward, adds 2 to all rolls until it falls behind space 15.",
+  ),
+  will_o_the_wisp: latestCard(
+    "will_o_the_wisp",
+    "Will-o'-the-Wisp",
+    41,
+    "Passive",
+    "During your turn all racers lose their abilities; after you finish they lose them for the race.",
+  ),
+  witch: latestCard(
+    "witch",
+    "Witch",
+    41,
+    "Passive",
+    "When another racer passes you, may make them lose their next turn at the cost of moving back 1.",
+  ),
+  wizard: latestCard(
+    "wizard",
+    "Wizard",
+    41,
+    "Start Of Turn",
+    "At turn start, may roll a die to push racers that far ahead back 3.",
+  ),
+  wolf: latestCard(
+    "wolf",
+    "Wolf",
+    41,
+    "Mandatory",
+    "Gains a food counter at turn start; at ten counters it starts losing one instead.",
+  ),
+  wraith: latestCard(
+    "wraith",
+    "Wraith",
+    41,
+    "Instead Of Turn",
+    "Instead of your turn, move to the leader's space.",
+  ),
+  wrestler: latestCard(
+    "wrestler",
+    "Wrestler",
+    41,
+    "Battle",
+    "Battle: may spend one of five chair tokens for +1; win to advance 2, lose to move back 2.",
+  ),
+  yama: latestCard(
+    "yama",
+    "Yama",
+    41,
+    "Share Space",
+    "On a share, destroys the sharers and advances them 1; text is cut off in the source.",
+    [
+      "Fan-made card; ability implemented by the custom handler module.",
+      'Card text is cut off in the source PDF after "and giving".',
+    ],
+  ),
+  yeti: latestCard(
+    "yeti",
+    "Yeti",
+    42,
+    "Mandatory",
+    "Instead of your turn, roll 1d8, 1d10, and 1d12 and advance the lowest.",
+  ),
+  zartan: latestCard(
+    "zartan",
+    "Zartan",
+    42,
+    "Marked Space",
+    "On a marked space, move all other racers to the closest marked space behind Zartan.",
+  ),
+  zebra: latestCard(
+    "zebra",
+    "Zebra",
+    42,
+    "Mandatory",
+    "Instead of your turn, roll 1d20 and advance only on an odd result.",
+  ),
+  zephyrus: latestCard(
+    "zephyrus",
+    "Zephyrus",
+    42,
+    "Instead Of Turn",
+    "Instead of your turn, roll 2d6 and advance only on doubles, 7, or 12; otherwise advance 1.",
+  ),
+  zombie: latestCard(
+    "zombie",
+    "Zombie",
+    42,
+    "Instead Of Turn · Share Space",
+    "Instead of your turn advance 3; sharing strips abilities and grants Zombie's.",
+  ),
+  zeus: latestCard(
+    "zeus",
+    "Zeus",
+    42,
+    "Race Start",
+    "Places four lightning counters; racers sharing one are destroyed and you advance 4.",
   ),
 };
 
@@ -3349,6 +4214,426 @@ export const CUSTOM_RACER_CARD_TEXT: Record<CustomRacerId, RacerCardText> = {
   pteranodon: {
     originalRules:
       "Whenever another racer advances 6 spaces for any reason, you also advance 6 spaces. The same is true for moving back 6 spaces.",
+  },
+  puppeteer: {
+    originalRules:
+      "Until Puppeteer has finished, the first racer to finish does not get any points and is removed from the game unless it is Puppeteer.",
+  },
+  queen: {
+    originalRules:
+      "MANDATORY: Instead of your turn, you advance 6 spaces. Whenever a player rolls a \"6\", you move back 4 spaces.",
+  },
+  quetzalcoatl: {
+    originalRules:
+      "INSTEAD OF TURN: You may move to the closest marked space in front of the current leader.",
+  },
+  ra: {
+    originalRules:
+      "RACE START: Draw racers from the top of the racer deck until you have two non-mandatory abilities. Ra has both of those abilities. Discard the rest of the racers.",
+  },
+  rabbi: {
+    originalRules:
+      "At the start of your turn, you may advance the racer currently in last place 3 spaces. If you do, you advance 2 spaces.",
+  },
+  ranger: {
+    originalRules:
+      "If you roll a \"1\" or a \"2\" on your turn, advance 4 spaces instead of the number rolled.",
+  },
+  reaper: {
+    originalRules:
+      "INSTEAD OF TURN: You may move to the current leader's space and roll a 1d6. You both move back that many spaces. If there are multiple leaders, they all move back that many spaces.",
+  },
+  rebel: {
+    originalRules:
+      "RACE START: At the start of the race, give each player a cause counter. If a player with a cause counter would move to finish, instead they do not advance and they lose their cause counter.",
+  },
+  rhinoceros: {
+    originalRules:
+      "Whenever you roll a \"1\" for your turn, you may keep rolling, adding each roll together until you do not roll a \"1\" and then advance the total.",
+  },
+  robber: {
+    originalRules:
+      "RACE START: At the start of the race, steal 2 points from any player.",
+  },
+  robinhood: {
+    originalRules:
+      "RACE START: At the start of the race, steal 2 points from the player with the most points, you choose in case of a tie. Give 1 point to another player and keep the other point.",
+  },
+  robot: {
+    originalRules:
+      "RACE START: At race start or whenever you gain Robot, roll 3d6 and place them in any order onto Robot. Each turn you advance a number of spaces equal to one of those dice, starting with the first die and continuing to the next one each turn. After the third die, move back to advancing for the first die.",
+  },
+  robot_zombie: {
+    originalRules:
+      "RACE START: At the start of the race roll 2d6 and save the result. Instead of your turn, alternate moving between the results of those dice starting with whichever die you choose.",
+  },
+  roc: {
+    originalRules:
+      "START OF TURN: If you're in last place, you may move to the racer's space that is currently in second. Roc is never considered to land on a marked spaces or share spaces with any racers, counters, or tokens.",
+  },
+  rogue: {
+    originalRules:
+      "START OF TURN: Place the two trap counters on an empty space. If another racer shares a space with a trap counter they move back 4 spaces.",
+  },
+  samurai: {
+    originalRules:
+      "BATTLE: WIN: Advance 6 spaces. LOSE: Opponent advances 6 spaces.",
+  },
+  sand_worm: {
+    originalRules:
+      "BATTLE: WIN: Destroy the opposing racer and advance a number of spaces equal to the replacement racer's cost. LOSE: Opponent advance a number of spaces equal to their racer's cost.",
+  },
+  santa: {
+    originalRules:
+      "RACE START: At the start of the race, each player places a point onto their card. Whenever any two racers share a space, the racer furthest in turn order gives their point to the other player and then advances 1 space. Players keep points on their card at the end of the race.",
+  },
+  scarecrow: {
+    originalRules:
+      "MANDATORY: Subtract 1 from all of your die rolls. As soon as a racer reaches finish the racer currently in last place gets 1st place, the player second to last gets 2nd place, and the player third to last gets 3rd place.",
+  },
+  scholar: {
+    originalRules:
+      "INSTEAD OF TURN: You may roll both a 1d6 and a 1d10 and subtract the lower number from the higher number and advance that many spaces. If 1d6 is higher, advance double the amount.",
+  },
+  scientist: {
+    originalRules:
+      "Whenever any two players share a space, you may have those players switch racer cards (including if you're one of those players).",
+  },
+  scorpion: {
+    originalRules:
+      "Whenever any racer is directly in front of you, that racer moves back 3 spaces.",
+  },
+  scout: {
+    originalRules:
+      "When you draft Scout, take the top two cards of the racer deck and take 1 for free, then discard Scout. If you gain Scout midgame, discard the top card of the racer deck and advance a number of spaces equal to that card's cost.",
+  },
+  security_guard: {
+    originalRules:
+      "MANDATORY: No racer may pass you unless they roll a \"3\" or \"4\" or use a non-die rolling ability. If they do not roll a \"3\" or \"4\", they move until they share a space with you instead.",
+  },
+  seer: {
+    originalRules:
+      "Whenever you roll a die, before you roll you may guess what number you will roll. If you guess correctly, advance 3 spaces.",
+  },
+  sergeant: {
+    originalRules:
+      "As long as Sergeant has not raced, each of your racers add 1 to all of their die rolls when they race.",
+  },
+  shade: {
+    originalRules:
+      "INSTEAD OF TURN: You may move to the space directly behind the current leader's space.",
+  },
+  shaman: {
+    originalRules:
+      "START OF TURN: If you're not in last place, you may bring all players behind you to your space. If you do, you advance 3 spaces.",
+  },
+  shapeshifter: {
+    originalRules:
+      "RACE START: Draw 5 racer cards to form a draw pile. At the start of your turn, flip the top card over. Shapeshifter is that racer until the start of your next turn (sex changes). Once you have revealed all 5 cards, instead of drawing at the start of turn, you must choose which racer ability you gain from the 5 each turn.",
+  },
+  shark: {
+    originalRules:
+      "INSTEAD OF TURN: Instead of your turn, you may move to the space directly behind the racer currently in front of you. SHARE SPACE: You may destroy the racer you share a space with and advance 1 space.",
+  },
+  shogun: {
+    originalRules:
+      "Instead of your turn, you may roll 1d12 and advance half the result, rounded down. If roll a \"12\", advance the result instead (do not half the roll).",
+  },
+  silverback: {
+    originalRules:
+      "MANDATORY: Instead of your turn, roll 2d8 and advance the total unless you roll doubles or both numbers are \"7\" or more.",
+  },
+  siren: {
+    originalRules:
+      "MANDATORY: At the start of your turn, move each racer 1 space closer to your space (forward or backward).",
+  },
+  skeleton_t_rex: {
+    originalRules:
+      "INSTEAD OF TURN: You may advance 6 spaces. If you do, for Skeleton T-Rex's next turn, you only advance 2 spaces. SHARE SPACE: Destroy each racer sharing a space with Skeleton T-Rex, then advance 1 space.",
+  },
+  sloth: {
+    originalRules:
+      "INSTEAD OF TURN: Advance 1 space. SHARE SPACE: Advance 12 spaces.",
+  },
+  snail: {
+    originalRules:
+      "MANDATORY: Instead of your turn, you advance 1 space. Whenever a player rolls a \"1,\" you may advance 3 spaces.",
+  },
+  snake_charmer: {
+    originalRules:
+      "Snake Charmer always races one track lower than the current track. If the current track is the first track, then Snake Charmer racers on that track.",
+  },
+  snek: {
+    originalRules:
+      "MANDATORY: Halve your die rolls (rounded up). You start the race on the inside race track. Snek is never considered to be in the lead or sharing spaces if he is on a different track than the other racers. If you gain Snek, mid game you continue racing on the same track you started.",
+  },
+  sniper: {
+    originalRules:
+      "At the start of your turn, place the target counter. If a player shares a space with the target counter, destroy that racer.",
+  },
+  snowman: {
+    originalRules:
+      "At the start of the race place 8 points on this card. At the start of your turn, remove a point card. Keep any points left on Snowman at the end of the race.",
+  },
+  soldier: {
+    originalRules:
+      "At the start of your turn, you may roll a die. Any racers within that many spaces in front of you, each move back 1 space. Then remove one of the six ammo counters from the game.",
+  },
+  sorcerer: {
+    originalRules:
+      "INSTEAD OF TURN: You may roll 2d10 and pick one to use for your turn (each die triggers abilities separately). If you roll doubles or if both dice higher than \"7\", you do not advance.",
+  },
+  sorceress: {
+    originalRules:
+      "INSTEAD OF TURN: You may roll 2d6 and pick one to use for your turn. If you roll doubles, you do not advance.",
+  },
+  spectre: {
+    originalRules:
+      "RACE START: Place the Spectre counters in order (1 to 5) onto the board, each at least 2 spaces apart. If you share a space with a Spectre counter, move to the space directly behind the next Spectre counter.",
+  },
+  sphinx: {
+    originalRules:
+      "SHARE SPACE: Secretly pick a number 1 to 6. The opponent sharing a space guesses 4 or higher or 3 or lower. If the number you picked is within the range selected, the opponent advances",
+  },
+  spider: {
+    originalRules:
+      "INSTEAD OF TURN: Instead of your turn, you may roll 1d8 minus 1 and advance the result.",
+  },
+  spirit: {
+    originalRules:
+      "INSTEAD OF TURN: You may move any racer back 4 spaces and you advance 4 spaces.",
+  },
+  sports_fan: {
+    originalRules:
+      "MANDATORY: Racers behind you add 2 to all their die rolls and you add 1 to all your die rolls for each racer behind you.",
+  },
+  sprite: {
+    originalRules:
+      "INSTEAD OF TURN: You may advance 1, 2, 3, 4, or 5 spaces. You cannot advance the same number of spaces you did last turn.",
+  },
+  spy: {
+    originalRules:
+      "As long as Spy has not raced, you may select your racer for each race after each player has selected their racer and revealed them.",
+  },
+  squirrel: {
+    originalRules:
+      "RACE START: At the start of the race place the seven acorn counters onto the board each at least one space apart. Whenever you share a space with an acorn token, advance 1 space and remove the counter from the board.",
+  },
+  stegosaurus: {
+    originalRules:
+      "Whenever another racer advances 5 spaces for any reason, you also advance 5 spaces. The same is true for moving back 5 spaces.",
+  },
+  student: {
+    originalRules:
+      "Instead of your turn, you may roll 1d20 and 1d12. Subtract the lower number rolled from the higher number rolled and advance the result.",
+  },
+  sultan: {
+    originalRules:
+      "RACE START: At the start of the race, place 4 points onto the board. If you share a space with a point, gain that point. If another player shares a space with a point, remove it from the board.",
+  },
+  sultana: {
+    originalRules:
+      "RACE START: At the start of the race, place 4 points on this racer. Whenever a racer ends a turn on a marked space, give them a point from this card. At the end of the race, you keep all points left on this card.",
+  },
+  summoner: {
+    originalRules:
+      "RACE START: At race start, draw a racer from the top of the racer pile. The summoned racer races with Summoner. You move Summoner first on your turn and then the summoned racer. You may only place once.",
+  },
+  sumo: {
+    originalRules:
+      "BATTLE: WIN: Advance to the closest marked space. LOSE: Opponent advances to the closest marked space.",
+  },
+  superhero: {
+    originalRules:
+      "MANDATORY: Instead of your turn, roll 1d20 minus 6.",
+  },
+  surfer: {
+    originalRules:
+      "RACE START: At the start of the race place the 7 wave counters. If you share a space with a wave counter, advance 1 space until you no longer share a space with a wave counter.",
+  },
+  swashbuckler: {
+    originalRules:
+      "START OF TURN: You may move any racer to the space directly in front of Swashbuckler.",
+  },
+  tank: {
+    originalRules:
+      "SHARE SPACE: You may destroy the racer sharing a space with you and advance 1. Whenever a racer is one or two spaces in front of you, you may destroy that racer and then advance 1 space.",
+  },
+  tarantula: {
+    originalRules:
+      "INSTEAD OF TURN: Instead of your turn, you may roll 1d8 and advance the result.",
+  },
+  tarasque: {
+    originalRules:
+      "MARKED SPACE: You may destroy all other racers and advance 1 space for each racer destroyed this way.",
+  },
+  tengu: {
+    originalRules:
+      "MARKED SPACE: You may move to the space directly behind the next marked space.",
+  },
+  thief: {
+    originalRules:
+      "RACE START: At the start of the race, steal 1 point from any player.",
+  },
+  tiger: {
+    originalRules:
+      "MANDATORY: At the start of the race, place 8 food counters onto the board on separate spaces. If you share a space with a food counter, gain that counter. If another player shares a space with a food counter, remove it from the board.",
+  },
+  titan: {
+    originalRules:
+      "MANDATORY: Instead of your turn, roll the 1d10 and advance that many spaces. SHARE SPACE: You move back 3 spaces.",
+  },
+  treant: {
+    originalRules:
+      "START OF TURN: Advance 1 space. If you then share a space with another racer or land on a marked space, advance an additional 1 space. Repeat this process until you neither share a space or land on a marked space.",
+  },
+  trebuchet: {
+    originalRules:
+      "Whenever another racer lands on a marked space ahead of you, destroy that racer and advance to the space directly in front of that marked space.",
+  },
+  tree_frog: {
+    originalRules:
+      "MANDATORY: Instead of your turn, roll 1d12 and advance the result if it is odd. Otherwise, you do not advance.",
+  },
+  t_rex: {
+    originalRules:
+      "INSTEAD OF TURN: You may advance 5 spaces. If you do, this ability cannot be used next turn. SHARE SPACE: Destroy each racer sharing a space with T-Rex, then advance 1 space.",
+  },
+  triceratops: {
+    originalRules:
+      "Whenever another racer advances 3 spaces for any reason, you also advance 3 spaces. The same is true for moving back 3 spaces.",
+  },
+  troll: {
+    originalRules:
+      "SHARE SPACE: The racer or racers sharing a space each move back 1 space.",
+  },
+  turtle: {
+    originalRules:
+      "If any racers ends their turn on space 15, move to finish.",
+  },
+  tutankhamun: {
+    originalRules:
+      "SHARE SPACE: If this is also a marked space, move to finish. Otherwise, advance 2 spaces.",
+  },
+  twinsies: {
+    originalRules:
+      "RACE START: At the start of the race or whenever you gain Twinsies!, pick any racer. You gain that racer's ability and sex.",
+  },
+  unicorn: {
+    originalRules:
+      "START OF TURN: If Unicorn is in last place, you may advance 2 spaces. Unicorn has the ability of the racer currently in last place (if tied, choose one).",
+  },
+  valkyrie: {
+    originalRules:
+      "MANDATORY: Whenever two racers share a space, you choose one of them to be destroyed. Then you and the racer not destroyed both advance 2 spaces.",
+  },
+  vampire: {
+    originalRules:
+      "You may choose to reroll any die roll but must keep the new roll. SHARE SPACE: You may have each racer that share a space with you lose all abilities for the rest of the race and gain Vampire's ability.",
+  },
+  vampiress: {
+    originalRules:
+      "Instead of your turn, you may roll 2d6 and advance the higher roll. SHARE SPACE: Each racer that shares a space with you loses all abilities for the rest of the race and gain Vampiress's ability.",
+  },
+  velociraptor: {
+    originalRules:
+      "SHARE SPACE: Give each racer sharing a space with you a hunt counter and advance 1 space. If any of those players already have a hunt token, then destroy those racers. They do not get a replacement racer.",
+  },
+  viceroy: {
+    originalRules:
+      "MANDATORY: At the start of the race, pick a number. Whenever that number is rolled, place a point on this card. Once 6 points are on this card, remove a point instead. At 0 points, start adding points again. Gain all points left on this card at the end of the race.",
+  },
+  viking: {
+    originalRules:
+      "BATTLE: WIN: You advance 2 spaces and the opponent moves back 1 space. LOSE: Opponent advances 1 space.",
+  },
+  vulture: {
+    originalRules:
+      "MANDATORY: Instead of your turn if there is a discard pile, remove the top card of the discard pile from the game and advance double the cost of that racer.",
+  },
+  wacky_wavy_inflatable: {
+    originalRules:
+      "MANDATORY: If a racer is directly in front Wack Wavy Inflatable, that racer advances 1 space. If a racer is directly behind Wack Wavy Inflatable, that racer move back 1 space.",
+  },
+  war: {
+    originalRules:
+      "RACE START: At the start of the race, battle each other racer. Advance 1 space for each battle you win. MARKED SPACE: Battle each other racer. Advance 1 space for each battle you win.",
+  },
+  warrior: {
+    originalRules:
+      "BATTLE: WIN: You advance 5 spaces. LOSE: You move back 3 spaces.",
+  },
+  washington: {
+    originalRules:
+      "If you start your turn on a space that has a 1 in it, you may add 1 to all your die rolls for your turn.",
+  },
+  water_elemental: {
+    originalRules:
+      "At the start of the race place 6 water tokens. When moving you do not count spaces with a water token as a space.",
+  },
+  weevil: {
+    originalRules:
+      "SHARE SPACE: You may roll 1d6 and advance that many spaces.",
+  },
+  wendigo: {
+    originalRules:
+      "BATTLE: WIN: Steal a point from the opponent and that racer moves back 1 space. LOSE: Opponent advances 8 spaces.",
+  },
+  werewolf_2: {
+    originalRules:
+      "MANDATORY: If Werewolf is past or is on space 15, he has the ability: \"Add 2 to all your die rolls. If you're ever behind space 15, you lose this ability.\" ",
+  },
+  will_o_the_wisp: {
+    originalRules:
+      "During your turn, all racers lose their special ability. Once you reach finish, each racer loses their special ability for the remainder of the race.",
+  },
+  witch: {
+    originalRules:
+      "Whenever another racer passes you, you may have them lose their next turn. If you do, you move back 1 space.",
+  },
+  wizard: {
+    originalRules:
+      "START OF TURN: You may roll a die. Any racers that many spaces ahead of you go back 3 spaces.",
+  },
+  wolf: {
+    originalRules:
+      "MANDATORY: At the start of your turn, gain a food counter. Once you have ten counters, instead lose a counter at the start of your turn.",
+  },
+  wraith: {
+    originalRules:
+      "INSTEAD OF TURN: You may move to the current leader's space.",
+  },
+  wrestler: {
+    originalRules:
+      "BATTLE: You may remove one of your five chair tokens from the game to add 1 to one of your battle rolls. WIN: Advance 2 spaces. LOSE: Move back 2 spaces.",
+  },
+  yama: {
+    originalRules:
+      "SHARE SPACE: Destroy each racer sharing a space with Yama and then they each advance 1 space. You choose the replacement racers by looking at top two cards of racer deck and giving",
+  },
+  yeti: {
+    originalRules:
+      "MANDATORY: Instead of your turn, roll 1d8, 1d10, and 1d12 and advance the result of the lowest rolled result (only that roll triggers abilities).",
+  },
+  zartan: {
+    originalRules:
+      "MARKED SPACE: Move all other racers to the closest marked space behind Zartan.",
+  },
+  zebra: {
+    originalRules:
+      "MANDATORY: Instead of your turn, roll 1d20 and advance the result if it is odd. Otherwise, you do not advance.",
+  },
+  zephyrus: {
+    originalRules:
+      "INSTEAD OF TURN: Instead of your turn, roll 2d6. You only advance on doubles, 7, or a 12. Otherwise, you advance 1 space.",
+  },
+  zombie: {
+    originalRules:
+      "Instead of your turn, you may advance 3 spaces. SHARE SPACE: Each racer that shares a space with you loses all abilities for the rest of the race and gain Zombie's ability.",
+  },
+  zeus: {
+    originalRules:
+      "RACE START: Place 4 lightning counters onto the board each at least 2 spaces apart. If another racer shares a space with a lightning counter, they are destroyed and you advance 4 spaces.",
   },
 };
 

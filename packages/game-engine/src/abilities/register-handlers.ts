@@ -711,7 +711,8 @@ export function registerDefaultHandlers(
     prometheus_follow: customHandlers.prometheusFollow,
     prophet_choose: customHandlers.prophetChoose,
     prophet_check: customHandlers.prophetCheck,
-    pteranodon_follow: customHandlers.pteranodonFollow
+    pteranodon_follow: customHandlers.pteranodonFollow,
+    ...customHandlers.CUSTOM_NEXT_HANDLERS
   } as const;
 
   for (const [handlerId, handler] of Object.entries(handlers)) {

@@ -338,7 +338,7 @@ export function HomeScreen({
                 </span>
                 <span className="mt-0.5 block text-xs leading-5 text-slate-500">
                   Adds {ALL_CUSTOM_RACER_LIST.length} fan-made racers to the
-                  catalog; blocked cards are held back from the draft.
+                  catalog; only implemented cards join the draft.
                 </span>
               </span>
             </label>

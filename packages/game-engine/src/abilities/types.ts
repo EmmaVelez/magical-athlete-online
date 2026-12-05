@@ -167,6 +167,17 @@ export type AbilityEffect =
       sourceAbilityId: string;
       winnerRacerInstanceId?: string;
       secondRacerInstanceId?: string;
+    }
+  | {
+      /**
+       * Cancels a finish that was just recorded, for cards such as Puppeteer
+       * and Rebel that can stop or remove a racer at the finish line.
+       */
+      type: "VOID_FINISH";
+      racerInstanceId: string;
+      sourceAbilityId: string;
+      toPosition?: number;
+      eliminate?: boolean;
     };
 
 export interface AbilityEvent {

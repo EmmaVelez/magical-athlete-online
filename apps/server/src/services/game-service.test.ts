@@ -110,8 +110,8 @@ describe("GameService multiplayer actions", () => {
       ...state.draft!.revealedRacerIds,
       ...state.draft!.remainingRacerIds,
     ];
-    // 72 official + 262 base fan cards + 24 third-batch draftable cards.
-    expect(all).toHaveLength(358);
+    // 72 official + 367 base fan cards + 24 third-batch draftable cards.
+    expect(all).toHaveLength(463);
     expect(all).toContain("deep_dive");
     expect(all).not.toContain("agent_f");
   });

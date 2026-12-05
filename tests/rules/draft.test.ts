@@ -180,9 +180,9 @@ describe("draft engine", () => {
     );
     const pool = draftPool(started);
 
-    // 36 original + 262 base fan cards + 24 draftable third-batch cards.
-    expect(pool).toHaveLength(322);
-    expect(new Set(pool).size).toBe(322);
+    // 36 original + 367 base fan cards + 24 draftable third-batch cards.
+    expect(pool).toHaveLength(427);
+    expect(new Set(pool).size).toBe(427);
     expect(pool).toContain("achilles");
     expect(pool).toContain("butterfly");
     expect(pool).toContain("death_worm");

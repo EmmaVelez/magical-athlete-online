@@ -199,11 +199,11 @@ describe("custom ability registry", () => {
       (definition) => registry.getHandler(definition.handler) === undefined,
     );
     expect(missing).toEqual([]);
-    expect(CUSTOM_ABILITY_DEFINITIONS).toHaveLength(371);
+    expect(CUSTOM_ABILITY_DEFINITIONS).toHaveLength(518);
     expect(
       new Set(CUSTOM_ABILITY_DEFINITIONS.map((definition) => definition.id))
         .size,
-    ).toBe(371);
+    ).toBe(518);
     expect(
       new Set(
         CUSTOM_ABILITY_DEFINITIONS.map((definition) => definition.racerId),
@@ -2376,5 +2376,410 @@ describe("custom racer endgame guards", () => {
     expect(
       racerOf(stillBackward, "frank")?.temporaryData.frankensteinDone,
     ).toBe(undefined);
+  });
+});
+
+describe("pages 31-42 abilities", () => {
+  it("resolves Queen's fixed turn and six penalty", () => {
+    const state = makeState([makeRacer("queen", "queen", 5)]);
+    const moved = engine.processEvent(
+      state,
+      event("BEFORE_MAIN_MOVE", { racerId: "queen" }, "queen"),
+      options(),
+    ).state;
+    expect(moved.currentRace?.mainMoveOverride).toBe(6);
+    expect(moved.currentRace?.skipRoll).toBe(true);
+
+    const penalized = engine.processEvent(
+      state,
+      event("MAIN_MOVE_ROLLED", { rollerRacerId: "queen", roll: 6 }, "queen"),
+      options(),
+    ).state;
+    expect(positionOf(penalized, "queen")).toBe(1);
+  });
+
+  it("turns Ranger's low roll into four", () => {
+    const state = makeState([makeRacer("ranger", "ranger", 5)]);
+    const result = engine.processEvent(
+      state,
+      event("MAIN_MOVE_ROLLED", { rollerRacerId: "ranger", roll: 2 }, "ranger"),
+      options(),
+    ).state;
+    expect(result.currentRace?.mainMoveOverride).toBe(4);
+  });
+
+  it("adds Rhinoceros's chained ones", () => {
+    const state = makeState([makeRacer("rhino", "rhinoceros", 5)]);
+    const result = engine.processEvent(
+      state,
+      event("MAIN_MOVE_ROLLED", { rollerRacerId: "rhino", roll: 1 }, "rhino"),
+      options({ autoActivateOptional: true }, scriptedRandom([1, 3])),
+    ).state;
+    expect(result.currentRace?.mainMoveOverride).toBe(5);
+  });
+
+  it("stores and consumes Robot's three dice", () => {
+    const state = makeState([makeRacer("robot", "robot", 0)]);
+    const started = engine.processEvent(
+      state,
+      event("BEFORE_RACE", {}),
+      options({}, scriptedRandom([2, 4, 6])),
+    ).state;
+    expect(racerOf(started, "robot")?.temporaryData.robotDice).toEqual([2, 4, 6]);
+
+    const firstTurn = engine.processEvent(
+      started,
+      event("BEFORE_MAIN_MOVE", { racerId: "robot" }, "robot"),
+      options(),
+    ).state;
+    expect(firstTurn.currentRace?.mainMoveOverride).toBe(2);
+    expect(racerOf(firstTurn, "robot")?.temporaryData.robotIndex).toBe(1);
+  });
+
+  it("places Rogue traps and springs them on another racer", () => {
+    const state = makeState([
+      makeRacer("rogue", "rogue", 5),
+      makeRacer("other", "ra", 10, "player-b"),
+    ]);
+    const placed = engine.processEvent(
+      state,
+      event("RACER_TURN_STARTED", { racerId: "rogue" }, "rogue"),
+      options(),
+    ).state;
+    const traps = placed.currentRace?.boardCounters ?? [];
+    expect(traps).toHaveLength(2);
+
+    const trap = traps[0]!;
+    const sprung = engine.processEvent(
+      placed,
+      event(
+        "RACER_STOPPED",
+        { racerId: "other", position: trap.position },
+        "other",
+      ),
+      options(),
+    ).state;
+    expect(positionOf(sprung, "other")).toBe(Math.max(0, trap.position - 4));
+  });
+
+  it("moves Santa's point and advances the giver", () => {
+    const state = makeState([
+      makeRacer("santa", "santa", 0),
+      makeRacer("a", "achilles", 5, "player-a"),
+      makeRacer("b", "queen", 5, "player-b"),
+    ]);
+    const started = engine.processEvent(
+      state,
+      event("BEFORE_RACE", {}),
+      options(),
+    ).state;
+    const shared = engine.processEvent(
+      started,
+      event("RACERS_SHARE_SPACE", { racerIds: ["a", "b"], position: 5 }),
+      options(),
+    ).state;
+    expect(
+      shared.players.find((player) => player.id === "player-a")?.counters
+        ?.santa_point,
+    ).toBe(2);
+    expect(
+      shared.players.find((player) => player.id === "player-b")?.counters
+        ?.santa_point,
+    ).toBe(0);
+    expect(positionOf(shared, "b")).toBe(6);
+  });
+
+  it("stops a passer on Security Guard's space", () => {
+    const state = makeState([
+      makeRacer("guard", "security_guard", 5),
+      makeRacer("runner", "ra", 4, "player-b"),
+    ]);
+    const withRoll = {
+      ...state,
+      currentRace: { ...state.currentRace!, lastRoll: 6 },
+    };
+    const result = engine.processEvent(
+      withRoll,
+      event(
+        "RACER_PASSED",
+        { racerId: "runner", passedRacerId: "guard" },
+        "runner",
+      ),
+      options(),
+    ).state;
+    expect(positionOf(result, "runner")).toBe(5);
+  });
+
+  it("voids Puppeteer's first non-Puppeteer finish", () => {
+    const runner = makeRacer("runner", "achilles", 32, "player-b", {
+      finished: true,
+      finishPosition: 1,
+    });
+    const state = makeState([
+      makeRacer("puppeteer", "puppeteer", 10),
+      runner,
+    ]);
+    const withPlacement = {
+      ...state,
+      currentRace: {
+        ...state.currentRace!,
+        placements: [
+          {
+            racerInstanceId: "runner",
+            playerId: "player-b",
+            position: 1,
+            pointsAwarded: 5,
+          },
+        ],
+      },
+    };
+    const result = engine.processEvent(
+      withPlacement,
+      event("RACER_FINISHED", { racerId: "runner" }, "runner"),
+      options(),
+    ).state;
+    expect(result.currentRace?.placements).toHaveLength(0);
+    expect(racerOf(result, "runner")?.eliminated).toBe(true);
+    expect(positionOf(result, "runner")).toBe(31);
+  });
+
+  it("spends Rebel's cause counter instead of finishing", () => {
+    const runner = makeRacer("runner", "achilles", 32, "player-b", {
+      finished: true,
+      finishPosition: 1,
+    });
+    const state = makeState([
+      makeRacer("rebel", "rebel", 10),
+      runner,
+    ]);
+    const withCounter = {
+      ...state,
+      players: state.players.map((player) =>
+        player.id === "player-b"
+          ? { ...player, counters: { ...player.counters, cause: 1 } }
+          : player,
+      ),
+      currentRace: {
+        ...state.currentRace!,
+        placements: [
+          {
+            racerInstanceId: "runner",
+            playerId: "player-b",
+            position: 1,
+            pointsAwarded: 5,
+          },
+        ],
+      },
+    };
+    const result = engine.processEvent(
+      withCounter,
+      event("RACER_FINISHED", { racerId: "runner" }, "runner"),
+      options(),
+    ).state;
+    expect(result.currentRace?.placements).toHaveLength(0);
+    expect(racerOf(result, "runner")?.finished).toBe(false);
+    expect(
+      result.players.find((player) => player.id === "player-b")?.counters
+        ?.cause,
+    ).toBe(0);
+  });
+
+  it("limits Skeleton T-Rex to two spaces on its next turn", () => {
+    const state = makeState([makeRacer("skeleton", "skeleton_t_rex", 5)]);
+    const first = engine.processEvent(
+      state,
+      event("BEFORE_MAIN_MOVE", { racerId: "skeleton" }, "skeleton"),
+      options({ autoActivateOptional: true }),
+    ).state;
+    expect(first.currentRace?.mainMoveOverride).toBe(6);
+
+    const second = engine.processEvent(
+      first,
+      event("BEFORE_MAIN_MOVE", { racerId: "skeleton" }, "skeleton"),
+      options({ autoActivateOptional: true }),
+    ).state;
+    expect(second.currentRace?.mainMoveOverride).toBe(2);
+  });
+
+  it("lets Tank destroy a racer one space ahead", () => {
+    const state = makeState([
+      makeRacer("tank", "tank", 5),
+      makeRacer("target", "achilles", 6, "player-b"),
+    ]);
+    const result = engine.processEvent(
+      state,
+      event("RACER_STOPPED", { racerId: "target", position: 6 }, "target"),
+      options({ autoActivateOptional: true }),
+    ).state;
+    expect(racerOf(result, "target")?.eliminated).toBe(true);
+    expect(positionOf(result, "tank")).toBe(6);
+  });
+
+  it("Trebuchet destroys a racer landing on a marked space ahead", () => {
+    const state = makeState([
+      makeRacer("treb", "trebuchet", 5),
+      makeRacer("target", "achilles", 10, "player-b"),
+    ]);
+    const result = engine.processEvent(
+      state,
+      event("MARKED_SPACE", { racerId: "target", position: 10 }, "target"),
+      options(),
+    ).state;
+    expect(racerOf(result, "target")?.eliminated).toBe(true);
+    expect(positionOf(result, "treb")).toBe(9);
+  });
+
+  it("Vampire grants its ability to sharers", () => {
+    const state = makeState([
+      makeRacer("vamp", "vampire", 5),
+      makeRacer("other", "achilles", 5, "player-b"),
+    ]);
+    const result = engine.processEvent(
+      state,
+      event("RACERS_SHARE_SPACE", { racerIds: ["vamp", "other"], position: 5 }),
+      options({ autoActivateOptional: true }),
+    ).state;
+    expect(racerOf(result, "other")?.activeAbilities).toContain(
+      customAbilityId("vampire", "share"),
+    );
+  });
+
+  it("applies Werewolf's +2 only from space 15", () => {
+    const behind = makeState([makeRacer("wolf", "werewolf_2", 14)]);
+    const ahead = makeState([makeRacer("wolf", "werewolf_2", 15)]);
+    expect(engine.getMainMoveModifier(behind, "wolf", options())).toBe(0);
+    expect(engine.getMainMoveModifier(ahead, "wolf", options())).toBe(2);
+  });
+
+  it("springs Zeus's lightning on another racer", () => {
+    const state = makeState([
+      makeRacer("zeus", "zeus", 5),
+      makeRacer("target", "achilles", 10, "player-b"),
+    ]);
+    const withCounter = {
+      ...state,
+      currentRace: {
+        ...state.currentRace!,
+        boardCounters: [
+          {
+            id: "lightning-1",
+            kind: "lightning",
+            position: 10,
+            ownerRacerId: "zeus",
+          },
+        ],
+      },
+    };
+    const result = engine.processEvent(
+      withCounter,
+      event("RACER_STOPPED", { racerId: "target", position: 10 }, "target"),
+      options(),
+    ).state;
+    expect(racerOf(result, "target")?.eliminated).toBe(true);
+    expect(positionOf(result, "zeus")).toBe(9);
+    expect(result.currentRace?.boardCounters).toHaveLength(0);
+  });
+
+  it("scores Sultana's remaining points at the first finish", () => {
+    const state = makeState([
+      makeRacer("sultana", "sultana", 5),
+      makeRacer("runner", "achilles", 32, "player-b", {
+        finished: true,
+        finishPosition: 1,
+      }),
+    ]);
+    const withPoints = {
+      ...state,
+      players: state.players.map((player) =>
+        player.id === "player-a"
+          ? { ...player, counters: { ...player.counters, sultana_points: 4 } }
+          : player,
+      ),
+    };
+    const result = engine.processEvent(
+      withPoints,
+      event("RACER_FINISHED", { racerId: "runner" }, "runner"),
+      options(),
+    ).state;
+    expect(
+      result.players.find((player) => player.id === "player-a")?.score,
+    ).toBe(4);
+    expect(
+      result.players.find((player) => player.id === "player-a")?.counters
+        ?.sultana_points,
+    ).toBe(0);
+  });
+
+  it("keeps Will-o'-the-Wisp's finish lock in place", () => {
+    const state = makeState([
+      makeRacer("wisp", "will_o_the_wisp", 32, "player-a", {
+        finished: true,
+        finishPosition: 1,
+      }),
+      makeRacer("victim", "ra", 5, "player-b"),
+    ]);
+    const finished = engine.processEvent(
+      state,
+      event("RACER_FINISHED", { racerId: "wisp" }, "wisp"),
+      options(),
+    ).state;
+    const ended = engine.processEvent(
+      finished,
+      event("RACER_TURN_ENDED", { racerId: "wisp", endPosition: 32 }, "wisp"),
+      options(),
+    ).state;
+    expect(racerOf(ended, "victim")?.temporaryData.abilitiesDisabled).toBe(true);
+  });
+
+  it("only fires Tarasque's marked-space destruction on Tarasque's own stop", () => {
+    const state = makeState([
+      makeRacer("tarasque", "tarasque", 5),
+      makeRacer("other", "ra", 10, "player-b"),
+    ]);
+    const otherMarked = engine.processEvent(
+      state,
+      event(
+        "MARKED_SPACE",
+        { racerId: "other", position: 10, sharedWithRacerIds: [] },
+        "other",
+      ),
+      options({ autoActivateOptional: true }),
+    ).state;
+    expect(racerOf(otherMarked, "other")?.eliminated).toBe(false);
+
+    const ownMarked = engine.processEvent(
+      state,
+      event(
+        "MARKED_SPACE",
+        { racerId: "tarasque", position: 5, sharedWithRacerIds: [] },
+        "tarasque",
+      ),
+      options({ autoActivateOptional: true }),
+    ).state;
+    expect(racerOf(ownMarked, "other")?.eliminated).toBe(true);
+    expect(positionOf(ownMarked, "tarasque")).toBe(6);
+  });
+
+  it("Shapeshifter copies one of its drawn racers", () => {
+    const state = makeState([
+      makeRacer("shift", "shapeshifter", 0),
+      makeRacer("ach", "achilles", 5, "player-b"),
+      makeRacer("queen", "queen", 6, "player-c"),
+    ]);
+    const started = engine.processEvent(
+      state,
+      event("BEFORE_RACE", {}),
+      options({}, scriptedRandom([1, 1])),
+    ).state;
+    const picks = racerOf(started, "shift")?.temporaryData
+      .shapeshifterPicks as string[];
+    expect(picks.length).toBe(2);
+
+    const copied = engine.processEvent(
+      started,
+      event("RACER_TURN_STARTED", { racerId: "shift" }, "shift"),
+      options(),
+    ).state;
+    expect(racerOf(copied, "shift")?.activeAbilities.length).toBeGreaterThan(0);
   });
 });

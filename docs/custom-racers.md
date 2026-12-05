@@ -1,10 +1,11 @@
 # Custom Fan Racers
 
 Sources: `magicalAthleteRacers.pdf` (pages 1–10),
-`magicalAthleteRacers11-20.pdf` (pages 11–20), and
-`magicalAthleteRacers21-30.pdf` (pages 21–30).
+`magicalAthleteRacers11-20.pdf` (pages 11–20),
+`magicalAthleteRacers21-30.pdf` (pages 21–30), and
+`magicalAthleteRacers31-42.pdf` (pages 31–42).
 
-The three batches contain 270 cards. **262 are included and implemented**.
+The four page batches contain 375 cards. **367 are included and implemented**.
 Eight would duplicate a racer that is already in the pool and are omitted:
 
 - Baba Yaga (pages 1–5) duplicates the official Baba Yaga;
@@ -18,16 +19,19 @@ Eight would duplicate a racer that is already in the pool and are omitted:
 
 - Card names, categories, summaries, and full card text are recorded in
   `packages/game-data/src/racers/custom.ts`.
-- All 262 custom racers (pages 1–30) are implemented through 371 ability
+- All 367 custom racers on pages 1–42 are implemented through 518 ability
   definitions in `packages/game-data/src/abilities/custom-definitions.ts` and
   the handlers in
   `packages/game-engine/src/abilities/handlers/custom.ts`.
-- The 90 pages 21–30 cards use `implementationStatus: "IMPLEMENTED"`,
+- The 90 cards on pages 21–30 use `implementationStatus: "IMPLEMENTED"`,
   `abilityId: customAbilityId(id)`, and full card text.
+- The 105 cards on pages 31–42 use `implementationStatus: "IMPLEMENTED"`,
+  `abilityId: customAbilityId(id)`, and full card text. Their handlers are
+  registered through the `CUSTOM_NEXT_HANDLERS` group.
 - Custom racers join the draft only when the game is created with
   `customRacersEnabled: true` (the “Include custom fan cards” checkbox on the
-  game-creation screen). With all 262 implemented base fan cards plus the 24
-  draftable cards from the third supplied batch, the draft pool contains 322
+  game-creation screen). With all 367 implemented base fan cards plus the 24
+  draftable cards from the third supplied batch, the draft pool contains 427
   racers; otherwise it remains the 36 official racers.
 - Racer records remain `enabled: false`, matching the official racer rollout
   policy until scoring-chip values and persistence are verified.
@@ -264,3 +268,64 @@ implementation uses these consistent interpretations:
     because the engine has no separate end-of-race scoring phase.
 - `Ninja` and `Martial Artist` both use the `skip_occupied_spaces` movement
   flag, which lets the racer pass occupied spaces without stopping.
+
+## Pages 31–42 implementation notes
+
+- The 105 cards on pages 31–42 (Puppeteer through Zeus) use source document
+  `magicalAthleteRacers31-42.pdf` and the same handler/definition pipeline as
+  the earlier batches.
+- Full printed card text is recorded in `CUSTOM_RACER_CARD_TEXT`.
+- Sphinx and Yama are cut off at the bottom of the source scan. Their available
+  text is preserved and the truncation is noted on the card record.
+- Werewolf is stored as `werewolf_2` because the third supplied batch already
+  uses the `werewolf` id.
+- Several printed rules need concepts the engine does not model. They use these
+  conservative approximations:
+  - **Racer deck.** Ra, Scout, Summoner, Vulture, Shapeshifter, and Twinsies
+    draw or copy from a racer deck that is not modelled. Ra and Twinsies copy
+    the abilities of existing racers; Shapeshifter stores five random racers and
+    copies one per turn; Scout and Summoner are no-ops outside the race;
+    Vulture uses a random 1–3 cost for the missing discard pile.
+  - **Draft-time and roster powers.** Scout, Spy, and Sergeant act before or
+    between races, so their race-time handlers are no-ops.
+  - **Automatic choices.** Where a card lets a player pick a target or number,
+    the handler uses a deterministic or random stand-in: Robber, Robinhood, and
+    Thief take from the highest-scoring opponent; Valkyrie picks a random
+    sharer, Twinsies copies a random racer, and Viceroy picks a random number.
+    Robot keeps its rolled dice in the rolled order, and Ra draws random
+    optional abilities.
+  - **Multiple tracks.** Snake Charmer and Snek refer to a second, inner track.
+    Snake Charmer is a no-op; Snek halves main-move rolls but does not change
+    tracks or leadership checks.
+  - **Finish manipulation.** Puppeteer and Rebel use `VOID_FINISH` to cancel a
+    recorded finish. Puppeteer removes the first non-Puppeteer finisher; Rebel
+    spends a cause counter and moves the finisher back one space.
+  - **Scarecrow.** The −1 main-move modifier is implemented. The printed
+    last-place-to-first-place reordering is not modelled.
+  - **Roc.** The untouchable checks suppress marked-space and share-space
+    events for Roc, but trap-style counters that look only at positions can
+    still affect it.
+  - **Robot and Robot Zombie.** The rolled dice are stored in temporary data and
+    consumed in order each turn.
+  - **Shapeshifter, Twinsies, Unicorn, and Vampire/Vampiress sharing.** Copying
+    replaces the racer's active ability list; sex changes are not modelled.
+  - **Santa, Sultan, Sultana, Snowman, Viceroy, and Wolf.** Card points and
+    tokens are player or racer counters. End-of-race leftovers are awarded at
+    the first finish event because there is no separate scoring phase.
+  - **Board counters.** Rogue, Sniper, Spectre, Squirrel, Sultan, Surfer, Tiger,
+    Water Elemental, and Zeus place counters and resolve them on a matching
+    stop or share. Counters that would chain repeatedly are resolved with a
+    single warp or movement.
+  - **Roll replacement.** Ranger, Rhinoceros, Snek, Water Elemental, and the
+    reroll half of Vampire replace the main-move amount. Battle and ability
+    rolls are not modified.
+  - **Battles.** Samurai, Sand Worm, Sumo, Viking, Warrior, Wendigo, War, and
+    Wrestler use an opposed d6. Wrestler spends a chair automatically for +1
+    while chairs remain. Sand Worm treats the missing racer cost as 3.
+  - **Copying and global disabling.** Will-o'-the-Wisp disables other racers'
+    abilities during its turn and permanently after it finishes. Superhero,
+    Scholar, Student, Sorcerer, Sorceress, Zephyrus, Yeti, and the other
+    “instead of your turn” cards set a fixed main-move amount and skip the roll.
+  - **Truncated cards.** Sphinx simulates the opponent's high/low guess and
+    uses 3 spaces for the cut-off advance; Yama destroys the sharers and
+    advances Yama 1.

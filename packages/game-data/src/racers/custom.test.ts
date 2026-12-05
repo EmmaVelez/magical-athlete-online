@@ -11,10 +11,10 @@ import {
 import { RACER_IDS, SECOND_WIND_RACER_IDS } from "./types";
 
 describe("custom fan racer registry", () => {
-  it("contains 262 unique fan cards and no official racers", () => {
-    expect(CUSTOM_RACER_IDS).toHaveLength(262);
-    expect(new Set(CUSTOM_RACER_IDS).size).toBe(262);
-    expect(CUSTOM_RACER_LIST).toHaveLength(262);
+  it("contains 367 unique fan cards and no official racers", () => {
+    expect(CUSTOM_RACER_IDS).toHaveLength(367);
+    expect(new Set(CUSTOM_RACER_IDS).size).toBe(367);
+    expect(CUSTOM_RACER_LIST).toHaveLength(367);
     expect(Object.keys(CUSTOM_RACERS).sort()).toEqual(
       [...CUSTOM_RACER_IDS].sort(),
     );
@@ -48,8 +48,8 @@ describe("custom fan racer registry", () => {
     const implemented = CUSTOM_RACER_LIST.filter(
       (racer) => racer.implementationStatus === "IMPLEMENTED",
     );
-    expect(implemented).toHaveLength(262);
-    expect(CUSTOM_IMPLEMENTED_RACER_IDS).toHaveLength(262);
+    expect(implemented).toHaveLength(367);
+    expect(CUSTOM_IMPLEMENTED_RACER_IDS).toHaveLength(367);
     for (const racer of implemented) {
       expect(racer.abilityId).toBe(
         customAbilityId(racer.id as keyof typeof CUSTOM_RACERS),
@@ -73,7 +73,7 @@ describe("custom fan racer registry", () => {
 
   it("implements the pages 21-30 cards", () => {
     const nextBatch = CUSTOM_RACER_LIST.filter(
-      (racer) => racer.source.page >= 21,
+      (racer) => racer.source.page >= 21 && racer.source.page <= 30,
     );
     expect(nextBatch).toHaveLength(90);
     for (const racer of nextBatch) {
@@ -86,6 +86,26 @@ describe("custom fan racer registry", () => {
     }
     expect(CUSTOM_IMPLEMENTED_RACER_IDS).toContain("kappa");
     expect(CUSTOM_IMPLEMENTED_RACER_IDS).toContain("pteranodon");
+  });
+
+  it("implements the pages 31-42 cards", () => {
+    const latestBatch = CUSTOM_RACER_LIST.filter(
+      (racer) => racer.source.page >= 31,
+    );
+    expect(latestBatch).toHaveLength(105);
+    for (const racer of latestBatch) {
+      expect(racer.implementationStatus).toBe("IMPLEMENTED");
+      expect(racer.abilityId).toBe(
+        customAbilityId(racer.id as keyof typeof CUSTOM_RACERS),
+      );
+      expect(racer.source.document).toBe("magicalAthleteRacers31-42.pdf");
+      expect(racer.summary.length).toBeGreaterThan(0);
+      expect(
+        CUSTOM_RACER_CARD_TEXT[racer.id].originalRules.length,
+      ).toBeGreaterThan(0);
+    }
+    expect(CUSTOM_IMPLEMENTED_RACER_IDS).toContain("puppeteer");
+    expect(CUSTOM_IMPLEMENTED_RACER_IDS).toContain("zeus");
   });
 
   it("uses the registry key as the stable ID and marks cards as custom", () => {
@@ -107,9 +127,10 @@ describe("custom fan racer registry", () => {
         "magicalAthleteRacers.pdf",
         "magicalAthleteRacers11-20.pdf",
         "magicalAthleteRacers21-30.pdf",
+        "magicalAthleteRacers31-42.pdf",
       ]).toContain(racer.source.document);
       expect(racer.source.page).toBeGreaterThanOrEqual(1);
-      expect(racer.source.page).toBeLessThanOrEqual(30);
+      expect(racer.source.page).toBeLessThanOrEqual(42);
     }
   });
 
@@ -129,9 +150,9 @@ describe("custom fan racer registry", () => {
     expect(getDraftRacerIds(false)).not.toContain("achilles");
 
     const enabled = getDraftRacerIds(true);
-    // 36 original + 262 base fan cards + 24 draftable third-batch cards.
-    expect(enabled).toHaveLength(322);
-    expect(new Set(enabled).size).toBe(322);
+    // 36 original + 367 base fan cards + 24 draftable third-batch cards.
+    expect(enabled).toHaveLength(427);
+    expect(new Set(enabled).size).toBe(427);
     expect(enabled).toContain("achilles");
     expect(enabled).toContain("alchemist");
     expect(enabled).toContain("death_worm");

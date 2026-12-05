@@ -1398,6 +1398,38 @@ export class AbilityEngine {
         }
         break;
       }
+      case "VOID_FINISH": {
+        const race = nextState.currentRace;
+        const racer = race?.racers.find(
+          (candidate) => candidate.instanceId === effect.racerInstanceId,
+        );
+        if (!race || !racer) break;
+        const toPosition =
+          effect.toPosition ??
+          Math.max(0, options.track.finishPosition - 1);
+        nextState = {
+          ...nextState,
+          currentRace: {
+            ...race,
+            placements: race.placements.filter(
+              (placement) => placement.racerInstanceId !== effect.racerInstanceId,
+            ),
+            racers: race.racers.map((candidate) => {
+              if (candidate.instanceId !== effect.racerInstanceId) {
+                return candidate;
+              }
+              const { finishPosition: _voidedFinish, ...rest } = candidate;
+              return {
+                ...rest,
+                finished: false,
+                eliminated: effect.eliminate === true,
+                position: toPosition,
+              };
+            }),
+          },
+        };
+        break;
+      }
       case "END_RACE": {
         const race = nextState.currentRace;
         if (!race) {
@@ -1590,7 +1622,11 @@ export class AbilityEngine {
         events.push(shared.event);
       }
 
-      if (stoppedRacer.position > 0 && stoppedRacer.position % 5 === 0) {
+      if (
+        stoppedRacer.position > 0 &&
+        stoppedRacer.position % 5 === 0 &&
+        !this.hasAbilityHandler(state, stoppedRacerId, "roc_untouchable")
+      ) {
         const marked = this.emitEvent(
           state,
           "MARKED_SPACE",
@@ -1632,7 +1668,8 @@ export class AbilityEngine {
     if (!race || !racer) return [];
     if (
       this.hasAbilityHandler(state, racerInstanceId, "honey_badger_immune") ||
-      this.hasAbilityHandler(state, racerInstanceId, "monk_immune")
+      this.hasAbilityHandler(state, racerInstanceId, "monk_immune") ||
+      this.hasAbilityHandler(state, racerInstanceId, "roc_untouchable")
     ) {
       return [];
     }
@@ -1648,7 +1685,12 @@ export class AbilityEngine {
             candidate.instanceId,
             "honey_badger_immune",
           ) &&
-          !this.hasAbilityHandler(state, candidate.instanceId, "monk_immune"),
+          !this.hasAbilityHandler(state, candidate.instanceId, "monk_immune") &&
+          !this.hasAbilityHandler(
+            state,
+            candidate.instanceId,
+            "roc_untouchable",
+          ),
       )
       .map((candidate) => candidate.instanceId);
   }
