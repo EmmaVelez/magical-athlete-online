@@ -2171,8 +2171,21 @@ export const dancingHutGuess: AbilityHandler = ({
   }
 
   const roll = random.rollDie(6);
-  /* The chosen player's guess is not a persisted choice; simulate it. */
-  const guess = random.rollDie(6);
+  const guess = asNumber(trigger.parameters.guess);
+  if (guess === undefined) {
+    return [
+      {
+        type: "REQUEST_DECISION",
+        playerId: requested,
+        prompt: "Guess Dancing Hut's die number (1-6).",
+        options: ["1", "2", "3", "4", "5", "6"],
+        sourceAbilityId: trigger.abilityId,
+        continuation: "DANCING_HUT_GUESS",
+        parameterName: "guess",
+        valueType: "number",
+      },
+    ];
+  }
   const target =
     others.find((racer) => racer.ownerId === requested) ?? others[0]!;
   if (guess === roll) {

@@ -1045,8 +1045,20 @@ export const nepo_baby_hugely_rich: AbilityHandler = ({ owner, trigger, event })
 };
 
 /* Soulmate: Before race pick opposing racer. When within 5 spaces at start of turn, warp to them. */
-export const soulmate_twin_flame_pick: AbilityHandler = ({ owner, trigger, event, state }) => {
-  if (event.actorRacerId !== owner.instanceId) return [];
+export const soulmate_twin_flame_pick: AbilityHandler = ({ owner, trigger, state }) => {
+  // Before-race events have no actor; every selected racer resolves its own setup.
+  const targetId = asString(trigger.parameters.targetRacerId);
+  if (targetId) {
+    return [
+      {
+        type: "SET_TEMPORARY_DATA",
+        racerInstanceId: owner.instanceId,
+        key: "soulmateTargetRacerId",
+        value: targetId,
+        sourceAbilityId: trigger.abilityId
+      }
+    ];
+  }
   const options = state.currentRace?.racers
     .filter((r) => r.instanceId !== owner.instanceId && !r.eliminated && !r.finished)
     .map((r) => r.instanceId) ?? [];
@@ -1058,7 +1070,9 @@ export const soulmate_twin_flame_pick: AbilityHandler = ({ owner, trigger, event
       prompt: "Choose an opposing racer as your soulmate.",
       options,
       sourceAbilityId: trigger.abilityId,
-      continuation: "SOULMATE_PICK"
+      continuation: "SOULMATE_PICK",
+      parameterName: "targetRacerId",
+      valueType: "string"
     }
   ];
 };
@@ -1108,6 +1122,17 @@ export const null_racer_void: AbilityHandler = ({ owner, trigger, state }) => {
 /* Magical Athlete: Roll any result, choose another. */
 export const magical_athlete_flexibility: AbilityHandler = ({ owner, trigger, event }) => {
   if (event.actorRacerId !== owner.instanceId) return [];
+  const chosen = asNumber(trigger.parameters.chosenResult);
+  if (chosen !== undefined) {
+    return [
+      {
+        type: "SET_MAIN_MOVE_AMOUNT",
+        racerInstanceId: owner.instanceId,
+        amount: chosen,
+        sourceAbilityId: trigger.abilityId
+      }
+    ];
+  }
   return [
     {
       type: "REQUEST_DECISION",
@@ -1115,7 +1140,9 @@ export const magical_athlete_flexibility: AbilityHandler = ({ owner, trigger, ev
       prompt: "Choose a new die result (1-6) to replace your roll.",
       options: ["1", "2", "3", "4", "5", "6"],
       sourceAbilityId: trigger.abilityId,
-      continuation: "MAGICAL_ATHLETE_FLEX"
+      continuation: "MAGICAL_ATHLETE_FLEX",
+      parameterName: "chosenResult",
+      valueType: "number"
     }
   ];
 };
@@ -1175,7 +1202,7 @@ export const switcharoo_marshal: AbilityHandler = ({ owner, trigger, event, stat
 
 /* Stepdad: Racer to my left gets -2. If they finish 1st, I get 3 points. */
 export const stepdad_step_up_modifier: AbilityHandler = ({ owner, trigger, state }) => {
-  const nextPlayerId = findNextPlayerInTurnOrder(state, owner.instanceId);
+  const nextPlayerId = findNextPlayerInTurnOrder(state, owner.ownerId);
   if (!nextPlayerId) return [];
   const nextPlayer = state.players.find((p) => p.id === nextPlayerId);
   if (!nextPlayer) return [];
@@ -1190,7 +1217,7 @@ export const stepdad_step_up_reward: AbilityHandler = ({ owner, trigger, event, 
   if (!finishedId || placement !== 1) return [];
   const finished = state.currentRace?.racers.find((r) => r.instanceId === finishedId);
   if (!finished) return [];
-  const nextPlayerId = findNextPlayerInTurnOrder(state, owner.instanceId);
+  const nextPlayerId = findNextPlayerInTurnOrder(state, owner.ownerId);
   if (!nextPlayerId || finished.ownerId !== nextPlayerId) return [];
   return [{ type: "AWARD_POINTS", playerId: owner.ownerId, points: 3, sourceAbilityId: trigger.abilityId }];
 };
@@ -1219,8 +1246,21 @@ export const show_off_guess_watch_apply: AbilityHandler = ({ owner, trigger, eve
 };
 
 /* Understudy: Before race, copy opposing racer's card. */
-export const understudy_the_method: AbilityHandler = ({ owner, trigger, event, state }) => {
-  if (event.actorRacerId !== owner.instanceId) return [];
+export const understudy_the_method: AbilityHandler = ({ owner, trigger, state }) => {
+  // Before-race events have no actor; every selected racer resolves its own setup.
+  const targetId = asString(trigger.parameters.targetRacerId);
+  if (targetId) {
+    const target = state.currentRace?.racers.find((r) => r.instanceId === targetId);
+    if (!target) return [];
+    return [
+      {
+        type: "SET_ACTIVE_ABILITIES",
+        racerInstanceId: owner.instanceId,
+        abilityIds: copiedAbilityIds(target.racerId),
+        sourceAbilityId: trigger.abilityId
+      }
+    ];
+  }
   const options = state.currentRace?.racers
     .filter((r) => r.instanceId !== owner.instanceId && !r.eliminated && !r.finished)
     .map((r) => r.instanceId) ?? [];
@@ -1232,7 +1272,9 @@ export const understudy_the_method: AbilityHandler = ({ owner, trigger, event, s
       prompt: "Choose an opposing racer to copy.",
       options,
       sourceAbilityId: trigger.abilityId,
-      continuation: "UNDERSTUDY_PICK"
+      continuation: "UNDERSTUDY_PICK",
+      parameterName: "targetRacerId",
+      valueType: "string"
     }
   ];
 };
@@ -1315,16 +1357,47 @@ export const hopfrog_doorIng: AbilityHandler = ({ owner, trigger, event, state }
 };
 
 /* The Hose: End turn, roll die, move any racer within that many spaces ahead. */
-export const the_hose_power_wash: AbilityHandler = ({ owner, trigger, event }) => {
+export const the_hose_power_wash: AbilityHandler = ({ owner, trigger, event, state, random }) => {
   if (event.actorRacerId !== owner.instanceId) return [];
+  // The replay from the base state reproduces this roll, so the target chosen
+  // from the earlier prompt is still within range when the action resolves.
+  const roll = random.rollDie(6);
+  const ahead = state.currentRace?.racers.filter(
+    (racer) =>
+      racer.instanceId !== owner.instanceId &&
+      !racer.eliminated &&
+      !racer.finished &&
+      racer.position > owner.position &&
+      racer.position <= owner.position + roll
+  ) ?? [];
+  const targetId = asString(trigger.parameters.hoseTarget);
+  if (targetId) {
+    const target = ahead.find((racer) => racer.instanceId === targetId);
+    if (!target) return [];
+    return [
+      {
+        type: "MOVE_RACER",
+        racerInstanceId: target.instanceId,
+        amount: roll,
+        movementType: "POWER_MOVE",
+        sourceAbilityId: trigger.abilityId,
+        countsAsMove: false,
+        countsForPassing: false,
+        triggersOnStop: true
+      }
+    ];
+  }
+  if (ahead.length === 0) return [];
   return [
     {
       type: "REQUEST_DECISION",
       playerId: owner.ownerId,
-      prompt: "Roll a die and choose a racer to move forward by that amount.",
-      options: ["1", "2", "3", "4", "5", "6"],
+      prompt: `You rolled ${roll}. Choose a racer within ${roll} spaces ahead to move forward.`,
+      options: ahead.map((racer) => racer.instanceId),
       sourceAbilityId: trigger.abilityId,
-      continuation: "HOSE_ROLL"
+      continuation: "HOSE_TARGET",
+      parameterName: "hoseTarget",
+      valueType: "string"
     }
   ];
 };
@@ -1373,16 +1446,47 @@ export const tail_rear_end: AbilityHandler = ({ owner, trigger, event, state }) 
 };
 
 /* Mr. Dice Guy: Roll all 6 dice, pick a duplicate. */
-export const mr_dice_guy_yes_more: AbilityHandler = ({ owner, trigger, event }) => {
+export const mr_dice_guy_yes_more: AbilityHandler = ({ owner, trigger, event, random }) => {
   if (event.actorRacerId !== owner.instanceId) return [];
+  // Roll all six dice. The replay from the base state reproduces the same six
+  // faces, so the duplicate set stays stable across the decision.
+  const counts = new Map<number, number>();
+  for (let index = 0; index < 6; index += 1) {
+    const face = random.rollDie(6);
+    counts.set(face, (counts.get(face) ?? 0) + 1);
+  }
+  const duplicates = [...counts.entries()]
+    .filter(([, count]) => count > 1)
+    .map(([face]) => face)
+    .sort((left, right) => left - right);
+  if (duplicates.length === 0) return [];
+  const chosen = asNumber(trigger.parameters.chosenNumber);
+  if (chosen !== undefined) {
+    if (!duplicates.includes(chosen)) return [];
+    return [
+      {
+        type: "SET_MAIN_MOVE_AMOUNT",
+        racerInstanceId: owner.instanceId,
+        amount: chosen,
+        sourceAbilityId: trigger.abilityId
+      },
+      {
+        type: "SKIP_ROLL",
+        racerInstanceId: owner.instanceId,
+        sourceAbilityId: trigger.abilityId
+      }
+    ];
+  }
   return [
     {
       type: "REQUEST_DECISION",
       playerId: owner.ownerId,
-      prompt: "Choose a number to set your main move to (from rolled duplicates).",
-      options: ["1", "2", "3", "4", "5", "6"],
+      prompt: `Choose a duplicated die result: ${duplicates.join(", ")}.`,
+      options: duplicates.map(String),
       sourceAbilityId: trigger.abilityId,
-      continuation: "MR_DICE_GUY_PICK"
+      continuation: "MR_DICE_GUY_PICK",
+      parameterName: "chosenNumber",
+      valueType: "number"
     }
   ];
 };
@@ -1398,6 +1502,19 @@ export const mush_globster_mash: AbilityHandler = ({ owner, trigger, event, stat
   const roller = asString(event.data.rollerRacerId);
   const roll = asNumber(event.data.roll);
   if (roller !== owner.instanceId || (roll !== 1 && roll !== 2)) return [];
+  const targetId = asString(trigger.parameters.targetRacerId);
+  if (targetId) {
+    const target = state.currentRace?.racers.find((r) => r.instanceId === targetId);
+    if (!target) return [];
+    return [
+      {
+        type: "SET_ACTIVE_ABILITIES",
+        racerInstanceId: owner.instanceId,
+        abilityIds: copiedAbilityIds(target.racerId),
+        sourceAbilityId: trigger.abilityId
+      }
+    ];
+  }
   const options = state.currentRace?.racers
     .filter((r) => r.instanceId !== owner.instanceId && !r.eliminated && !r.finished)
     .map((r) => r.instanceId) ?? [];
@@ -1409,7 +1526,9 @@ export const mush_globster_mash: AbilityHandler = ({ owner, trigger, event, stat
       prompt: "Choose a racer to copy their power.",
       options,
       sourceAbilityId: trigger.abilityId,
-      continuation: "MUSH_PICK"
+      continuation: "MUSH_PICK",
+      parameterName: "targetRacerId",
+      valueType: "string"
     }
   ];
 };

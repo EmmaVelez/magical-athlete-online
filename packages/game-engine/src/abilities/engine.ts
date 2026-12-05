@@ -1830,6 +1830,18 @@ function decisionParameter(
       return { parameterName: "chosenNumber", valueType: "number" };
     case "CHEETAH_GUESS":
       return { parameterName: "guess", valueType: "number" };
+    case "MAGICAL_ATHLETE_FLEX":
+      return { parameterName: "chosenResult", valueType: "number" };
+    case "SOULMATE_PICK":
+    case "UNDERSTUDY_PICK":
+    case "MUSH_PICK":
+      return { parameterName: "targetRacerId", valueType: "string" };
+    case "HOSE_TARGET":
+      return { parameterName: "hoseTarget", valueType: "string" };
+    case "MR_DICE_GUY_PICK":
+      return { parameterName: "chosenNumber", valueType: "number" };
+    case "DANCING_HUT_GUESS":
+      return { parameterName: "guess", valueType: "number" };
     default:
       return undefined;
   }

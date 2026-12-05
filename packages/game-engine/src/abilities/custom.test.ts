@@ -1470,7 +1470,7 @@ describe("second-batch share-space and battle abilities", () => {
       makeRacer("hut", "dancing_hut", 10),
       makeRacer("other", "nobody", 10, "player-b"),
     ]);
-    const result = engine.processEvent(
+    const prompt = engine.processEvent(
       state,
       event(
         "RACERS_SHARE_SPACE",
@@ -1482,6 +1482,27 @@ describe("second-batch share-space and battle abilities", () => {
           decide: () => ({
             activate: true,
             parameters: { targetPlayerId: "player-b" },
+          }),
+        },
+        scriptedRandom([6, 6]),
+      ),
+    );
+    const guessPrompt = prompt.state.pendingActions[0]!;
+    expect(guessPrompt.playerId).toBe("player-b");
+    expect(guessPrompt.parameters.parameterName).toBe("guess");
+
+    const result = engine.processEvent(
+      state,
+      event(
+        "RACERS_SHARE_SPACE",
+        { racerIds: ["hut", "other"], position: 10 },
+        "other",
+      ),
+      options(
+        {
+          decide: () => ({
+            activate: true,
+            parameters: { targetPlayerId: "player-b", guess: 6 },
           }),
         },
         scriptedRandom([6, 6]),

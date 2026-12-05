@@ -650,17 +650,6 @@ export const ABILITY_DEFINITIONS = [
     handler: "magical_athlete_flexibility"
   },
   {
-    id: "magical_athlete_flexibility_apply",
-    racerId: "magical_athlete",
-    name: "Flexibility",
-    originalDescription: "When I roll this for my main move, I can choose any other result instead.",
-    timing: "on_roll",
-    optional: false,
-    trigger: "MAIN_MOVE_ROLLED",
-    actorOnly: true,
-    handler: "magical_athlete_flexibility_apply"
-  },
-  {
     id: "kingtripper_reglide",
     racerId: "kingtripper",
     name: "Reglide",
@@ -758,17 +747,6 @@ export const ABILITY_DEFINITIONS = [
     handler: "understudy_the_method"
   },
   {
-    id: "understudy_the_method_apply",
-    racerId: "understudy",
-    name: "The Method",
-    originalDescription: "Before my race, I copy an opposing racer's player card.",
-    timing: "before_race",
-    optional: false,
-    trigger: "BEFORE_RACE",
-    actorOnly: true,
-    handler: "understudy_the_method_apply"
-  },
-  {
     id: "overtaker_skulldiggery",
     racerId: "overtaker",
     name: "Skulldiggery",
@@ -853,28 +831,6 @@ export const ABILITY_DEFINITIONS = [
     handler: "the_hose_power_wash"
   },
   {
-    id: "the_hose_power_wash_apply",
-    racerId: "the_hose",
-    name: "Power Wash",
-    originalDescription: "At the end of my turn, roll a die and move any racer within that many spaces ahead of me.",
-    timing: "on_turn_end",
-    optional: false,
-    trigger: "RACER_TURN_ENDED",
-    actorOnly: true,
-    handler: "the_hose_power_wash_apply"
-  },
-  {
-    id: "the_hose_power_wash_move",
-    racerId: "the_hose",
-    name: "Power Wash",
-    originalDescription: "At the end of my turn, roll a die and move any racer within that many spaces ahead of me.",
-    timing: "on_turn_end",
-    optional: false,
-    trigger: "RACER_TURN_ENDED",
-    actorOnly: true,
-    handler: "the_hose_power_wash_move"
-  },
-  {
     id: "tail_rear_end",
     racerId: "tail",
     name: "Rear End",
@@ -897,17 +853,6 @@ export const ABILITY_DEFINITIONS = [
     handler: "mr_dice_guy_yes_more"
   },
   {
-    id: "mr_dice_guy_yes_more_apply",
-    racerId: "mr_dice_guy",
-    name: "Yes More!",
-    originalDescription: "I roll all six dice for my main move and pick any number that was rolled more than once.",
-    timing: "before_main_move",
-    optional: false,
-    trigger: "BEFORE_MAIN_MOVE",
-    actorOnly: true,
-    handler: "mr_dice_guy_yes_more_apply"
-  },
-  {
     id: "mush_globster_mash",
     racerId: "mush",
     name: "Globster Mash",
@@ -917,17 +862,6 @@ export const ABILITY_DEFINITIONS = [
     trigger: "MAIN_MOVE_ROLLED",
     actorOnly: true,
     handler: "mush_globster_mash"
-  },
-  {
-    id: "mush_globster_mash_apply",
-    racerId: "mush",
-    name: "Globster Mash",
-    originalDescription: "When I roll a 1 or 2 for my main move, I draw a racer card and get its power for the rest of the race.",
-    timing: "on_roll",
-    optional: false,
-    trigger: "MAIN_MOVE_ROLLED",
-    actorOnly: true,
-    handler: "mush_globster_mash_apply"
   },
   {
     id: "re_runner_run_it_back",
