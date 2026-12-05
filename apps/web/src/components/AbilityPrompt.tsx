@@ -51,7 +51,13 @@ export function AbilityPrompt({
           </h2>
         </div>
         <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm">
-          {isChoice ? "Choose a target" : pending.optional ? "Activate?" : "Resolve"}
+          {isChoice
+            ? pending.parameters.valueType === "number"
+              ? "Choose a number"
+              : "Choose an option"
+            : pending.optional
+              ? "Activate?"
+              : "Resolve"}
         </span>
       </div>
 

@@ -759,11 +759,24 @@ export class GameService {
       context.payload,
       triggerId,
     );
+    // Multi-step abilities (for example Cheetah's secret number followed by the
+    // guess) reuse one trigger. Keep earlier choices so replaying from the base
+    // state still has every answer, while the newest value wins on conflicts.
+    const previous = pending.answers.find(
+      (candidate) => candidate.triggerId === triggerId,
+    );
+    const mergedAnswer: DecisionAnswer = {
+      ...answer,
+      parameters: {
+        ...(previous?.parameters ?? {}),
+        ...answer.parameters,
+      },
+    };
     const answers = [
       ...pending.answers.filter(
         (candidate) => candidate.triggerId !== triggerId,
       ),
-      answer,
+      mergedAnswer,
     ];
 
     let nextState: GameState;

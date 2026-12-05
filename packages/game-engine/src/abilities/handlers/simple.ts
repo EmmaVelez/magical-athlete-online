@@ -893,41 +893,91 @@ export const doppelgangster_take_a_dive: AbilityHandler = ({ owner, trigger, eve
 /* Cheetah: Set die to chosen number. Player to right guesses. If correct, don't move. */
 export const cheetah_sleight_of_paw: AbilityHandler = ({ owner, trigger, event, state }) => {
   if (event.actorRacerId !== owner.instanceId) return [];
+
   const chosen = asNumber(trigger.parameters.chosenNumber);
   const guess = asNumber(trigger.parameters.guess);
+  const stored = asNumber(owner.temporaryData.cheetahChosenNumber);
+
   if (guess !== undefined) {
-    // Third call: check guess
-    const chosenValue = asNumber(owner.temporaryData.cheetahChosenNumber);
-    if (chosenValue !== undefined && guess === chosenValue) {
-      return [
-        { type: "SKIP_MAIN_MOVE", racerInstanceId: owner.instanceId, sourceAbilityId: trigger.abilityId },
-        { type: "SET_TEMPORARY_DATA", racerInstanceId: owner.instanceId, key: "cheetahChosenNumber", value: null, sourceAbilityId: trigger.abilityId }
-      ];
-    }
-    return [
-      { type: "SET_TEMPORARY_DATA", racerInstanceId: owner.instanceId, key: "cheetahChosenNumber", value: null, sourceAbilityId: trigger.abilityId }
-    ];
-  }
-  if (chosen !== undefined) {
-    // Second call: apply the chosen number
-    const nextPlayer = findNextPlayerInTurnOrder(state, owner.instanceId);
+    // Final decision. The action is replayed from the base state, so the chosen
+    // number must come from the merged decision parameters (or temporary data
+    // when the ability resolves inside a single uninterrupted state).
+    const chosenValue = chosen ?? stored;
     const effects: AbilityEffect[] = [
-      { type: "SET_MAIN_MOVE_AMOUNT", racerInstanceId: owner.instanceId, amount: chosen, sourceAbilityId: trigger.abilityId },
-      { type: "SET_TEMPORARY_DATA", racerInstanceId: owner.instanceId, key: "cheetahChosenNumber", value: chosen, sourceAbilityId: trigger.abilityId }
+      {
+        type: "SET_TEMPORARY_DATA",
+        racerInstanceId: owner.instanceId,
+        key: "cheetahChosenNumber",
+        value: null,
+        sourceAbilityId: trigger.abilityId
+      }
     ];
-    if (nextPlayer) {
+    if (chosenValue === undefined) return effects;
+
+    effects.push(
+      {
+        type: "SET_MAIN_MOVE_AMOUNT",
+        racerInstanceId: owner.instanceId,
+        amount: chosenValue,
+        sourceAbilityId: trigger.abilityId
+      },
+      {
+        type: "SKIP_ROLL",
+        racerInstanceId: owner.instanceId,
+        sourceAbilityId: trigger.abilityId
+      }
+    );
+    if (guess === chosenValue) {
       effects.push({
-        type: "REQUEST_DECISION",
-        playerId: state.players.find((p) => p.id === nextPlayer)?.id ?? owner.ownerId,
-        prompt: "Guess Cheetah's die number (1-6).",
-        options: ["1", "2", "3", "4", "5", "6"],
-        sourceAbilityId: trigger.abilityId,
-        continuation: "CHEETAH_GUESS"
+        type: "SKIP_MAIN_MOVE",
+        racerInstanceId: owner.instanceId,
+        sourceAbilityId: trigger.abilityId
       });
     }
     return effects;
   }
-  // First call: ask for number
+
+  if (chosen !== undefined) {
+    // Cheetah picked a number; the player to the right guesses it.
+    const effects: AbilityEffect[] = [
+      {
+        type: "SET_MAIN_MOVE_AMOUNT",
+        racerInstanceId: owner.instanceId,
+        amount: chosen,
+        sourceAbilityId: trigger.abilityId
+      },
+      {
+        type: "SET_TEMPORARY_DATA",
+        racerInstanceId: owner.instanceId,
+        key: "cheetahChosenNumber",
+        value: chosen,
+        sourceAbilityId: trigger.abilityId
+      },
+      {
+        type: "SKIP_ROLL",
+        racerInstanceId: owner.instanceId,
+        sourceAbilityId: trigger.abilityId
+      }
+    ];
+    // "Player to my right" is the next player in turn order; the game does not
+    // model a separate seating direction.
+    const nextPlayer = findNextPlayerInTurnOrder(state, owner.ownerId);
+    if (nextPlayer && nextPlayer !== owner.ownerId) {
+      effects.push({
+        type: "REQUEST_DECISION",
+        playerId: nextPlayer,
+        prompt: "Guess Cheetah's die number (1-6).",
+        options: ["1", "2", "3", "4", "5", "6"],
+        sourceAbilityId: trigger.abilityId,
+        continuation: "CHEETAH_GUESS",
+        parameterName: "guess",
+        valueType: "number"
+      });
+    }
+    return effects;
+  }
+
+  // First call: ask Cheetah's owner for the secret number.
   return [
     {
       type: "REQUEST_DECISION",
@@ -935,7 +985,9 @@ export const cheetah_sleight_of_paw: AbilityHandler = ({ owner, trigger, event, 
       prompt: "Choose a number to set your die to (1-6).",
       options: ["1", "2", "3", "4", "5", "6"],
       sourceAbilityId: trigger.abilityId,
-      continuation: "CHEETAH_SET_NUMBER"
+      continuation: "CHEETAH_SET_NUMBER",
+      parameterName: "chosenNumber",
+      valueType: "number"
     }
   ];
 };

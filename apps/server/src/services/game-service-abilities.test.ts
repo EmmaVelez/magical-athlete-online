@@ -135,6 +135,117 @@ describe("GameService ability decisions", () => {
     expect(racerFor(moved.state, "player-a").position).toBe(roll);
   });
 
+  it("walks Cheetah's secret-number and guess prompts without losing the number", () => {
+    const service = new GameService();
+    const game = racingGame({
+      "player-a": ["cheetah"],
+      "player-b": ["nobody"],
+      "player-c": ["nobody"]
+    });
+    service.loadGame(game);
+
+    const activation = service.applyAction({
+      type: "GAME:ROLL_DIE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+    const triggerId = String(
+      activation.state.pendingActions[0]!.parameters.triggerId
+    );
+    expect(activation.state.pendingActions[0]!.parameters.kind).toBe(
+      "ABILITY_ACTIVATION"
+    );
+
+    const numberPrompt = service.applyAction({
+      type: "GAME:ABILITY_DECISION",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: { triggerId, activate: true }
+    });
+    expect(numberPrompt.state.pendingActions[0]!.parameters.parameterName).toBe(
+      "chosenNumber"
+    );
+    expect(numberPrompt.state.pendingActions[0]!.parameters.valueType).toBe(
+      "number"
+    );
+
+    const guessPrompt = service.applyAction({
+      type: "GAME:ABILITY_DECISION",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: { triggerId, choice: 4 }
+    });
+    expect(guessPrompt.state.pendingActions[0]!.playerId).toBe("player-b");
+    expect(guessPrompt.state.pendingActions[0]!.parameters.parameterName).toBe(
+      "guess"
+    );
+
+    const resolved = service.applyAction({
+      type: "GAME:ABILITY_DECISION",
+      playerId: "player-b",
+      gameId: game.id,
+      payload: { triggerId, choice: 2 }
+    });
+
+    expect(resolved.state.pendingActions).toHaveLength(0);
+    expect(resolved.state.currentRace?.turnStage).toBe("AWAITING_MOVE");
+    expect(resolved.state.currentRace?.mainMoveOverride).toBe(4);
+    expect(racerFor(resolved.state, "player-a").position).toBe(0);
+
+    const moved = service.applyAction({
+      type: "GAME:MOVE_RACER",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+    expect(racerFor(moved.state, "player-a").position).toBe(4);
+    expect(moved.state.currentRace?.turnStage).toBe("TURN_COMPLETE");
+  });
+
+  it("makes Cheetah stay put when the guess is correct", () => {
+    const service = new GameService();
+    const game = racingGame({
+      "player-a": ["cheetah"],
+      "player-b": ["nobody"],
+      "player-c": ["nobody"]
+    });
+    service.loadGame(game);
+
+    const activation = service.applyAction({
+      type: "GAME:ROLL_DIE",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: {}
+    });
+    const triggerId = String(
+      activation.state.pendingActions[0]!.parameters.triggerId
+    );
+
+    service.applyAction({
+      type: "GAME:ABILITY_DECISION",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: { triggerId, activate: true }
+    });
+    service.applyAction({
+      type: "GAME:ABILITY_DECISION",
+      playerId: "player-a",
+      gameId: game.id,
+      payload: { triggerId, choice: 4 }
+    });
+    const resolved = service.applyAction({
+      type: "GAME:ABILITY_DECISION",
+      playerId: "player-b",
+      gameId: game.id,
+      payload: { triggerId, choice: 4 }
+    });
+
+    expect(resolved.state.pendingActions).toHaveLength(0);
+    expect(resolved.state.currentRace?.turnStage).toBe("TURN_COMPLETE");
+    expect(racerFor(resolved.state, "player-a").position).toBe(0);
+  });
+
   it("applies a mandatory ability during a normal turn", () => {
     const service = new GameService();
     const game = racingGame({

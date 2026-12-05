@@ -687,11 +687,14 @@ function RacingPanel({
             </span>
           </div>
         ) : null}
-        {typeof race.lastRoll === "number" ? (
-          <div className="rounded-lg bg-cyan-50 px-3 py-2 text-sm font-semibold text-cyan-900">
-            Roll: {race.lastRoll}
-          </div>
-        ) : null}
+        {(() => {
+          const displayedRoll = race.mainMoveOverride ?? race.lastRoll;
+          return typeof displayedRoll === "number" && displayedRoll > 0 ? (
+            <div className="rounded-lg bg-cyan-50 px-3 py-2 text-sm font-semibold text-cyan-900">
+              Roll: {displayedRoll}
+            </div>
+          ) : null;
+        })()}
         <div className="flex flex-wrap gap-2">
           {actions.map((action) => (
             <ActionButton
@@ -1106,7 +1109,9 @@ function turnStageText(view: GameView): string {
     case "AWAITING_ROLL":
       return "Roll the die to start this turn.";
     case "AWAITING_MOVE":
-      return `Move the active racer ${race.lastRoll ?? ""} space(s).`;
+      return `Move the active racer ${
+        race.mainMoveOverride ?? race.lastRoll ?? ""
+      } space(s).`;
     case "TURN_COMPLETE":
       return "The move is resolved. End the turn when ready.";
     default:

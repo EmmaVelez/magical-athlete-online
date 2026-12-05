@@ -1826,6 +1826,10 @@ function decisionParameter(
       return { parameterName: "chosenRacerId", valueType: "string" };
     case "MASTERMIND_PREDICTION":
       return { parameterName: "prediction", valueType: "string" };
+    case "CHEETAH_SET_NUMBER":
+      return { parameterName: "chosenNumber", valueType: "number" };
+    case "CHEETAH_GUESS":
+      return { parameterName: "guess", valueType: "number" };
     default:
       return undefined;
   }
