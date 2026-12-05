@@ -120,16 +120,21 @@ export function GameScreen({
             <AbilityPrompt view={view} pending={pending} onAct={onAct} />
           ) : null}
 
-          {animation.alert ? (
-            <EffectAlertBanner view={view} animation={animation} />
-          ) : null}
-
           {showBoard ? (
-            <Board
-              view={view}
-              overrides={animation.overrides}
-              movingInstanceId={animation.movingInstanceId}
-            />
+            <div className="relative">
+              <Board
+                view={view}
+                overrides={animation.overrides}
+                movingInstanceId={animation.movingInstanceId}
+              />
+              {animation.alert ? (
+                <div className="pointer-events-none absolute inset-x-3 top-3 z-20">
+                  <EffectAlertBanner view={view} animation={animation} />
+                </div>
+              ) : null}
+            </div>
+          ) : animation.alert ? (
+            <EffectAlertBanner view={view} animation={animation} />
           ) : null}
 
           {showBoard && view.currentRace?.twist ? (
