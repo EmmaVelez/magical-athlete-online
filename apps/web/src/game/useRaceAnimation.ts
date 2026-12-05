@@ -14,8 +14,8 @@ import {
 } from "./animation";
 import { playerName, racerName } from "./display";
 
-const STEP_MS = 145;
-const FAST_STEP_MS = 75;
+const STEP_MS = 290;
+const FAST_STEP_MS = 150;
 const PAUSE_MS = 800;
 const FAST_PAUSE_MS = 450;
 /** Above this many queued movements (bot chains) playback speeds up. */

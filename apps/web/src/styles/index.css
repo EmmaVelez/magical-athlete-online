@@ -29,7 +29,7 @@ button, input {
 }
 
 .board-racer-moving {
-  animation: board-racer-pulse 650ms ease-in-out infinite;
+  animation: board-racer-pulse 1300ms ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: center;
 }
